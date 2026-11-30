@@ -1,0 +1,111 @@
+/* shared/auth-modal.css — styles for the sign in / sign up / sign out dialog.
+   Loaded by shared/auth-modal.js. Theme through the CSS variables
+   (--card, --fg, --accent, --accent-strong, --link, --control-border, --focus...). */
+
+/* IMPORTANT: these rules set `display`, which beats the browser's default
+   [hidden]{display:none}. Without the rules below the dialog could never be
+   closed with `el.hidden = true`. */
+.edu-auth-backdrop[hidden],
+.edu-auth-field[hidden],
+.edu-auth-error[hidden] { display: none !important; }
+
+.edu-auth-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9500;
+  padding: 1rem;
+  animation: eduAuthFadeIn 0.18s ease;
+}
+@keyframes eduAuthFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.edu-auth-modal {
+  background: var(--card, #fff);
+  color: var(--fg, #1e293b);
+  border-radius: 16px;
+  width: 100%; max-width: 400px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  border-top: 4px solid var(--accent, #4a7fd9);
+  font-family: var(--font-stack, system-ui, sans-serif);
+  animation: eduAuthSlideIn 0.22s ease;
+}
+@keyframes eduAuthSlideIn {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+.edu-auth-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 1.5rem 0.75rem;
+  border-bottom: 1px solid var(--line, #e2dcd4);
+}
+.edu-auth-title { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.edu-auth-close {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--line, #e2dcd4);
+  background: transparent; cursor: pointer;
+  color: var(--muted, #5a6c7d);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: inherit;
+}
+.edu-auth-close:hover { color: var(--accent, #4a7fd9); border-color: var(--accent, #4a7fd9); }
+.edu-auth-body { padding: 1.25rem 1.5rem; }
+.edu-auth-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
+.edu-auth-field > span { font-size: 0.8rem; font-weight: 600; color: var(--muted, #5a6c7d); }
+.edu-auth-field > input {
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid var(--control-border, #77838f);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  color: var(--fg, #1e293b);
+  font-family: inherit; font-size: 0.9rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.edu-auth-field > input:focus {
+  outline: 3px solid var(--focus, #1d4ed8);
+  outline-offset: 1px;
+  border-color: var(--accent, #4a7fd9);
+}
+.edu-auth-error {
+  color: #b00020;
+  font-size: 0.85rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  background: #fdeaea;
+  border-radius: 8px;
+}
+html[data-mode="dark"] .edu-auth-error { background: #3d1c1c; color: #ff8080; }
+.edu-auth-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.edu-auth-btn {
+  padding: 0.55rem 1rem; border-radius: 22px; border: none;
+  font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  font-family: inherit; transition: all 0.2s; flex: 1;
+}
+.edu-auth-btn--primary { background: var(--accent-strong, #2f63bf); color: var(--on-accent, #fff); }
+.edu-auth-btn--primary:hover { filter: brightness(0.92); }
+.edu-auth-btn--primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.edu-auth-btn--ghost {
+  background: transparent;
+  border: 1.5px solid var(--line, #e2dcd4);
+  color: var(--fg, #1e293b);
+}
+.edu-auth-btn--ghost:hover { border-color: var(--accent, #4a7fd9); color: var(--accent, #4a7fd9); }
+.edu-auth-switch {
+  text-align: center; font-size: 0.85rem; color: var(--muted, #5a6c7d);
+  margin: 1rem 0 0;
+}
+.edu-auth-switch button {
+  background: none; border: none;
+  color: var(--link, #2f63bf);
+  font-weight: 600; cursor: pointer;
+  font-family: inherit; font-size: 0.85rem;
+  text-decoration: underline; padding: 0;
+}
+.edu-auth-signout p {
+  margin: 0 0 1rem; font-size: 0.95rem; color: var(--fg, #1e293b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edu-auth-backdrop, .edu-auth-modal { animation: none; }
+}

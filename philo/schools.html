@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Philo Edu — Schools of thought</title>
+  <meta name="description" content="Philo Edu reference: schools.">
+  <meta name="theme-color" content="#6b4dab">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Philo Edu">
+  <link rel="manifest" href="/philo/manifest.webmanifest">
+  <link rel="icon" href="/philo/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">
+  <link rel="apple-touch-icon" href="/philo/assets/icons/icon-192x192.png">
+  <link rel="stylesheet" href="/philo/assets/css/styles.css">
+  <link rel="stylesheet" href="/philo/assets/css/reference.css">
+  <script>
+    try {
+      const m = JSON.parse(localStorage.getItem('edu:mode') || '"light"');
+      const l = JSON.parse(localStorage.getItem('edu:lang') || '"fr"');
+      document.documentElement.dataset.mode = m;
+      document.documentElement.lang = l;
+      document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';
+    } catch {}
+  </script>
+  <script src="/philo/assets/js/strings.js"></script>
+  <script src="/philo/data_reference.js"></script>
+</head>
+<body data-ref-type="schools">
+  <div data-include="/philo/header.html"></div>
+  <main>
+    <h1 data-i18n="page.schoolsTitle">Schools</h1>
+    <p data-i18n="page.schoolsSubtitle"></p>
+    <nav id="refNav" class="ref-nav" aria-labelledby="refNavLabel"></nav>
+    <span id="refNavLabel" hidden data-i18n="page.refNav">Reference sections</span>
+    <section id="refGrid" class="ref-grid" aria-label="Schools"></section>
+    <p><a href="/philo/" data-i18n="page.backHome">Back to Philo Edu</a></p>
+  </main>
+  <div data-include="/philo/footer.html"></div>
+  <script src="/shared/include.js"></script>
+  <script src="/register-sw.js" defer></script>
+  <script type="module" src="/philo/assets/js/reference.js"></script>
+</body>
+</html>

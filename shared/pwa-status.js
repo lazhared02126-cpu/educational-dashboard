@@ -1,0 +1,88 @@
+// shared/pwa-status.js — two small banners, loaded by register-sw.js on every page.
+//   • Offline: "You are offline — pages you already opened still work."
+//   • Update : "A new version is available" [Reload] [Later]
+// Accessible: role="status" live regions (not alerts), real buttons, visible focus,
+// no animation, colours with >= 4.5:1 contrast. Text in en / fr / ar.
+const T = {
+  offline: { en: 'You are offline. Pages you already opened still work.',
+             fr: 'Vous êtes hors ligne. Les pages déjà ouvertes restent disponibles.',
+             ar: 'أنت غير متصل. الصفحات التي فتحتها سابقًا ما زالت تعمل.' },
+  online:  { en: 'Back online.', fr: 'De nouveau en ligne.', ar: 'عدت إلى الاتصال.' },
+  update:  { en: 'A new version is available.', fr: 'Une nouvelle version est disponible.', ar: 'يتوفر إصدار جديد.' },
+  reload:  { en: 'Reload', fr: 'Actualiser', ar: 'إعادة التحميل' },
+  later:   { en: 'Later', fr: 'Plus tard', ar: 'لاحقًا' }
+};
+let lang = (document.documentElement.lang || 'en').slice(0, 2);
+const tr = (k) => (T[k] && (T[k][lang] || T[k].en)) || k;
+
+const CSS = `
+.pwa-banners{position:fixed;inset-inline:0;bottom:0;z-index:2147483000;display:flex;flex-direction:column;gap:.5rem;
+  padding:.5rem .75rem calc(.5rem + env(safe-area-inset-bottom));pointer-events:none}
+.pwa-banner{pointer-events:auto;margin-inline:auto;max-width:42rem;width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;
+  align-items:center;gap:.5rem .75rem;padding:.65rem .9rem;border-radius:12px;background:#1b1f24;color:#fff;
+  font:500 .9rem/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.pwa-banner__msg{flex:1 1 12rem;margin:0}
+.pwa-banner button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;padding:.4rem .9rem;min-height:2.25rem;border:2px solid #fff}
+.pwa-banner__go{background:#fff;color:#1b1f24}
+.pwa-banner__no{background:transparent;color:#fff}
+.pwa-banner button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+`;
+
+let wrap = null;
+function root() {
+  if (wrap) return wrap;
+  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  wrap = document.createElement('div'); wrap.className = 'pwa-banners';
+  document.body.appendChild(wrap);
+  return wrap;
+}
+function mk(id) {
+  const el = document.createElement('div');
+  el.className = 'pwa-banner'; el.id = id; el.setAttribute('role', 'status');
+  root().appendChild(el);
+  return el;
+}
+
+// ── Offline ──
+let offEl = null, offTimer = 0;
+function showOffline() {
+  clearTimeout(offTimer);
+  if (!offEl) { offEl = mk('pwa-offline'); }
+  offEl.innerHTML = '';
+  const p = document.createElement('p'); p.className = 'pwa-banner__msg'; p.textContent = tr('offline');
+  offEl.appendChild(p);
+}
+function showOnline() {
+  if (!offEl) return;
+  offEl.innerHTML = '';
+  const p = document.createElement('p'); p.className = 'pwa-banner__msg'; p.textContent = tr('online');
+  offEl.appendChild(p);
+  offTimer = setTimeout(() => { offEl && offEl.remove(); offEl = null; }, 3000);
+}
+
+// ── Update ──
+let upEl = null;
+function showUpdate() {
+  if (!upEl) upEl = mk('pwa-update');
+  upEl.innerHTML = '';
+  const p = document.createElement('p'); p.className = 'pwa-banner__msg'; p.textContent = tr('update');
+  const go = document.createElement('button'); go.type = 'button'; go.className = 'pwa-banner__go'; go.textContent = tr('reload');
+  go.addEventListener('click', () => location.reload());
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'pwa-banner__no'; no.textContent = tr('later');
+  no.addEventListener('click', () => { upEl.remove(); upEl = null; });
+  upEl.append(p, go, no);
+}
+
+function init() {
+  if (!navigator.onLine) showOffline();
+  addEventListener('offline', showOffline);
+  addEventListener('online', showOnline);
+  addEventListener('edu:sw-updated', showUpdate);
+  if (window.__eduSwUpdated) showUpdate();           // event fired before this module loaded
+  addEventListener('edu:lang-changed', (e) => {
+    lang = ((e.detail && e.detail.lang) || document.documentElement.lang || 'en').slice(0, 2);
+    if (offEl) (navigator.onLine ? showOnline : showOffline)();
+    if (upEl) showUpdate();
+  });
+}
+if (document.body) init(); else addEventListener('DOMContentLoaded', init);

@@ -1,0 +1,539 @@
+--- a/arabic/assets/css/styles.css
++++ b/arabic/assets/css/styles.css
+@@ -261,5 +261,4 @@
+ }
+ .lang-select:focus {
+-  outline: none;
+   border-color: var(--accent);
+   box-shadow: 0 0 0 3.5px rgba(var(--accent-rgb), 0.14);
+@@ -488,3 +487,74 @@
+     gap: 1rem;
+   }
+-}+}
++
++/* ══════════════════════════════════════════════════════════════
++   Accessibility layer (WCAG 2.2 AA) — appended; overrides above.
++   ══════════════════════════════════════════════════════════════ */
++:root {
++  --focus: #1d4ed8;            /* focus ring, >= 5:1 on page + cards */
++  --link: #2f63bf;             /* link text, >= 4.6:1 on all surfaces */
++  --accent-strong: #2f63bf;    /* filled buttons with white text (5.7:1) */
++  --control-border: #77838f;   /* input / select boundary, >= 3.4:1 */
++  --muted: #526479;            /* was #5a6c7d: 4.41:1 on --bg-secondary */
++  --muted-soft: #526479;       /* was #8b9aab: 2.3-2.6:1 */
++  --icon-sun: #9a5b00;         /* was #e8a840: ~2:1 on light header */
++  --icon-moon: #5b6b94;        /* was #7b8cb0 */
++}
++html[data-mode="dark"] {
++  --focus: #9cc2ff;
++  --link: #7aafff;
++  --accent-strong: #7aafff;    /* pairs with dark --on-accent */
++  --control-border: #8a93a3;
++  --muted-soft: #98a0b0;       /* was #7d8494 */
++}
++a { color: var(--link); }
++.app-footer a:hover { color: var(--link); }
++
++/* Visible keyboard focus everywhere (2.4.7 / 2.4.13) */
++:focus-visible {
++  outline: 3px solid var(--focus);
++  outline-offset: 2px;
++}
++.lang-select:focus-visible,
++.lang-select:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
++.lang-select, textarea, input[type="text"], input[type="email"], input[type="password"] {
++  border-color: var(--control-border);   /* 1.4.11 control boundary */
++}
++
++/* Screen-reader-only text + skip link (2.4.1) */
++.sr-only {
++  position: absolute !important;
++  width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
++  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
++  white-space: nowrap;
++}
++.skip-link {
++  position: fixed; top: 0; inset-inline-start: 0;
++  z-index: 10000;
++  padding: 0.75rem 1rem;
++  background: var(--card); color: var(--link);
++  font-weight: 700; text-decoration: underline;
++  border: 3px solid var(--focus);
++  transform: translateY(-120%);
++}
++.skip-link:focus { transform: translateY(0); }
++
++/* Status dot: stronger colours, text equivalent lives in ui.js (1.4.1 / 1.4.11) */
++.status-dot { background-color: #2e7d32; box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.35); }
++.status-dot.offline { background-color: #c62828; box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.35); }
++html[data-mode="dark"] .status-dot { background-color: #66bb6a; box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.35); }
++html[data-mode="dark"] .status-dot.offline { background-color: #ef5350; box-shadow: 0 0 0 2px rgba(239, 83, 80, 0.35); }
++
++/* Minimum target size for icon buttons (2.5.8) */
++.modal__back, .modal__close, .edu-auth-close { min-width: 36px; min-height: 36px; }
++
++/* Respect reduced-motion preference (2.3.3) */
++@media (prefers-reduced-motion: reduce) {
++  *, *::before, *::after {
++    animation-duration: 0.01ms !important;
++    animation-iteration-count: 1 !important;
++    transition-duration: 0.01ms !important;
++    scroll-behavior: auto !important;
++  }
++}
+
+--- a/philo/assets/css/styles.css
++++ b/philo/assets/css/styles.css
+@@ -261,5 +261,4 @@
+ }
+ .lang-select:focus {
+-  outline: none;
+   border-color: var(--accent);
+   box-shadow: 0 0 0 3.5px rgba(var(--accent-rgb), 0.14);
+@@ -488,3 +487,74 @@
+     gap: 1rem;
+   }
+-}+}
++
++/* ══════════════════════════════════════════════════════════════
++   Accessibility layer (WCAG 2.2 AA) — appended; overrides above.
++   ══════════════════════════════════════════════════════════════ */
++:root {
++  --focus: #1d4ed8;            /* focus ring, >= 5:1 on page + cards */
++  --link: #2f63bf;             /* link text, >= 4.6:1 on all surfaces */
++  --accent-strong: #2f63bf;    /* filled buttons with white text (5.7:1) */
++  --control-border: #77838f;   /* input / select boundary, >= 3.4:1 */
++  --muted: #526479;            /* was #5a6c7d: 4.41:1 on --bg-secondary */
++  --muted-soft: #526479;       /* was #8b9aab: 2.3-2.6:1 */
++  --icon-sun: #9a5b00;         /* was #e8a840: ~2:1 on light header */
++  --icon-moon: #5b6b94;        /* was #7b8cb0 */
++}
++html[data-mode="dark"] {
++  --focus: #9cc2ff;
++  --link: #7aafff;
++  --accent-strong: #7aafff;    /* pairs with dark --on-accent */
++  --control-border: #8a93a3;
++  --muted-soft: #98a0b0;       /* was #7d8494 */
++}
++a { color: var(--link); }
++.app-footer a:hover { color: var(--link); }
++
++/* Visible keyboard focus everywhere (2.4.7 / 2.4.13) */
++:focus-visible {
++  outline: 3px solid var(--focus);
++  outline-offset: 2px;
++}
++.lang-select:focus-visible,
++.lang-select:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
++.lang-select, textarea, input[type="text"], input[type="email"], input[type="password"] {
++  border-color: var(--control-border);   /* 1.4.11 control boundary */
++}
++
++/* Screen-reader-only text + skip link (2.4.1) */
++.sr-only {
++  position: absolute !important;
++  width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
++  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
++  white-space: nowrap;
++}
++.skip-link {
++  position: fixed; top: 0; inset-inline-start: 0;
++  z-index: 10000;
++  padding: 0.75rem 1rem;
++  background: var(--card); color: var(--link);
++  font-weight: 700; text-decoration: underline;
++  border: 3px solid var(--focus);
++  transform: translateY(-120%);
++}
++.skip-link:focus { transform: translateY(0); }
++
++/* Status dot: stronger colours, text equivalent lives in ui.js (1.4.1 / 1.4.11) */
++.status-dot { background-color: #2e7d32; box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.35); }
++.status-dot.offline { background-color: #c62828; box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.35); }
++html[data-mode="dark"] .status-dot { background-color: #66bb6a; box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.35); }
++html[data-mode="dark"] .status-dot.offline { background-color: #ef5350; box-shadow: 0 0 0 2px rgba(239, 83, 80, 0.35); }
++
++/* Minimum target size for icon buttons (2.5.8) */
++.modal__back, .modal__close, .edu-auth-close { min-width: 36px; min-height: 36px; }
++
++/* Respect reduced-motion preference (2.3.3) */
++@media (prefers-reduced-motion: reduce) {
++  *, *::before, *::after {
++    animation-duration: 0.01ms !important;
++    animation-iteration-count: 1 !important;
++    transition-duration: 0.01ms !important;
++    scroll-behavior: auto !important;
++  }
++}
+
+--- a/philo/term1/styles.css
++++ b/philo/term1/styles.css
+@@ -46,5 +46,5 @@
+   resize: vertical;
+   padding: .8rem 1rem;
+-  border: 1px solid var(--line);
++  border: 1px solid var(--control-border, #77838f);
+   border-radius: 12px;
+   background: var(--card);
+@@ -52,10 +52,10 @@
+   font: inherit;
+   line-height: 1.5;
+-  outline: none;
+   transition: border-color .15s, box-shadow .15s;
+ }
+ textarea.reflect:focus {
+   border-color: var(--brand);
+-  box-shadow: 0 0 0 3px rgba(107, 77, 171, .18);
++  outline: 3px solid var(--focus, #1d4ed8);
++  outline-offset: 2px;
+ }
+ .save-state {
+
+--- a/shared/ui.js
++++ b/shared/ui.js
+@@ -7,4 +7,48 @@
+ 
+ const inited = new WeakSet();
++
++// ─── Accessibility helpers ────────────────────────────────────
++const A = {
++  skip:    { en: 'Skip to main content', fr: 'Aller au contenu principal', ar: 'تخطي إلى المحتوى الرئيسي' },
++  newTab:  { en: '(opens in a new tab)', fr: '(s’ouvre dans un nouvel onglet)', ar: '(يفتح في تبويب جديد)' },
++  online:  { en: 'Online',  fr: 'En ligne',     ar: 'متصل' },
++  offline: { en: 'Offline', fr: 'Hors ligne',   ar: 'غير متصل' },
++  langSet: { en: 'Language changed to', fr: 'Langue changée en', ar: 'تم تغيير اللغة إلى' }
++};
++const at = (key) => A[key]?.[currentLang()] ?? A[key]?.en ?? key;
++
++// One shared polite live region for status messages (WCAG 4.1.3).
++let _live = null;
++export function announce(msg) {
++  if (!_live) {
++    _live = document.createElement('div');
++    _live.className = 'sr-only';
++    _live.setAttribute('role', 'status');
++    _live.setAttribute('aria-live', 'polite');
++    document.body.appendChild(_live);
++  }
++  _live.textContent = '';
++  setTimeout(() => { _live.textContent = msg; }, 50);
++}
++
++// Skip link (2.4.1) and a single <h1> per page (1.3.1).
++export function initPageA11y() {
++  const main = document.querySelector('main');
++  if (main && !main.id) main.id = 'main-content';
++  let skip = document.querySelector('.skip-link');
++  if (main && !skip) {
++    skip = document.createElement('a');
++    skip.className = 'skip-link';
++    skip.href = '#' + main.id;
++    skip.addEventListener('click', () => { main.setAttribute('tabindex', '-1'); main.focus(); });
++    document.body.insertBefore(skip, document.body.firstChild);
++    window.addEventListener('edu:lang-changed', () => { skip.textContent = at('skip'); });
++  }
++  if (skip) skip.textContent = at('skip');
++  // The header partial carries an <h1> app title; if the page has its own
++  // <h1> in <main>, the header title becomes plain text.
++  const hdrTitle = document.querySelector('.app-header__title');
++  if (hdrTitle && document.querySelector('main h1')) hdrTitle.setAttribute('role', 'presentation');
++}
+ 
+ // ─── Theme ────────────────────────────────────────────────────
+@@ -42,4 +86,5 @@
+     apply(sel.value);
+     await prefs.setLang(sel.value);
++    announce(`${at('langSet')} ${sel.options[sel.selectedIndex].text}`);
+   });
+   window.addEventListener('edu:lang-changed', (e) => apply(e.detail.lang));
+@@ -127,5 +172,5 @@
+     .edu-auth-field > input {
+       padding: 0.6rem 0.8rem;
+-      border: 1.5px solid var(--line, #e2dcd4);
++      border: 1.5px solid var(--control-border, #77838f);
+       border-radius: 10px;
+       background: var(--card, #fff);
+@@ -135,7 +180,7 @@
+     }
+     .edu-auth-field > input:focus {
+-      outline: none;
++      outline: 3px solid var(--focus, #1d4ed8);
++      outline-offset: 1px;
+       border-color: var(--accent, #4a7fd9);
+-      box-shadow: 0 0 0 3px rgba(74, 127, 217, 0.15);
+     }
+     .edu-auth-error {
+@@ -154,5 +199,5 @@
+       font-family: inherit; transition: all 0.2s; flex: 1;
+     }
+-    .edu-auth-btn--primary { background: var(--accent, #4a7fd9); color: var(--on-accent, #fff); }
++    .edu-auth-btn--primary { background: var(--accent-strong, #2f63bf); color: var(--on-accent, #fff); }
+     .edu-auth-btn--primary:hover { filter: brightness(0.92); }
+     .edu-auth-btn--primary:disabled { opacity: 0.6; cursor: not-allowed; }
+@@ -169,5 +214,5 @@
+     .edu-auth-switch button {
+       background: none; border: none;
+-      color: var(--accent, #4a7fd9);
++      color: var(--link, #2f63bf);
+       font-weight: 600; cursor: pointer;
+       font-family: inherit; font-size: 0.85rem;
+@@ -201,5 +246,14 @@
+   root.addEventListener('click', (e) => { if (e.target === root) closeAuthModal(); });
+   document.addEventListener('keydown', (e) => {
+-    if (e.key === 'Escape' && !root.hidden) closeAuthModal();
++    if (root.hidden) return;
++    if (e.key === 'Escape') { closeAuthModal(); return; }
++    if (e.key === 'Tab') {            // keep focus inside the dialog (2.4.3)
++      const f = [...root.querySelectorAll('button, input, a[href]')]
++        .filter((el) => !el.disabled && !el.closest('[hidden]'));
++      if (!f.length) return;
++      const first = f[0], last = f[f.length - 1];
++      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
++      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
++    }
+   });
+   _modalRoot = root;
+@@ -231,4 +285,5 @@
+   const titleEl = root.querySelector('[data-auth-title]');
+   const bodyEl  = root.querySelector('[data-auth-body]');
++  root.querySelector('[data-auth-close]').setAttribute('aria-label', mt('close'));
+ 
+   if (_authMode === 'signOut') {
+@@ -237,5 +292,5 @@
+       <div class="edu-auth-signout">
+         <p>${mt('confirmOut')}</p>
+-        <p class="edu-auth-error" data-auth-error hidden></p>
++        <p class="edu-auth-error" id="eduAuthError" role="alert" data-auth-error hidden></p>
+         <div class="edu-auth-actions">
+           <button type="button" class="edu-auth-btn edu-auth-btn--ghost" data-auth-cancel>${mt('cancel')}</button>
+@@ -276,5 +331,5 @@
+         <input type="password" name="password" autocomplete="${isUp ? 'new-password' : 'current-password'}" required>
+       </label>
+-      <p class="edu-auth-error" data-auth-error hidden></p>
++      <p class="edu-auth-error" id="eduAuthError" role="alert" data-auth-error hidden></p>
+       <div class="edu-auth-actions">
+         <button type="button" class="edu-auth-btn edu-auth-btn--ghost" data-auth-cancel>${mt('cancel')}</button>
+@@ -292,4 +347,5 @@
+   const form = bodyEl.querySelector('[data-auth-form]');
+   const errorEl = bodyEl.querySelector('[data-auth-error]');
++  form.querySelectorAll('input').forEach((i) => i.setAttribute('aria-describedby', 'eduAuthError'));
+   bodyEl.querySelector('[data-auth-cancel]').onclick = closeAuthModal;
+   bodyEl.querySelector('[data-auth-switch]').onclick = () => {
+@@ -305,4 +361,5 @@
+     e.preventDefault();
+     errorEl.hidden = true;
++    form.querySelectorAll('input').forEach((i) => i.removeAttribute('aria-invalid'));
+     const email = form.email.value.trim();
+     const password = form.password.value;
+@@ -311,4 +368,7 @@
+       errorEl.textContent = mt('required');
+       errorEl.hidden = false;
++      if (!email) form.email.setAttribute('aria-invalid', 'true');
++      if (!password) form.password.setAttribute('aria-invalid', 'true');
++      (!email ? form.email : form.password).focus();
+       return;
+     }
+@@ -322,4 +382,6 @@
+       errorEl.textContent = err.message || 'Authentication failed';
+       errorEl.hidden = false;
++      form.email.setAttribute('aria-invalid', 'true');
++      form.password.setAttribute('aria-invalid', 'true');
+       submitBtn.disabled = false;
+     }
+@@ -365,8 +427,19 @@
+   const dot = document.querySelector('.status-dot');
+   if (!dot) return;
++  // Text equivalent for the colour-only dot (1.4.1) in a status region (4.1.3).
++  const parent = dot.parentElement;
++  let label = parent && parent.querySelector('.status-text');
++  if (parent && !label) {
++    label = document.createElement('span');
++    label.className = 'status-text sr-only';
++    label.setAttribute('role', 'status');
++    parent.appendChild(label);
++  }
++  dot.setAttribute('aria-hidden', 'true');
+   const sync = () => {
+     dot.classList.toggle('offline', !navigator.onLine);
+-    const parent = dot.parentElement;
+-    if (parent) parent.setAttribute('title', navigator.onLine ? 'Online' : 'Offline');
++    const txt = at(navigator.onLine ? 'online' : 'offline');
++    if (parent) parent.setAttribute('title', txt);
++    if (label) label.textContent = txt;
+   };
+   sync();
+@@ -381,4 +454,10 @@
+   a.target = '_blank';
+   a.rel = 'noopener noreferrer';
++  if (!a.querySelector('.sr-only')) {          // warn about the new tab (3.2.5)
++    const hint = document.createElement('span');
++    hint.className = 'sr-only';
++    hint.textContent = ' ' + at('newTab');
++    a.appendChild(hint);
++  }
+ }
+ 
+@@ -390,4 +469,5 @@
+     initUserChip();
+     initConnectionStatus();
++    initPageA11y();
+   };
+   if (window.__partialsLoaded) { go(); return; }
+
+--- a/arabic/index.html
++++ b/arabic/index.html
+@@ -165,5 +165,5 @@
+       flex-wrap: wrap;
+     }
+-    .year-card__meta strong { color: var(--card-accent); font-weight: 700; }
++    .year-card__meta strong { color: var(--fg); font-weight: 700; }
+     .year-card__btn {
+       display: inline-flex;
+@@ -277,4 +277,5 @@
+     [dir="rtl"] .modal__item:hover { transform: translateX(-4px); }
+     .modal__item:last-child { margin-bottom: 0; }
++    .modal__item:focus-visible { outline-offset: -3px; }
+ 
+     .modal__item__icon {
+@@ -303,5 +304,5 @@
+       flex-wrap: wrap;
+     }
+-    .modal__item__sub strong { color: var(--modal-accent, var(--accent)); }
++    .modal__item__sub strong { color: var(--fg); }
+     .modal__item__chev {
+       color: var(--muted);
+@@ -379,5 +380,5 @@
+           <span class="arrow">←</span>
+         </button>
+-        <h2 class="modal__title" id="modalTitle"></h2>
++        <h2 class="modal__title" id="modalTitle" tabindex="-1"></h2>
+         <button class="modal__close" id="modalClose" type="button" aria-label="Close">✕</button>
+       </header>
+@@ -407,4 +408,8 @@
+     const tr = (o) => o ? (o[lang()] ?? o.en ?? '') : '';
+     const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
++    // Page title follows the UI language (2.4.2 / 3.1.1).
++    const setTitle = () => { document.title = t('app.title'); };
++    window.addEventListener('edu:lang-changed', setTitle);
++    setTitle();
+     const pl = (n, singularKey, pluralKey) => `${n} ${n === 1 ? t(singularKey) : t(pluralKey)}`;
+ 
+@@ -428,6 +433,13 @@
+     function lum(r,g,b){ const l=v=>{ v/=255; return v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055,2.4); }; return 0.2126*l(r)+0.7152*l(g)+0.0722*l(b); }
+     function hue(r,g,b){ const rf=r/255,gf=g/255,bf=b/255; const mx=Math.max(rf,gf,bf),mn=Math.min(rf,gf,bf),d=mx-mn; if(!d) return 0; let h=mx===rf?((gf-bf)/d)%6:mx===gf?(bf-rf)/d+2:(rf-gf)/d+4; h=Math.round(h*60); return h<0?h+360:h; }
++    // White or near-black text, whichever contrasts more with the accent (1.4.3).
++    function pickOnAccent(hex) {
++      const { r,g,b } = hexToRgb(hex);
++      const L = lum(r,g,b);
++      return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0575) ? '#ffffff' : '#12151c';
++    }
+     function applyCardPalette(el, accent, iconBg, isDark) {
+       el.style.setProperty('--card-accent', accent);
++      el.style.setProperty('--on-accent', pickOnAccent(accent));
+       if (iconBg) el.style.setProperty('--card-icon-bg', iconBg);
+       const { r,g,b } = hexToRgb(accent);
+@@ -483,5 +495,5 @@
+           <div class="year-card" data-year-id="${esc(y.id)}" role="button" tabindex="0">
+             <div class="year-card__icon">${esc(y.icon || '📘')}</div>
+-            <h3 class="year-card__name">${esc(tr(y.name))}</h3>
++            <h2 class="year-card__name">${esc(tr(y.name))}</h2>
+             <p class="year-card__meta">
+               <span><strong>${lessonCount}</strong> ${t('page.lessons')}</span>
+@@ -489,7 +501,7 @@
+               <span><strong>${fmt(visits)}</strong> ${t('page.visits')}</span>
+             </p>
+-            <button class="year-card__btn" type="button">
++            <span class="year-card__btn" aria-hidden="true">
+               ${esc(t('page.pickCategory'))} <span class="arrow">→</span>
+-            </button>
++            </span>
+           </div>
+         `;
+@@ -519,7 +531,17 @@
+     const closeBtn = document.getElementById('modalClose');
+ 
++    // Page behind the dialog is inert while it is open (2.4.3).
++    function setPageInert(on) {
++      document.querySelectorAll('.app-header, .launcher-main, .app-footer')
++        .forEach((el) => { el.inert = on; });
++    }
+     function closeModal() {
++      const yearId = path.year;
+       path = {};
+       backdrop.classList.remove('open');
++      setPageInert(false);
++      // Return focus to the card that opened the dialog.
++      const card = yearId && grid.querySelector(`.year-card[data-year-id="${yearId}"]`);
++      if (card) card.focus();
+     }
+     backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+@@ -527,5 +549,22 @@
+     backBtn.addEventListener('click', goBack);
+     document.addEventListener('keydown', (e) => {
+-      if (e.key === 'Escape' && backdrop.classList.contains('open')) closeModal();
++      if (!backdrop.classList.contains('open')) return;
++      if (e.key === 'Escape') { closeModal(); return; }
++      if (e.key === 'Tab') {                       // focus trap
++        const f = [...modalBox.querySelectorAll('button, a[href], [tabindex="0"]')]
++          .filter((el) => !el.hidden && !el.disabled && !el.closest('[hidden]'));
++        if (!f.length) return;
++        const first = f[0], last = f[f.length - 1];
++        if (e.shiftKey && (document.activeElement === first || document.activeElement === titleEl)) { e.preventDefault(); last.focus(); }
++        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
++      }
++    });
++    // role="button" rows must also work with Enter / Space (2.1.1).
++    bodyEl.addEventListener('keydown', (e) => {
++      const item = e.target.closest ? e.target.closest('.modal__item[role="button"]') : null;
++      if (item && e.target === item && (e.key === 'Enter' || e.key === ' ')) {
++        e.preventDefault();
++        item.click();
++      }
+     });
+ 
+@@ -557,4 +596,6 @@
+       renderModal();
+       backdrop.classList.add('open');
++      setPageInert(true);
++      titleEl.focus();   // move focus into the dialog
+       renderYearCards(); // refresh visit counts on cards
+     }
+@@ -572,4 +613,5 @@
+       const pal = isDark ? y.darkModePalette : y.lightModePalette;
+       modalBox.style.setProperty('--modal-accent', pal.accent);
++      modalBox.style.setProperty('--on-accent', pickOnAccent(pal.accent));
+ 
+       const mod = getModule();
+@@ -610,4 +652,5 @@
+       bodyEl.innerHTML = bodyHtml;
+       backBtn.hidden = !showBack;
++      if (backdrop.classList.contains('open')) titleEl.focus();   // announce the new level
+ 
+       bodyEl.querySelectorAll('[data-section-id]').forEach(el =>
+@@ -722,5 +765,5 @@
+             </div>
+             ${l.link
+-              ? `<a class="lesson-row__link" href="${esc(l.link)}" data-lesson-link="${esc(l.id)}">${esc(t('page.viewLesson'))}</a>`
++              ? `<a class="lesson-row__link" href="${esc(l.link)}" data-lesson-link="${esc(l.id)}" aria-label="${esc(t('page.viewLesson'))}: ${esc(tr(l.name))}">${esc(t('page.viewLesson'))}</a>`
+               : `<span class="lesson-row__link lesson-row__link--disabled">${esc(t('page.comingSoon'))}</span>`}
+           </div>
+
+--- a/index.html
++++ b/index.html
+@@ -24,4 +24,5 @@
+   <script>
+     window.I18N = {
++      'launcher.newTab':   { en: '(opens in a new tab)', fr: '(s’ouvre dans un nouvel onglet)', ar: '(يفتح في تبويب جديد)' },
+       // Header
+       'app.title':         { en: 'Edu Dash',           fr: 'Edu Dash',              ar: 'إديو داش' },
+@@ -371,8 +372,9 @@
+               <span class="app-card__icon-letter">${escapeHtml(first)}</span>
+             </div>
+-            <h3 class="app-card__name">${escapeHtml(name)}</h3>
++            <h2 class="app-card__name">${escapeHtml(name)}</h2>
+             <p class="app-card__desc">${escapeHtml(desc)}</p>
+             <a href="${escapeHtml(app.link)}"
+                class="app-card__btn"
++               aria-label="${escapeHtml(t('launcher.visit'))} ${escapeHtml(name)} ${escapeHtml(t('launcher.newTab'))}"
+                target="_blank" rel="noopener noreferrer">
+               ${escapeHtml(t('launcher.visit'))}

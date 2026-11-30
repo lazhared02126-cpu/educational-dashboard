@@ -1,0 +1,287 @@
+EDU DASH — ROAD PLAN
+How to modify, add or delete things in the project.
+=====================================================================
+
+GOLDEN RULES (read first)
+  1. Almost everything about Arabic Edu's menus lives in ONE file:
+         arabic/data_curriculum.js
+     The launcher (arabic/index.html) reads it and builds the modal
+     Year -> [Section] -> Category -> Module -> [Subsection] -> Lesson.
+  2. A lesson shown as a button needs a "link". The link points to a real
+     .html file. No file = 404. So: every time you add a lesson, make its file
+     (use tools/lesson-generator.html).
+  3. Do not casually change an "id" or a "link" of something that already
+     has visitors: visit counters and saved progress use them.
+     Changing only the displayed "name" is always safe.
+  4. After any change: add a line to versions.log (append-only), put the
+     diff in docs/changes/ if you have one, deploy, then hard-refresh
+     (or raise VERSION in sw.js, e.g. 'v8' -> 'v9', to force old caches out).
+  5. Never delete lines at random: the file is JavaScript; keep commas and
+     braces balanced. Test the page in the browser console (F12) after each edit.
+
+---------------------------------------------------------------------
+A. THE HIERARCHY AND WHERE EACH LEVEL LIVES
+---------------------------------------------------------------------
+  App ............ data_apps.js + apps.json + shared/config.js + app folder
+  Year ........... window.CURRICULUM.years = [ {id:'y3s', ...}, ... ]
+  Section ........ year.sections = [ {id:'letters', name:{...}} ]   (Years 2,3,4 secondary)
+  Category ....... year.categories  OR  year.categoriesBySection.<sectionId>
+  Module (محور) .. category.modules = [ {id:'module1', name, lessons:[...]} ]
+  Subsection ..... module.subsections = [ {id, name, lessons:[...]} ]  (optional)
+  Lesson ......... { id:'lesson1', name:{en,fr,ar}, link:'/arabic/....html' }
+
+  File naming used by the project (generated links):
+    Folder : /arabic/<yearFolder>/[<sectionId>/]<categoryId>/<moduleId>/
+    File   : AH_<year>[_<section>]_<category>_module<N>[_section<N>]_lesson<N>.html
+    Year codes     : 1SY 2SY 3SY 4SY (secondary) · 5BY..9BY (basic) · GEN (general)
+    Section codes  : secEco  secMath  secSci  secLit
+    Category slugs : literature communication language rhetoric writing(=Production)
+                     transliteration reading
+    Examples:
+      /arabic/y1s/catRhetoric/module5/AH_1SY_rhetoric_module5_lesson2.html
+      /arabic/y3s/letters/catLanguage/module3/AH_3SY_secLit_language_module3_lesson6.html
+
+---------------------------------------------------------------------
+B. AUTO-FILL ("placeholder fill") — important to understand
+---------------------------------------------------------------------
+  At the END of data_curriculum.js, the block "fillPlaceholders()" gives every
+  year (and every section of Years 2-4) the 5 standard categories, each with
+  7 modules, each with 7 lessons, named "Module N" / "Lesson N".
+  - It only ADDS what is missing. It never overwrites real content you wrote.
+  - Year 3 Letters is written by hand (block "Year 3 · Letters program") and is
+    skipped by the auto-fill.
+  - Constants at the top of the block:
+        MODULES_PER_CATEGORY = 7     LESSONS_PER_MODULE = 7
+    Change them to get more/fewer auto modules/lessons everywhere.
+  - Tables in the same block: YEAR_DIR, YEAR_CODE, SECTION_CODE, SLUG, CATS.
+
+  TWO WAYS TO HAVE CONTENT:
+   (1) Leave it to the auto-fill and only rename things (section F).
+   (2) Write the real structure by hand, exactly like the Year 3 Letters block.
+       Hand-written categories/modules/lessons win over the auto-fill.
+
+---------------------------------------------------------------------
+C. ADD
+---------------------------------------------------------------------
+  C1. Add a new APP (a new educational app in the collection)
+      1. Scaffold:   node tools/add-app.mjs <id> "<Name>" ...
+         (creates the folder with index.html, header.html, footer.html,
+         manifest.webmanifest, assets/). If you do it by hand, copy the philo/
+         folder and rename.
+      2. Register it in ALL of these (they must stay in sync):
+           - apps.json            (service worker pre-caching)
+           - data_apps.js         (cards on the main launcher: names en/fr/ar,
+                                   icon, link '/<id>/', palettes)
+           - shared/config.js     (apps: { <id>: { name, url } })
+      3. Put icons in <id>/assets/icons/ (192x192 at least) and screenshots.
+      4. "Visit also" links: add a link to the new app in the footers
+         (arabic/footer.html, philo/footer.html ...). Strings: shared/i18n.js
+         (SHARED_STRINGS: footer.visitAlso, footer.philo ...).
+      5. Raise VERSION in sw.js. Add a versions.log entry.
+
+  C2. Add a YEAR
+      In arabic/data_curriculum.js, inside years: [ ... ], add an object:
+        { id:'y10b', level:'basic', icon:'📘',
+          name:{ en:'Year 10 · Basic', fr:'10e année', ar:'السنة العاشرة' },
+          lightModePalette:{ accent:'#2563eb', iconBg:'#eff6ff' },
+          darkModePalette: { accent:'#60a5fa', iconBg:'#1e293b' },
+          categories:{} }
+      Then, in the fillPlaceholders block, add its code to YEAR_CODE
+      (y10b: '10BY') and, if you want a custom folder, to YEAR_DIR.
+      Run the generator to create its pages.
+
+  C3. Add a SECTION (only for years that have sections)
+      - Add { id:'tech', name:{en,fr,ar} } to year.sections.
+      - Add the code in SECTION_CODE (tech: 'secTech').
+      - The auto-fill creates its categories; or write them by hand under
+        year.categoriesBySection.tech = { ... }.
+
+  C4. Add a CATEGORY
+      Hand-written: inside the year (or year.categoriesBySection.<section>):
+        mykey: { id:'catMyThing', icon:'🧪', name:{en,fr,ar}, modules:[ ... ] }
+      Give it a slug in SLUG (catMyThing: 'mything') so file names are nice.
+      To add a category to EVERY year automatically, add it to CATS in the
+      fill block (and to SLUG).
+
+  C5. Add a MODULE (محور)
+      Append to category.modules:
+        { id:'module8', name:{en,fr,ar}, lessons:[ {id:'lesson1', name:{...}, link:null} ] }
+      ids must be unique inside the category (module1, module2, ...).
+      Or raise MODULES_PER_CATEGORY for the auto-fill.
+
+  C6. Add a PART / SUBSECTION (قسم inside a module)
+      A module can have "subsections" INSTEAD of "lessons":
+        { id:'module4', name:{...},
+          subsections:[ { id:'section1', name:{...}, lessons:[...] },
+                        { id:'section2', name:{...}, lessons:[...] } ] }
+      Subsection lesson files use  ..._module4_section1_lesson1.html
+
+  C7. Add a LESSON
+      Append to the module's lessons: { id:'lesson8', name:{...}, link:'...' }.
+      A lesson with link:null is shown as "Coming soon". For Year 3 Letters the
+      link is filled automatically from the naming rule (end of that block).
+      After adding: open tools/lesson-generator.html -> it creates the page.
+
+  C8. Make the PAGE of a lesson
+      - tools/lesson-generator.html: open it (from the repo, so it can read
+        ../arabic/data_curriculum.js), pick your repo folder (so existing files
+        are skipped), tick what you need, "Download ZIP", unzip into repo root.
+        It writes a "Coming soon" page (en/fr/ar) with the shared header/footer.
+      - To write real content: open the generated .html and replace the
+        <main> block. Copy arabic/year7/catLiterature/module1/lesson1.html as
+        a model for richer lessons.
+      - Keep the footer include: <div data-include="/arabic/footer.html">
+        (it carries the "Visit also" link and legal links).
+
+  C9. Optional CSS / JS per module and per lesson
+      - The generator creates module.css + module.js in each module folder (empty,
+        with DO / DO NOT comments); every lesson page of that folder loads them.
+      - Lesson-level files are NOT generated. To use one: copy
+        tools/templates/lesson.template.css/.js next to the page, rename them
+        <lessonfile>.css/.js, replace LESSON_FILE_NAME, and un-comment the hook
+        in the page's <head> (css) and at the end of its module script (js).
+      - Order: general styles.css < module.css < lesson css. Scope with
+        [data-lesson] / [data-module]; change colours via --lesson-accent / --lesson-bg.
+
+  C10. PDF + Share buttons, preview images
+      - Every lesson page that imports /shared/lesson-tools.js gets both buttons
+        (generated pages do automatically; hand-made pages: add
+        import('/shared/lesson-tools.js'); to the module script).
+      - PDF header/footer texts: shared/lesson-tools.js (DEVELOPER, strings T) and
+        the print block in shared/lesson-tools.css. Version = last "0.0.N" in versions.log.
+      - Who may print: session user key official_registered === true (shared/auth.js,
+        later set by the backend). Switch off the rule: requireOfficialToPrint:false in shared/config.js.
+      - Preview image: put it in arabic/assets/<year>/.../lessonN.png (see
+        arabic/assets/README-images.txt); chosen at deploy by tools/resolve-og.mjs.
+      - Domain: siteUrl in shared/config.js AND SITE_ORIGIN in tools/lesson-generator.html.
+
+---------------------------------------------------------------------
+D. MODIFY
+---------------------------------------------------------------------
+  - Change a DISPLAYED name (year, section, category, module, lesson): section F.
+  - Change a year's colours/icon: edit lightModePalette / darkModePalette / icon
+    of the year object.
+  - Change which file a lesson opens: change its "link" (and rename/move the
+    file to match). Old counters for that lesson restart.
+  - Reorder: the order in the arrays IS the display order (years, sections,
+    modules, lessons). Categories show in the object key order.
+  - Change colours / look of everything: arabic/assets/css/styles.css
+    (and philo/assets/css/styles.css). Sign-in dialog: shared/auth-modal.css.
+  - Change texts of the sign-in dialog: shared/auth-modal.i18n.js.
+  - Change footer / header: arabic/footer.html, arabic/header.html
+    (every page includes them, so one edit updates all pages).
+    Footer texts live in each page's window.I18N and in shared/i18n.js
+    (SHARED_STRINGS) for the "Visit also" strings.
+
+---------------------------------------------------------------------
+E. DELETE
+---------------------------------------------------------------------
+  E1. Delete a LESSON: remove its { id, name, link } line from data_curriculum.js
+      (mind the commas), then delete its .html file from the repo.
+      If the file is deleted but the line stays -> visitors get a 404.
+  E2. Delete a MODULE / SUBSECTION: remove the whole { id:'moduleN', ... } object,
+      then delete its lesson files. Do NOT leave a module with an empty
+      "lessons: []": it shows "Coming soon". (Note: auto-fill re-creates
+      missing modules 1..7 and lessons 1..7 — lower MODULES_PER_CATEGORY /
+      LESSONS_PER_MODULE, or hand-write that category, if you want fewer.)
+  E3. Delete a CATEGORY: remove it from the year (or categoriesBySection.<sec>).
+      The auto-fill would re-add it: also remove it from CATS in the fill block
+      (this removes it from every year) — or hand-write the year/section and
+      skip it in the fill (see the 'y3s'/'letters' skip line for the pattern).
+  E4. Delete a SECTION: remove it from year.sections and its entry in
+      categoriesBySection, and remove its code from SECTION_CODE. Delete the
+      folder /arabic/<year>/<section>/ and its files.
+  E5. Delete a YEAR: remove the whole year object from years, remove its entries
+      in YEAR_CODE/YEAR_DIR, delete the folder /arabic/<yearFolder>/ and any
+      flat AH_<code>_*.html files.
+  E6. Delete an APP: remove its folder; remove it from apps.json, data_apps.js,
+      shared/config.js; remove the "Visit also" links to it in other apps'
+      footers; raise sw.js VERSION (old cache is dropped on activate).
+  Always finish with: versions.log entry + deploy + hard refresh.
+
+---------------------------------------------------------------------
+F. CHANGE A SPECIFIC DISPLAYED NAME (module or lesson)
+---------------------------------------------------------------------
+  Names are objects with 3 languages:  { en:'...', fr:'...', ar:'...' }
+  You may leave a language out; that language then falls back (en, or the
+  generic name).
+
+  F1. Lesson/module created by the AUTO-FILL ("Lesson 4", "Module 2"):
+      Go to the END of arabic/data_curriculum.js, find
+         LESSON_NAMES  and  MODULE_NAMES
+      and add one line each. The key = file name WITHOUT ".html":
+         const LESSON_NAMES = {
+           'AH_1SY_language_module6_lesson2':
+               { en:'The nominal sentence', fr:'La phrase nominale', ar:'الجملة الاسمية' },
+         };
+         const MODULE_NAMES = {
+           'AH_1SY_language_module6':
+               { en:'Syntax review', fr:'Révision de syntaxe', ar:'مراجعة النحو' },
+         };
+      (Module key = the lesson file name without "_lessonN", and without
+       "_sectionN" for subsection modules.)
+      Works for any lesson that has a link, including hand-written ones.
+  F2. Lesson/module written BY HAND (Year 1, Year 3 Letters ...):
+      Edit its name directly where it is written, e.g. in the Year 3 Letters
+      block:  L(1, N('الجناس','Paronomasia','Jinâs'), null)
+      change the N('ar','en','fr') text. N(ar) alone = same text in 3 languages.
+  F3. Year / section / category name: edit the "name" object of that item
+      (for auto-filled categories: the CATS table in the fill block).
+  F4. The TITLE INSIDE the lesson page (the big heading of the .html file) is
+      separate: edit <h1> and the window.I18N 'page.title' in that file, or
+      delete the page and regenerate it after renaming.
+  F5. Rename = safe. Changing ids/links = counters restart.
+
+---------------------------------------------------------------------
+G. CHECKLIST AFTER ANY CHANGE
+---------------------------------------------------------------------
+  [ ] data_curriculum.js has no syntax error (open the site, F12 console clean)
+  [ ] Every lesson link has a file (run the generator: nothing marked "new" that you
+      did not intend)
+  [ ] sw.js VERSION raised if you added/removed shared files or want a clean cache
+  [ ] versions.log entry added (append-only) and diff saved in docs/changes/
+  [ ] Hard refresh / clear site data to see the change
+
+---------------------------------------------------------------------
+H. FILE MAP (quick reference)
+---------------------------------------------------------------------
+  index.html, data_apps.js, apps.json ........ main launcher + app list
+  sw.js, register-sw.js ...................... offline/PWA (bump VERSION)
+  shared/config.js ........................... app list + backend switch
+  shared/ui.js, auth-modal.* ................. header controls, sign-in dialog
+  shared/i18n.js ............................. translation engine + shared strings
+  arabic/index.html .......................... Arabic launcher (modal)
+  arabic/data_curriculum.js .................. THE curriculum (edit this)
+  arabic/header.html, footer.html ............ shared by all Arabic pages
+  arabic/assets/css/styles.css ............... Arabic look
+  tools/lesson-generator.html ................ makes lesson pages
+  tools/add-app.mjs .......................... scaffolds a new app
+  versions.log, docs/changes/ ................ changelog archive
+
+PHILO STRUCTURE (v0.0.21)
+-------------------------
+Philo clones the Arabic app; only the programme differs.
+Hierarchy: year (y3s, y4s) > section (letters, maths, sci, eco) > module > [submodule] > lesson > [texts].
+(Old design: theme -> module, chapter -> submodule.) A module has submodules OR direct lessons.
+Folders: one per lesson. Files (PREFIX = PhiH, one constant in philo/data_curriculum.js + generator ogKey):
+  /philo/<y3s|y4s>/<section>/moduleN/submoduleB/lessonZ/PhiH_<3SY|4SY>_<secXxx>_moduleN_submoduleB_lessonZ.html
+  ...same folder, ..._lessonZ_textN.html for each text
+  no submodule: /philo/<year>/<section>/moduleN/lessonZ/PhiH_<YEAR>_<SEC>_moduleN_lessonZ[_textN].html
+Lesson pages link to their texts; each text is its own page linking back to the lesson.
+module.css / module.js live in the module folder (/philo/<year>/<section>/moduleN/), lesson css/js hooks in the lesson folder.
+Visit counters: philo/assets/js/counters.js (per year+section; module, submodule, lesson, text).
+The encyclopedia is global: philo/data_reference.js (authors, schools, concepts, library).
+To make sections differ: give makeYear a different program per section in philo/data_curriculum.js.
+After editing the curriculum: open tools/lesson-generator.html, pick "Philo Edu", generate, copy into the repo.
+The old philo/term1/* pages and the pages generated under the old catX layout are unlinked; delete them when ready.
+Preview images: key 3SY/secLit/module1/submodule1/lesson1[/text1] under philo/assets/ (same fallback up the path as Arabic).
+
+PWA POLISH (v0.0.22)
+--------------------
+- Error log: register-sw.js writes to localStorage '__edu_errors__'; read/clear it at /shared/debug.html (dev page, do not ship publicly).
+- Banners: shared/pwa-status.js (offline + update). Update detection relies on sw.js skipWaiting + controllerchange.
+- shared/net.js guards backend calls offline; it only matters once CONFIG.backend = 'supabase'.
+- shared/palette.js is the single card-colour implementation; reuse it for any new card grid (class app-card, data-card-id).
+- /?goto=<appId> on the hub; per-app manifest shortcuts must stay inside that app's scope.
+- Periodic sync only runs in Chromium for installed PWAs; elsewhere it is simply skipped.
+- Still to port from the old dashboard (not done): external-link cards (31), contact/privacy/terms pages, animation creator.

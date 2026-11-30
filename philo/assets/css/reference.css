@@ -1,0 +1,50 @@
+/* philo/assets/css/reference.css — encyclopedia pages + launcher helpers.
+   Uses the tokens from styles.css (--card, --line, --fg, --muted, --accent, --brand). */
+.ref-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 1.25rem; }
+.ref-nav a {
+  padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--fg); text-decoration: none; min-height: 44px;
+  display: inline-flex; align-items: center;
+}
+.ref-nav a:hover { border-color: var(--line-hover); background: var(--card-hover); }
+.ref-nav a[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.reference-card {
+  display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem;
+  background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 14px;
+  text-decoration: none; scroll-margin-top: 5rem;
+}
+.reference-card.is-target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.reference-card--link:hover { border-color: var(--line-hover); background: var(--card-hover); }
+.reference-card__icon { font-size: 1.8rem; line-height: 1; }
+.reference-card__title { margin: 0; font-size: 1.1rem; }
+.reference-card__meta { margin: 0; color: var(--muted); font-size: .85rem; }
+.reference-card__summary { margin: 0; }
+.reference-card__toggle {
+  align-self: flex-start; margin-top: .4rem; min-height: 44px; padding: .4rem .9rem;
+  font: inherit; color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 8px; cursor: pointer;
+}
+.reference-card__toggle:hover { background: var(--accent-soft); }
+.reference-card__detail { border-top: 1px dashed var(--line); margin-top: .4rem; padding-top: .5rem; }
+.reference-card__detail[hidden] { display: none; }
+.reference-card__related { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; color: var(--muted); }
+.ref-chip {
+  padding: .15rem .6rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--accent-soft); color: var(--fg); font-size: .85rem; text-decoration: none;
+}
+a.ref-chip { color: var(--accent); }
+a.ref-chip:hover { border-color: var(--accent); }
+.ref-nav a:focus-visible, .reference-card:focus-visible, .reference-card__toggle:focus-visible, .ref-chip:focus-visible,
+.launcher-reference a:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+
+/* ── Launcher: reference tiles ── */
+.launcher-reference { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.reference-tile {
+  display: flex; flex-direction: column; gap: .2rem; padding: .8rem 1rem; min-height: 44px;
+  background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; text-decoration: none;
+}
+.reference-tile:hover { border-color: var(--line-hover); background: var(--card-hover); }
+.reference-tile__icon { font-size: 1.4rem; }
+

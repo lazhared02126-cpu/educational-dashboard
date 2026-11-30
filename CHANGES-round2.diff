@@ -1,0 +1,423 @@
+--- a/arabic/year7/catLiterature/module1/lesson1.html
++++ b/arabic/year7/catLiterature/module1/lesson1.html
+@@ -9,5 +9,5 @@
+   <link rel="apple-touch-icon" href="/arabic/assets/icons/icon-192x192.png">
+   <link rel="stylesheet" href="/arabic/assets/css/styles.css">
+-  <link rel="stylesheet" href="/arabic/year7/module1/styles.css">
++  <link rel="stylesheet" href="/arabic/year7/catLiterature/module1/styles.css">
+   <!-- theme + lang pre-paint -->
+   <script>
+@@ -45,7 +45,9 @@
+                               fr: 'Leçon 1 — Introduction',
+                               ar: 'الدرس الأول — مقدمة' },
+-      'page.hint':         { en: 'Draw with the pointer or finger.',
+-                              fr: 'Dessinez avec le pointeur ou le doigt.',
+-                              ar: 'ارسم بمؤشر الفأرة أو بإصبعك.' },
++      'page.hint':         { en: 'Draw with the pointer or finger. With a keyboard: focus the board, press Space to put the pen down or lift it, and move with the arrow keys (Shift for bigger steps). Drawing is optional; you can mark the lesson complete without it.',
++                              fr: 'Dessinez avec le pointeur ou le doigt. Au clavier : placez le focus sur le tableau, appuyez sur Espace pour poser ou lever le crayon, et déplacez-vous avec les flèches (Maj pour de plus grands pas). Le dessin est facultatif : vous pouvez marquer la leçon comme faite sans dessiner.',
++                              ar: 'ارسم بمؤشر الفأرة أو بإصبعك. بلوحة المفاتيح: ركّز على اللوحة، واضغط مسافة لإنزال القلم أو رفعه، وتحرّك بمفاتيح الأسهم (Shift لخطوات أكبر). الرسم اختياري ويمكنك تحديد الدرس كمكتمل بدونه.' },
++      'page.penDown':      { en: 'Pen down', fr: 'Crayon posé', ar: 'تم إنزال القلم' },
++      'page.penUp':        { en: 'Pen up',   fr: 'Crayon levé', ar: 'تم رفع القلم' },
+       'page.boardLabel':   { en: 'Drawing board',
+                               fr: 'Tableau de dessin',
+@@ -76,10 +78,11 @@
+ <body>
+   <div data-include="/arabic/header.html"></div>
+-  <div data-include="/arabic/year7/module1/header.html"></div>
++  <div data-include="/arabic/year7/catLiterature/module1/header.html"></div>
+   <main>
+     <h1 data-i18n="page.title">Lesson 1 — Introduction</h1>
+-    <p  data-i18n="page.hint">Draw with the pointer or finger.</p>
++    <p id="boardHint" data-i18n="page.hint">Draw with the pointer or finger.</p>
+     <div class="canvas-wrap">
+-      <canvas id="board" class="board"
++      <canvas id="board" class="board" tabindex="0" role="application"
++              aria-describedby="boardHint"
+               aria-label="Drawing board"
+               data-i18n-attr="aria-label:page.boardLabel"></canvas>
+@@ -96,13 +99,13 @@
+     </p>
+   </main>
+-  <div data-include="/arabic/year7/module1/footer.html"></div>
++  <div data-include="/arabic/year7/catLiterature/module1/footer.html"></div>
+   <div data-include="/arabic/footer.html"></div>
+   <script src="/shared/include.js"></script>
+   <script src="/register-sw.js" defer></script>
+   <script type="module">
+-    import { initHeader } from '/shared/ui.js';
++    import { initHeader, announce } from '/shared/ui.js';
+     import { initInstallButton } from '/shared/install.js';
+     import { applyI18n } from '/shared/i18n.js';
+-    import { attachCanvas, clearCanvas } from '/arabic/year7/module1/draw.js';
++    import { attachCanvas, clearCanvas } from '/arabic/year7/catLiterature/module1/draw.js';
+     import { markLesson, getProgress } from '/arabic/assets/js/app.js';
+     initHeader();
+@@ -111,5 +114,9 @@
+     const LESSON = 'lesson1';
+     const canvas = document.getElementById('board');
+-    attachCanvas(canvas, { width: 2.5 });
++    const tr = (k) => {
++      const e = (window.I18N || {})[k] || {};
++      return e[document.documentElement.lang] ?? e.en ?? '';
++    };
++    attachCanvas(canvas, { width: 2.5, onPen: (down) => announce(tr(down ? 'page.penDown' : 'page.penUp')) });
+     document.getElementById('clear').addEventListener('click', () => clearCanvas(canvas));
+     document.getElementById('complete').addEventListener('click', async () => {
+
+--- a/arabic/year7/catLiterature/module1/lesson2.html
++++ b/arabic/year7/catLiterature/module1/lesson2.html
+@@ -9,5 +9,5 @@
+   <link rel="apple-touch-icon" href="/arabic/assets/icons/icon-192x192.png">
+   <link rel="stylesheet" href="/arabic/assets/css/styles.css">
+-  <link rel="stylesheet" href="/arabic/year7/module1/styles.css">
++  <link rel="stylesheet" href="/arabic/year7/catLiterature/module1/styles.css">
+   <script>
+     try {
+@@ -46,16 +46,16 @@
+                             fr: 'Répondez aux deux questions, puis vérifiez.',
+                             ar: 'أجب عن السؤالين ثم تحقق.' },
+-      'page.q1':         { en: 'What is the plural of كتاب (book)?',
+-                            fr: 'Quel est le pluriel de كتاب (livre) ?',
+-                            ar: 'ما جمع كلمة كتاب؟' },
+-      'page.q1.a':       { en: 'كتب (books)',      fr: 'كتب (livres)',       ar: 'كتب' },
+-      'page.q1.b':       { en: 'كاتب (writer)',    fr: 'كاتب (écrivain)',    ar: 'كاتب' },
+-      'page.q1.c':       { en: 'مكتب (desk)',      fr: 'مكتب (bureau)',      ar: 'مكتب' },
++      // Arabic terms live in their own lang="ar" spans; only the gloss is translated.
++      'page.q1.pre':     { en: 'What is the plural of', fr: 'Quel est le pluriel de', ar: 'ما جمع كلمة' },
++      'page.q1.post':    { en: '(book)?',          fr: '(livre) ?',          ar: '؟' },
++      'page.q1.a':       { en: '(books)',          fr: '(livres)',           ar: '' },
++      'page.q1.b':       { en: '(writer)',         fr: '(écrivain)',         ar: '' },
++      'page.q1.c':       { en: '(desk)',           fr: '(bureau)',           ar: '' },
+       'page.q2':         { en: 'What is the first letter of the Arabic alphabet?',
+                             fr: 'Quelle est la première lettre de l\u2019alphabet arabe ?',
+                             ar: 'ما أول حرف في الأبجدية العربية؟' },
+-      'page.q2.a':       { en: 'ب (ba)',           fr: 'ب (ba)',             ar: 'ب' },
+-      'page.q2.b':       { en: 'ا (alif)',         fr: 'ا (alif)',           ar: 'ا' },
+-      'page.q2.c':       { en: 'م (meem)',         fr: 'م (mîm)',            ar: 'م' },
++      'page.q2.a':       { en: '(ba)',             fr: '(ba)',               ar: '' },
++      'page.q2.b':       { en: '(alif)',           fr: '(alif)',             ar: '' },
++      'page.q2.c':       { en: '(meem)',           fr: '(mîm)',              ar: '' },
+       'page.check':      { en: 'Check answers',    fr: 'Vérifier',           ar: 'تحقق' },
+       'page.correct':    { en: 'Correct',          fr: 'Correct',            ar: 'صحيح' },
+@@ -84,5 +84,5 @@
+ <body>
+   <div data-include="/arabic/header.html"></div>
+-  <div data-include="/arabic/year7/module1/header.html"></div>
++  <div data-include="/arabic/year7/catLiterature/module1/header.html"></div>
+   <main>
+     <h1 data-i18n="page.title">Lesson 2 — Practice</h1>
+@@ -90,22 +90,28 @@
+     <section class="exercise">
+       <div class="q-block" data-qid="q1">
+-        <h3 data-i18n="page.q1">What is the plural of كتاب (book)?</h3>
++        <fieldset aria-describedby="fb-q1">
++        <legend><span data-i18n="page.q1.pre">What is the plural of</span> <span lang="ar" dir="rtl">كتاب</span> <span data-i18n="page.q1.post">(book)?</span></legend>
+         <div class="q-options">
+-          <label><input type="radio" name="q1" value="a"> <span data-i18n="page.q1.a">كتب</span></label>
+-          <label><input type="radio" name="q1" value="b"> <span data-i18n="page.q1.b">كاتب</span></label>
+-          <label><input type="radio" name="q1" value="c"> <span data-i18n="page.q1.c">مكتب</span></label>
++          <label><input type="radio" name="q1" value="a"> <span lang="ar">كتب</span> <span data-i18n="page.q1.a">(books)</span></label>
++          <label><input type="radio" name="q1" value="b"> <span lang="ar">كاتب</span> <span data-i18n="page.q1.b">(writer)</span></label>
++          <label><input type="radio" name="q1" value="c"> <span lang="ar">مكتب</span> <span data-i18n="page.q1.c">(desk)</span></label>
+         </div>
+-        <p class="q-feedback" data-feedback aria-live="polite"></p>
++        </fieldset>
++        <p class="q-feedback" id="fb-q1" data-feedback></p>
+       </div>
+       <div class="q-block" data-qid="q2">
+-        <h3 data-i18n="page.q2">What is the first letter of the Arabic alphabet?</h3>
++        <fieldset aria-describedby="fb-q2">
++        <legend data-i18n="page.q2">What is the first letter of the Arabic alphabet?</legend>
+         <div class="q-options">
+-          <label><input type="radio" name="q2" value="a"> <span data-i18n="page.q2.a">ب</span></label>
+-          <label><input type="radio" name="q2" value="b"> <span data-i18n="page.q2.b">ا</span></label>
+-          <label><input type="radio" name="q2" value="c"> <span data-i18n="page.q2.c">م</span></label>
++          <label><input type="radio" name="q2" value="a"> <span lang="ar">ب</span> <span data-i18n="page.q2.a">(ba)</span></label>
++          <label><input type="radio" name="q2" value="b"> <span lang="ar">ا</span> <span data-i18n="page.q2.b">(alif)</span></label>
++          <label><input type="radio" name="q2" value="c"> <span lang="ar">م</span> <span data-i18n="page.q2.c">(meem)</span></label>
+         </div>
+-        <p class="q-feedback" data-feedback aria-live="polite"></p>
++        </fieldset>
++        <p class="q-feedback" id="fb-q2" data-feedback></p>
+       </div>
+       <button id="check" class="btn" type="button" data-i18n="page.check">Check answers</button>
++      <!-- One combined result, announced once (WCAG 4.1.3) -->
++      <p id="summary" class="q-feedback" role="status" tabindex="-1"></p>
+     </section>
+     <p class="muted">
+@@ -116,5 +122,5 @@
+     </p>
+   </main>
+-  <div data-include="/arabic/year7/module1/footer.html"></div>
++  <div data-include="/arabic/year7/catLiterature/module1/footer.html"></div>
+   <div data-include="/arabic/footer.html"></div>
+   <script src="/shared/include.js"></script>
+@@ -131,6 +137,16 @@
+     const ANSWERS = { q1: 'a', q2: 'b' };
+     const checkBtn = document.getElementById('check');
++    const SUMMARY = {
++      en: (n, t) => `${n} of ${t} correct`,
++      fr: (n, t) => `${n} sur ${t} correctes`,
++      ar: (n, t) => `${n} من ${t} صحيحة`
++    };
++    const trKey = (k) => {
++      const e = (window.I18N || {})[k] || {};
++      return e[document.documentElement.lang] ?? e.en ?? '';
++    };
+     checkBtn.addEventListener('click', async () => {
+       let allCorrect = true;
++      let nCorrect = 0;
+       for (const [qid, answer] of Object.entries(ANSWERS)) {
+         const block = document.querySelector(`[data-qid="${qid}"]`);
+@@ -141,4 +157,5 @@
+           feedback.dataset.i18n = 'page.correct';
+           applyI18n(feedback);
++          nCorrect++;
+         } else {
+           allCorrect = false;
+@@ -148,4 +165,9 @@
+         }
+       }
++      const total = Object.keys(ANSWERS).length;
++      const fmt = SUMMARY[document.documentElement.lang] || SUMMARY.en;
++      const sum = document.getElementById('summary');
++      sum.dataset.state = allCorrect ? 'ok' : 'ko';
++      sum.textContent = fmt(nCorrect, total) + (allCorrect ? '' : ' — ' + trKey('page.incorrect'));
+       if (allCorrect) {
+         await markLesson(MODULE, LESSON, true);
+
+--- a/arabic/year7/catLiterature/module1/draw.js
++++ b/arabic/year7/catLiterature/module1/draw.js
+@@ -1,3 +1,3 @@
+-// arabic/year7/module1/draw.js — canvas drawing helper, scoped to the module.
++// arabic/year7/catLiterature/module1/draw.js — canvas drawing helper, scoped to the module.
+ // Imported only by lesson1.html. Kept in module folder (not /assets) on purpose:
+ // it's specific to this module's UX and should ship with it.
+@@ -16,4 +16,5 @@
+     || '#1b1f24';
+   const width = opts.width || 2.5;
++  const onPen = typeof opts.onPen === 'function' ? opts.onPen : () => {};
+   ctx.lineCap  = 'round';
+   ctx.lineJoin = 'round';
+@@ -76,4 +77,47 @@
+     }
+   }
++  // ── Keyboard alternative (WCAG 2.1.1) ───────────────────────────
++  // Arrow keys move a virtual pen, Space/Enter puts it down or lifts it,
++  // Shift = bigger steps, Escape lifts the pen. Pen state is reported via
++  // opts.onPen(isDown) so the page can announce it.
++  let kx = null, ky = null, kPen = false;
++  function setPen(on) {
++    if (kPen === on) return;
++    kPen = on;
++    if (kx === null) {
++      const r = canvas.getBoundingClientRect();
++      kx = r.width / 2; ky = r.height / 2;
++    }
++    if (on) {
++      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
++      ctx.beginPath(); ctx.arc(kx, ky, width / 2, 0, Math.PI * 2); ctx.fill();
++    }
++    onPen(on);
++  }
++  function keydown(e) {
++    if (e.altKey || e.ctrlKey || e.metaKey) return;
++    const step = e.shiftKey ? 30 : 10;
++    let dx = 0, dy = 0;
++    if (e.key === 'ArrowLeft') dx = -step;
++    else if (e.key === 'ArrowRight') dx = step;
++    else if (e.key === 'ArrowUp') dy = -step;
++    else if (e.key === 'ArrowDown') dy = step;
++    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setPen(!kPen); return; }
++    else if (e.key === 'Escape') { setPen(false); return; }
++    else return;
++    e.preventDefault();
++    const r = canvas.getBoundingClientRect();
++    if (kx === null) { kx = r.width / 2; ky = r.height / 2; }
++    const nx = Math.min(r.width,  Math.max(0, kx + dx));
++    const ny = Math.min(r.height, Math.max(0, ky + dy));
++    if (kPen) {
++      ctx.strokeStyle = color; ctx.lineWidth = width;
++      ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(nx, ny); ctx.stroke();
++    }
++    kx = nx; ky = ny;
++  }
++  function blurPen() { if (kPen) setPen(false); }
++  canvas.addEventListener('keydown', keydown);
++  canvas.addEventListener('blur', blurPen);
+   canvas.addEventListener('pointerdown', down);
+   canvas.addEventListener('pointermove', move);
+@@ -87,4 +131,6 @@
+   return function destroy() {
+     ro.disconnect();
++    canvas.removeEventListener('keydown', keydown);
++    canvas.removeEventListener('blur', blurPen);
+     canvas.removeEventListener('pointerdown', down);
+     canvas.removeEventListener('pointermove', move);
+
+--- a/arabic/year7/catLiterature/module1/footer.html
++++ b/arabic/year7/catLiterature/module1/footer.html
+@@ -3,7 +3,7 @@
+     <span data-i18n="mod.copy">Year 7 · Module 1</span>
+     ·
+-    <a href="/arabic/year7/module1/lesson1.html" data-i18n="mod.lesson1">Lesson 1</a>
++    <a href="/arabic/year7/catLiterature/module1/lesson1.html" data-i18n="mod.lesson1">Lesson 1</a>
+     ·
+-    <a href="/arabic/year7/module1/lesson2.html" data-i18n="mod.lesson2">Lesson 2</a>
++    <a href="/arabic/year7/catLiterature/module1/lesson2.html" data-i18n="mod.lesson2">Lesson 2</a>
+   </small>
+ </footer>
+--- a/arabic/year7/catLiterature/module1/styles.css
++++ b/arabic/year7/catLiterature/module1/styles.css
+@@ -19,6 +19,6 @@
+ html[data-mode="dark"] .mod-back { color: #4ecfa3; }
+ /* Bidirectional "back" arrow: ← for LTR, → for RTL */
+-.mod-back::before { content: "← "; }
+-[dir="rtl"] .mod-back::before { content: "→ "; }
++.mod-back::before { content: "← "; content: "← " / ""; }  /* decorative: empty alt text */
++[dir="rtl"] .mod-back::before { content: "→ "; content: "→ " / ""; }
+ .mod-title { font-weight: 600; }
+ /* ── module footer partial ───────────────────────────────── */
+@@ -56,5 +56,6 @@
+   padding: 1rem 1.1rem;
+ }
+-.q-block h3 { margin: 0 0 .75rem; font-size: 1rem; font-weight: 600; }
++.q-block h3, .q-block legend { margin: 0 0 .75rem; padding: 0; font-size: 1rem; font-weight: 600; }
++.q-block fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+ .q-options { display: grid; gap: .4rem; }
+ .q-options label {
+
+--- a/philo/term1/lesson1.html
++++ b/philo/term1/lesson1.html
+@@ -85,7 +85,7 @@
+     <h1 data-i18n="page.title">Leçon 1 — Qu'est-ce que la philosophie ?</h1>
+     <div class="prompt">
+-      <p data-i18n="page.prompt">Socrate disait que la vie sans examen ne vaut pas la peine d'être vécue. Qu'est-ce que cela signifie, selon vous ?</p>
++      <p id="reflect-prompt" data-i18n="page.prompt">Socrate disait que la vie sans examen ne vaut pas la peine d'être vécue. Qu'est-ce que cela signifie, selon vous ?</p>
+     </div>
+-    <textarea id="reflect" class="reflect"
++    <textarea id="reflect" class="reflect" aria-labelledby="reflect-prompt"
+               data-i18n-attr="placeholder:page.placeholder"
+               placeholder="Écrivez votre réflexion ici…"></textarea>
+
+--- a/philo/term1/styles.css
++++ b/philo/term1/styles.css
+@@ -17,6 +17,6 @@
+ }
+ html[data-mode="dark"] .mod-back { color: #b39ae0; }
+-.mod-back::before { content: "← "; }
+-[dir="rtl"] .mod-back::before { content: "→ "; }
++.mod-back::before { content: "← "; content: "← " / ""; }  /* decorative: empty alt text */
++[dir="rtl"] .mod-back::before { content: "→ "; content: "→ " / ""; }
+ .mod-title { font-weight: 600; }
+ .mod-ftr {
+
+--- a/shared/install.js
++++ b/shared/install.js
+@@ -3,4 +3,11 @@
+ const inited = new WeakSet();
+ let deferredPrompt = null;
++
++// Localised iOS install hint (was hard-coded English).
++const IOS_HINT = {
++  en: 'Tap the Share button, then "Add to Home Screen".',
++  fr: 'Appuyez sur le bouton Partager, puis sur « Sur l\u2019écran d\u2019accueil ».',
++  ar: 'اضغط على زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية».'
++};
+ 
+ // Window-level listeners are registered immediately — beforeinstallprompt
+@@ -42,5 +49,5 @@
+     btn.addEventListener('click', async () => {
+       if (isIos) {
+-        alert('Tap the Share button, then "Add to Home Screen".');
++        alert(IOS_HINT[document.documentElement.lang] || IOS_HINT.en);
+         return;
+       }
+
+--- a/shared/debug.html
++++ b/shared/debug.html
+@@ -14,19 +14,23 @@
+   button { background:#0a7d5a; color:#fff; border:none; padding:.5rem 1rem;
+            border-radius:8px; cursor:pointer; font-size:.9rem; }
+-  small { color:#667; }
++  small { color:#4a5568; }
++  button:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
+ </style>
+ </head>
+ <body>
++  <!-- DEV ONLY: exposes origin-wide storage. Do not ship to production. -->
++  <main>
+   <h1>Storage Debug</h1>
+   <p><small>Open at any path — shows <b>origin-wide</b> state.</small></p>
+   <button id="reload">Refresh</button>
+   <h2>localStorage</h2>
+-  <pre id="ls">…</pre>
++  <pre id="ls" tabindex="0" aria-label="localStorage">…</pre>
+   <h2>session (<code>edu:session</code>)</h2>
+-  <pre id="session">…</pre>
++  <pre id="session" tabindex="0" aria-label="session">…</pre>
+   <h2>Cache Storage</h2>
+-  <pre id="caches">…</pre>
++  <pre id="caches" tabindex="0" aria-label="Cache Storage">…</pre>
+   <h2>Service Worker registrations</h2>
+-  <pre id="sw">…</pre>
++  <pre id="sw" tabindex="0" aria-label="Service Worker registrations">…</pre>
++  </main>
+ <script>
+ async function dump() {
+
+--- a/arabic/header.html
++++ b/arabic/header.html
+@@ -20,7 +20,7 @@
+               aria-label="Language"
+               data-i18n-attr="aria-label:nav.lang">
+-        <option value="ar">العربية</option>
+-        <option value="fr">Français</option>
+-        <option value="en">English</option>
++        <option value="ar" lang="ar">العربية</option>
++        <option value="fr" lang="fr">Français</option>
++        <option value="en" lang="en">English</option>
+       </select>
+ 
+
+--- a/philo/header.html
++++ b/philo/header.html
+@@ -20,7 +20,7 @@
+               aria-label="Language"
+               data-i18n-attr="aria-label:nav.lang">
+-        <option value="fr">Français</option>
+-        <option value="en">English</option>
+-        <option value="ar">العربية</option>
++        <option value="fr" lang="fr">Français</option>
++        <option value="en" lang="en">English</option>
++        <option value="ar" lang="ar">العربية</option>
+       </select>
+ 
+
+--- a/index.html
++++ b/index.html
+@@ -269,7 +269,7 @@
+                 aria-label="Language"
+                 data-i18n-attr="aria-label:nav.lang">
+-          <option value="en">English</option>
+-          <option value="fr">Français</option>
+-          <option value="ar">العربية</option>
++          <option value="en" lang="en">English</option>
++          <option value="fr" lang="fr">Français</option>
++          <option value="ar" lang="ar">العربية</option>
+         </select>
+ 
+
+--- a/tools/add-app.mjs
++++ b/tools/add-app.mjs
+@@ -77,7 +77,7 @@
+     <button id="theme-btn" aria-label="Toggle theme" data-i18n-attr="aria-label:nav.theme" type="button">☾</button>
+     <select id="lang-sel" aria-label="Language" data-i18n-attr="aria-label:nav.lang">
+-      <option value="en">English</option>
+-      <option value="fr">Français</option>
+-      <option value="ar">العربية</option>
++      <option value="en" lang="en">English</option>
++      <option value="fr" lang="fr">Français</option>
++      <option value="ar" lang="ar">العربية</option>
+     </select>
+     <button id="install-btn" hidden type="button" data-i18n="nav.install">Install</button>

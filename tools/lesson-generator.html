@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missing lesson generator — Edu Dash</title>
+<style>
+  :root { --bg:#f5f1eb; --card:#fff; --fg:#1b1f24; --muted:#4a5568; --line:#c9c2b8; --brand:#2f63bf; --focus:#1d4ed8; --ok:#1b6b2f; --warn:#8a4b00; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:1.25rem; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--fg); line-height:1.5; }
+  main { max-width:62rem; margin:0 auto; }
+  h1 { margin:0 0 .25rem; font-size:1.5rem; }
+  h2 { margin:1.5rem 0 .5rem; font-size:1.1rem; }
+  p { margin:.4rem 0; }
+  .muted { color:var(--muted); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.25rem; margin:1rem 0; }
+  button, .btn { font:inherit; background:var(--brand); color:#fff; border:0; border-radius:8px; padding:.6rem 1.1rem; cursor:pointer; font-weight:600; }
+  button.secondary { background:#fff; color:var(--brand); border:2px solid var(--brand); }
+  button:disabled { background:#8791a0; cursor:not-allowed; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  .row { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin:.5rem 0; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:start; padding:.4rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { position:sticky; top:0; background:var(--card); }
+  .scroll { max-height:26rem; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  code { background:#eee9e1; padding:.05rem .3rem; border-radius:4px; word-break:break-all; }
+  .tag { display:inline-block; border-radius:999px; padding:.05rem .6rem; font-size:.8rem; font-weight:600; border:1px solid currentColor; }
+  .tag.new { color:var(--ok); } .tag.exists { color:var(--warn); }
+  pre { background:#fff; border:1px solid var(--line); border-radius:8px; padding:.75rem; overflow:auto; max-height:22rem; font-size:.8rem; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  textarea { width:100%; min-height:5rem; font:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Missing lesson generator</h1>
+  <p class="muted">Reads <code>arabic/data_curriculum.js</code>, builds a "Coming soon" placeholder page for every lesson link, and downloads them as a ZIP with the folders already in place. Unzip the ZIP into the <strong>repo root</strong> (the folder that contains <code>arabic/</code>, <code>philo/</code> and <code>shared/</code>).</p>
+
+  <section class="panel" aria-labelledby="h-src">
+    <h2 id="h-src" style="margin-top:0">1. Load the curriculum</h2>
+    <div class="row"><label for="srcApp">App:</label> <select id="srcApp"><option value="arabic">Arabic Edu (arabic/data_curriculum.js)</option><option value="philo">Philo Edu (philo/data_curriculum.js)</option></select></div>
+    <p id="srcStatus" role="status">Trying to load the curriculum …</p>
+    <div class="row">
+      <label for="file">If it did not load, choose <code>data_curriculum.js</code> manually:</label>
+      <input id="file" type="file" accept=".js,text/javascript">
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-opt">
+    <h2 id="h-opt" style="margin-top:0">2. Choose what to generate</h2>
+    <div class="row">
+      <label><input type="checkbox" id="skipExisting" checked> Skip lessons whose file already exists (listed below)</label>
+    </div>
+    <div class="row">
+      <label for="folder">Easiest: pick your <strong>repo folder</strong> to detect existing lesson files automatically (nothing is uploaded):</label>
+      <input id="folder" type="file" webkitdirectory directory multiple>
+    </div>
+    <p class="muted"><label for="existing">Files that already exist in the repo (one path per line, e.g. <code>/arabic/year7/catLiterature/module1/lesson1.html</code>). Edit if you add more real lessons later:</label></p>
+    <textarea id="existing">/arabic/year7/catLiterature/module1/lesson1.html
+/arabic/year7/catLiterature/module1/lesson2.html</textarea>
+    <div class="row">
+      <label for="appName">App name in the header text:</label>
+      <input id="appName" type="text" value="Arabic Edu" size="20">
+    </div>
+    <div class="row">
+      <button type="button" id="selAll" class="secondary">Select all new</button>
+      <button type="button" id="selNone" class="secondary">Select none</button>
+      <span id="count" role="status" class="muted"></span>
+    </div>
+    <div class="scroll" tabindex="0" aria-label="Lesson list">
+      <table>
+        <thead><tr><th scope="col"><span class="sr-only">Include</span></th><th scope="col">Lesson</th><th scope="col">Path in ZIP</th><th scope="col">Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-dl">
+    <h2 id="h-dl" style="margin-top:0">3. Download</h2>
+    <div class="row">
+      <button type="button" id="download" disabled>Download ZIP</button>
+      <button type="button" id="preview" class="secondary" disabled>Preview first page</button>
+    </div>
+    <p id="dlStatus" role="status" class="muted"></p>
+    <pre id="previewBox" hidden tabindex="0" aria-label="Preview of the first generated file"></pre>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var lessons = [];          // {id, link, name:{en,fr,ar}, trail:[...]}
+
+  // ── 1. Walk the curriculum generically ─────────────────────────
+  function walk(node, trail, out) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(function (n) { walk(n, trail, out); }); return; }
+    if (typeof node.link === 'string' && node.id) {
+      var tx = (node.texts || []).filter(function (x) { return typeof x.link === 'string'; });
+      out.push({ id: node.id, link: node.link, name: node.name || {}, trail: trail.slice(),
+                 texts: tx.map(function (x) { return { id: x.id, link: x.link, name: x.name || {} }; }) });
+      // every text of a lesson is a page of its own, linking back to the lesson
+      tx.forEach(function (x) {
+        out.push({ id: x.id, link: x.link, name: x.name || {}, texts: [],
+                   trail: trail.concat([(node.name && (node.name.en || node.name.fr)) || node.id]),
+                   parent: { link: node.link, name: node.name || {} } });
+      });
+      return;
+    }
+    var label = node.name && (node.name.en || node.name.fr);
+    var t = label ? trail.concat([label]) : trail;
+    Object.keys(node).forEach(function (k) {
+      if (k === 'name' || k === 'lightModePalette' || k === 'darkModePalette') return;
+      walk(node[k], t, out);
+    });
+  }
+  function collect() {
+    var out = [];
+    walk(window.CURRICULUM, [], out);
+    var seen = {};
+    lessons = out.filter(function (l) {
+      if (seen[l.link]) return false; seen[l.link] = 1; return true;
+    });
+  }
+
+  function existingSet() {
+    var s = {};
+    $('existing').value.split(/\r?\n/).forEach(function (l) { l = l.trim(); if (l) s[l] = true; });
+    return s;
+  }
+  function isOk(l) { return /^\/[^?#]+\.html$/.test(l.link) && l.link.indexOf('..') < 0; }
+
+  // ── 2. Table ───────────────────────────────────────────────────
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function render() {
+    var ex = existingSet(), html = [];
+    lessons.forEach(function (l, i) {
+      var exists = !!ex[l.link], bad = !isOk(l);
+      var title = (l.name.en || l.name.fr || l.id);
+      html.push('<tr><td><input type="checkbox" data-i="' + i + '" aria-label="Include ' + esc(title) + '"' +
+        ((exists || bad) ? '' : ' checked') + (bad ? ' disabled' : '') + '></td>' +
+        '<td>' + esc(l.trail.join(' › ')) + '<br><strong>' + esc(title) + '</strong></td>' +
+        '<td><code>' + esc(l.link.replace(/^\//, '')) + '</code></td>' +
+        '<td><span class="tag ' + (exists ? 'exists' : 'new') + '">' + (bad ? 'invalid path' : exists ? 'exists' : 'new') + '</span></td></tr>');
+    });
+    $('rows').innerHTML = html.join('');
+    updateCount();
+  }
+  function applySkip() {
+    var ex = existingSet(), skip = $('skipExisting').checked;
+    [].forEach.call($('rows').querySelectorAll('input[type=checkbox]'), function (cb) {
+      var l = lessons[+cb.dataset.i];
+      if (skip && ex[l.link]) cb.checked = false;
+    });
+  }
+  function selected() {
+    return [].filter.call($('rows').querySelectorAll('input[type=checkbox]'), function (c) { return c.checked && !c.disabled; })
+      .map(function (c) { return lessons[+c.dataset.i]; });
+  }
+  function updateCount() {
+    var n = selected().length;
+    $('count').textContent = n + ' of ' + lessons.length + ' lessons selected';
+    $('download').disabled = n === 0; $('preview').disabled = n === 0;
+  }
+
+  // ── 3. Placeholder page template ───────────────────────────────
+  var SCRIPT_CLOSE = '<' + '/script>';
+  var TEXTS = { en: 'Texts', fr: 'Textes', ar: 'النصوص' };
+  var COMING = {
+    en: 'Coming soon', fr: 'Bientôt disponible', ar: 'قريباً'
+  };
+  var COMING_MSG = {
+    en: 'This lesson is not available yet. Please check back later.',
+    fr: 'Cette leçon n’est pas encore disponible. Revenez bientôt.',
+    ar: 'هذا الدرس غير متاح بعد. يرجى العودة لاحقاً.'
+  };
+  var BACK = { en: 'Back to', fr: 'Retour à', ar: 'العودة إلى' };
+
+  function jsonSafe(o) { return JSON.stringify(o).replace(/</g, '\\u003c'); }
+
+
+  // ── 3b. Optional CSS / JS templates (module level + lesson level) ──
+  // Rules baked into the templates: add on top of the general app files, never
+  // fight them; scope everything; no !important; no global selectors.
+  function moduleCss(scope, dir) {
+    return [
+      '/**',
+      ' * MODULE STYLES  -  ' + dir,
+      ' * Loaded by every lesson page of this folder, AFTER /arabic/assets/css/styles.css.',
+      ' * Purpose: look & feel shared by the lessons of THIS module only',
+      ' * (images, a colour accent, a special block layout).',
+      ' *',
+      ' * DO',
+      ' *   - Start every selector with the scope below, so nothing leaks to other pages.',
+      ' *   - Change colours through the custom properties (--lesson-accent ...), not by',
+      ' *     re-styling every element.',
+      ' *   - Give BOTH themes a value: the default (light) and html[data-mode="dark"].',
+      ' *   - Keep text contrast at WCAG AA (4.5:1 normal text, 3:1 large text / UI).',
+      ' *   - Keep the visible focus outline (see --focus in the general styles).',
+      ' *   - Put module images in ./images/ (WebP, with alt text in the HTML).',
+      ' *   - Use logical properties (margin-inline-start ...) so RTL/LTR both work.',
+      ' *',
+      ' * DO NOT',
+      ' *   - Use !important, or global selectors (body, h1, a, * ...) without the scope.',
+      ' *   - Edit or copy the header, footer, modal or button styles of the app.',
+      ' *   - Hard-code light-only colours (white text on light cards ...).',
+      ' *   - Import fonts / libraries from other sites (the app must work offline).',
+      ' */',
+      '',
+      '/* Module scope: <body data-module="' + scope + '"> */',
+      '[data-module="' + scope + '"] {',
+      '  /* --lesson-accent: #0a7d5a;',
+      '     --lesson-bg: transparent; */',
+      '}',
+      '',
+      'html[data-mode="dark"] [data-module="' + scope + '"] {',
+      '  /* dark-theme values of the same variables */',
+      '}',
+      ''
+    ].join('\n');
+  }
+  function moduleJs(scope, dir) {
+    return [
+      '/**',
+      ' * MODULE SCRIPT  -  ' + dir,
+      ' * Loaded (dynamic import) by every lesson page of this folder.',
+      ' * Purpose: behaviour shared by the lessons of THIS module only',
+      ' * (a helper, an image gallery, a common exercise type).',
+      ' *',
+      ' * DO',
+      ' *   - Export one function: init(ctx). The page calls it once after load.',
+      ' *   - Query elements only inside ctx.root (the <main> of the page).',
+      ' *   - Make every control keyboard-operable, with a visible label, and announce',
+      ' *     results in a role="status" element (not only by colour).',
+      ' *   - Read the language with document.documentElement.lang; keep texts in',
+      ' *     en / fr / ar.',
+      ' *',
+      ' * DO NOT',
+      ' *   - Create globals (window.x = ...) or touch header, footer, sign-in dialog.',
+      ' *   - Use innerHTML with user input (XSS); use textContent.',
+      ' *   - Call external servers or CDNs (offline PWA).',
+      ' *   - Duplicate code that exists in /shared/ (include, i18n, ui).',
+      ' *',
+      ' * @typedef {Object} LessonContext',
+      ' * @property {string} lesson  Lesson id, e.g. "AH_1SY_language_module6_lesson2"',
+      ' * @property {string} module  Scope of this module, e.g. "' + scope + '"',
+      ' * @property {HTMLElement} root  The <main> element of the page',
+      ' */',
+      '',
+      '/**',
+      ' * @param {LessonContext} ctx',
+      ' * @returns {void}',
+      ' */',
+      'export function init(ctx) {',
+      '  // nothing yet',
+      '}',
+      ''
+    ].join('\n');
+  }
+  function lessonCssTemplate(lessonId) {
+    return [
+      '/**',
+      ' * LESSON STYLES  -  ' + lessonId,
+      ' * Only for THIS lesson (own colour palette, special layout).',
+      ' * To enable: copy this file next to the lesson page, then un-comment the',
+      ' * <link> hook in the page head. Same DO / DO NOT rules as module.css:',
+      ' *   scope with [data-lesson], variables not overrides, both themes, AA',
+      ' *   contrast, no !important, no global selectors, no external imports.',
+      ' */',
+      '',
+      '[data-lesson="' + lessonId + '"] {',
+      '  /* --lesson-accent: #7c3aed;',
+      '     --lesson-bg: #faf5ff; */',
+      '}',
+      '',
+      'html[data-mode="dark"] [data-lesson="' + lessonId + '"] {',
+      '  /* --lesson-accent: #c4b5fd;',
+      '     --lesson-bg: #1e1b2e; */',
+      '}',
+      ''
+    ].join('\n');
+  }
+  function lessonJsTemplate(lessonId) {
+    return [
+      '/**',
+      ' * LESSON SCRIPT  -  ' + lessonId,
+      ' * Only for THIS lesson (e.g. its exercises).',
+      ' * To enable: copy this file next to the lesson page, then un-comment the',
+      ' * import hook at the end of the page. Same DO / DO NOT rules as module.js:',
+      ' *   export init(ctx), stay inside ctx.root, keyboard + status announcements,',
+      ' *   no globals, no innerHTML with user input, no external calls.',
+      ' *',
+      ' * @param {{lesson:string, module:string, root:HTMLElement}} ctx',
+      ' */',
+      'export function init(ctx) {',
+      '  // exercise code here',
+      '}',
+      ''
+    ].join('\n');
+  }
+  function lessonBase(l) { return l.link.split('/').pop().replace(/\.html$/, ''); }
+  function lessonDir(l) { return l.link.replace(/\/[^\/]*$/, ''); }
+  // Philo keeps one folder per lesson, so module.css/js live in the module folder (…/module1/).
+  function moduleDir(l) { var m = l.link.match(/^(\/philo\/[^\/]+\/[^\/]+\/module\d+)\//); return m ? m[1] : lessonDir(l); }
+  function moduleScope(l) { return moduleDir(l).split('/').slice(-2).join('/'); }
+
+  var SITE_ORIGIN = 'https://educational-dashboard-general.netlify.app';   // keep equal to siteUrl in shared/config.js
+  // Key used by tools/resolve-og.mjs to find the preview image: 1SY/[secLit/]literature/module1/[section1/]lesson3
+  function ogKey(l) {
+    var ph = lessonBase(l).match(/^PhiH_([0-9A-Z]+)_(sec[A-Za-z]+)_module(\d+)(?:_submodule(\d+))?_lesson(\d+)(?:_text(\d+))?$/);
+    if (ph) return [ph[1], ph[2], 'module' + ph[3], ph[4] ? 'submodule' + ph[4] : '', 'lesson' + ph[5], ph[6] ? 'text' + ph[6] : ''].filter(Boolean).join('/');
+    var m = lessonBase(l).match(/^AH_([0-9A-Z]+)(?:_(sec[A-Za-z]+))?_([a-z]+)_module(\d+)(?:_section(\d+))?_lesson(\d+)$/);
+    if (!m) return '';
+    return [m[1], m[2], m[3], 'module' + m[4], m[5] ? 'section' + m[5] : '', 'lesson' + m[6]].filter(Boolean).join('/');
+  }
+
+  function pageFor(l) {
+    var m = l.link.match(/^\/([^\/]+)\//);
+    var app = m ? m[1] : 'arabic';                       // arabic | philo
+    var appName = app === 'philo' ? 'Philo Edu' : ($('appName').value.trim() || 'Arabic Edu');
+    var title = { en: l.name.en || l.id, fr: l.name.fr || l.name.en || l.id, ar: l.name.ar || l.name.en || l.id };
+    var defLang = app === 'philo' ? 'fr' : 'ar';
+    var i18n = {
+      'app.title':   { en: appName, fr: appName, ar: appName },
+      'nav.signin':  { en: 'Sign in', fr: 'Connexion', ar: 'تسجيل الدخول' },
+      'nav.install': { en: 'Install', fr: 'Installer', ar: 'تثبيت' },
+      'nav.addHome': { en: 'Add to Home', fr: 'Ajouter à l’accueil', ar: 'أضف للشاشة' },
+      'nav.lang':    { en: 'Language', fr: 'Langue', ar: 'اللغة' },
+      'nav.theme':   { en: 'Toggle theme', fr: 'Changer de thème', ar: 'تبديل المظهر' },
+      'nav.statusOnline':  { en: 'Online', fr: 'En ligne', ar: 'متصل' },
+      'nav.statusOffline': { en: 'Offline', fr: 'Hors ligne', ar: 'غير متصل' },
+      'footer.copy':   { en: appName, fr: appName, ar: appName },
+      'footer.rights': { en: 'All rights reserved', fr: 'Tous droits réservés', ar: 'كل الحقوق محفوظة' },
+      'footer.version': { en: 'Version 0.0.7', fr: 'Version 0.0.7', ar: 'الإصدار 0.0.7' },
+      'footer.confidentiality': { en: 'Confidentiality Policy', fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
+      'footer.terms':   { en: 'Terms of Use', fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
+      'footer.contact': { en: 'Contact', fr: 'Contact', ar: 'اتصل بنا' },
+      'footer.developer': { en: 'Developed by: Mejri Ziad', fr: 'Développé par : Mejri Ziad', ar: 'طُوِّر بواسطة: ماجري زياد' },
+      'footer.hosted':  { en: 'Hosted on GitHub and Netlify', fr: 'Hébergé sur GitHub et Netlify', ar: 'مستضاف على GitHub وNetlify' },
+      'page.title':  title,
+      'page.texts':  TEXTS,
+      'page.parent': l.parent ? { en: l.parent.name.en || '', fr: l.parent.name.fr || l.parent.name.en || '', ar: l.parent.name.ar || l.parent.name.en || '' } : { en: '', fr: '', ar: '' },
+      'page.soon':   COMING,
+      'page.msg':    COMING_MSG,
+      'page.back':   { en: BACK.en + ' ' + appName, fr: BACK.fr + ' ' + appName, ar: BACK.ar + ' ' + appName }
+    };
+    (l.texts || []).forEach(function (x, i) {
+      i18n['text.' + (i + 1)] = { en: x.name.en || x.id, fr: x.name.fr || x.name.en || x.id, ar: x.name.ar || x.name.en || x.id };
+    });
+    var L = [];
+    L.push('<!doctype html>');
+    L.push('<html lang="' + defLang + '" dir="' + (defLang === 'ar' ? 'rtl' : 'ltr') + '">');
+    L.push('<head>');
+    L.push('  <meta charset="utf-8">');
+    L.push('  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
+    L.push('  <title>' + esc(title[defLang]) + ' · ' + esc(appName) + '</title>');
+    var pageUrl = SITE_ORIGIN + l.link, desc = (l.trail || []).concat([title.en]).join(' › '), key = ogKey(l);
+    L.push('  <meta name="description" content="' + esc(desc) + '">');
+    L.push('  <meta property="og:type" content="article">');
+    L.push('  <meta property="og:site_name" content="' + esc(appName) + '">');
+    L.push('  <meta property="og:title" content="' + esc(title[defLang]) + '">');
+    L.push('  <meta property="og:description" content="' + esc(desc) + '">');
+    L.push('  <meta property="og:url" content="' + esc(pageUrl) + '">');
+    L.push('  <meta property="og:locale" content="' + ({ ar: 'ar_AR', fr: 'fr_FR', en: 'en_US' })[defLang] + '">');
+    L.push('  <meta property="og:image" content="' + SITE_ORIGIN + '/' + app + '/assets/icons/icon-512x512.png">');
+    L.push('  <meta name="twitter:card" content="summary_large_image">');
+    L.push('  <meta name="twitter:image" content="' + SITE_ORIGIN + '/' + app + '/assets/icons/icon-512x512.png">');
+    L.push('  <link rel="canonical" href="' + esc(pageUrl) + '">');
+    if (key) L.push('  <meta name="og-asset-key" content="' + key + '">');   // read by tools/resolve-og.mjs at deploy
+    L.push('  <link rel="icon" href="/' + app + '/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">');
+    L.push('  <link rel="apple-touch-icon" href="/' + app + '/assets/icons/icon-192x192.png">');
+    L.push('  <link rel="stylesheet" href="/' + app + '/assets/css/styles.css">');
+    L.push('  <!-- theme + lang pre-paint -->');
+    L.push('  <script>');
+    L.push('    try {');
+    L.push("      const m = JSON.parse(localStorage.getItem('edu:mode') || '\"light\"');");
+    L.push("      const l = JSON.parse(localStorage.getItem('edu:lang') || '\"" + defLang + "\"');");
+    L.push('      document.documentElement.dataset.mode = m;');
+    L.push('      document.documentElement.lang = l;');
+    L.push("      document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';");
+    L.push('    } catch {}');
+    L.push('  ' + SCRIPT_CLOSE);
+    var dir = moduleDir(l), ldir = lessonDir(l), base = lessonBase(l), scope = moduleScope(l), hasMod = dir !== '/' + app;
+    L.push('  <!-- Optional styles: general < module < lesson (later = wins) -->');
+    if (hasMod) L.push('  <link rel="stylesheet" href="' + dir + '/module.css">');
+    L.push('  <!-- <link rel="stylesheet" href="' + ldir + '/' + base + '.css"> -->');
+    L.push('  <script>');
+    L.push('    window.I18N = ' + jsonSafe(i18n) + ';');
+    L.push('  ' + SCRIPT_CLOSE);
+    L.push('</head>');
+    L.push('<body data-lesson="' + base + '" data-module="' + scope + '">');
+    L.push('  <div data-include="/' + app + '/header.html"></div>');
+    L.push('  <main>');
+    L.push('    <h1 data-i18n="page.title">' + esc(title[defLang]) + '</h1>');
+    L.push('    <p><strong data-i18n="page.soon">' + esc(COMING[defLang]) + '</strong></p>');
+    L.push('    <p data-i18n="page.msg">' + esc(COMING_MSG[defLang]) + '</p>');
+    if (l.texts && l.texts.length) {
+      L.push('    <h2 data-i18n="page.texts">' + esc(TEXTS[defLang]) + '</h2>');
+      L.push('    <ul>');
+      l.texts.forEach(function (x, i) {
+        L.push('      <li><a href="' + esc(x.link) + '" data-i18n="text.' + (i + 1) + '">' + esc(x.name[defLang] || x.name.en || x.id) + '</a></li>');
+      });
+      L.push('    </ul>');
+    }
+    if (l.parent) L.push('    <p><a href="' + esc(l.parent.link) + '" data-i18n="page.parent">' + esc(l.parent.name[defLang] || l.parent.name.en || '') + '</a></p>');
+    L.push('    <p><a href="/' + app + '/" data-i18n="page.back">' + esc(i18n['page.back'][defLang]) + '</a></p>');
+    L.push('  </main>');
+    L.push('  <div data-include="/' + app + '/footer.html"></div>');
+    L.push('  <script src="/shared/include.js">' + SCRIPT_CLOSE);
+    L.push('  <script src="/register-sw.js" defer>' + SCRIPT_CLOSE);
+    L.push('  <script type="module">');
+    L.push("    import { initHeader } from '/shared/ui.js';");
+    L.push("    import { initInstallButton } from '/shared/install.js';");
+    L.push("    import '/shared/i18n.js';");
+    L.push('    initHeader();');
+    L.push('    initInstallButton();');
+    L.push("    import('/shared/lesson-tools.js');   // PDF + share buttons");
+    L.push('    const ctx = { lesson: "' + base + '", module: "' + scope + '", root: document.querySelector("main") };');
+    if (hasMod) L.push("    import('" + dir + "/module.js').then((m) => m.init && m.init(ctx)).catch(() => {});");
+    L.push("    // import('" + ldir + '/' + base + ".js').then((m) => m.init && m.init(ctx));");
+    L.push('  ' + SCRIPT_CLOSE);
+    L.push('</body>');
+    L.push('</html>');
+    return L.join('\n') + '\n';
+  }
+
+  // ── 4. Minimal ZIP writer (store, no compression) ──────────────
+  var CRC_T = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+  function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+
+  function makeZip(files) {            // files: [{name, data:Uint8Array}] ; name ending in "/" = folder
+    var enc = new TextEncoder(), now = new Date();
+    var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    var dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    var parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var nameB = enc.encode(f.name), data = f.data, crc = crc32(data), isDir = /\/$/.test(f.name);
+      var local = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length), u16(nameB.length), u16(0));
+      parts.push(new Uint8Array(local), nameB, data);
+      var cen = [].concat(u32(0x02014b50), u16(0x031e), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length), u16(nameB.length), u16(0), u16(0), u16(0), u16(0),
+        u32(isDir ? 0x41ED0010 : 0x81A40000), u32(offset));
+      central.push(new Uint8Array(cen), nameB);
+      offset += local.length + nameB.length + data.length;
+    });
+    var cenSize = 0; central.forEach(function (c) { cenSize += c.length; });
+    var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+      u32(cenSize), u32(offset), u16(0)));
+    return new Blob(parts.concat(central, [end]), { type: 'application/zip' });
+  }
+
+  function buildFiles(sel) {
+    var enc = new TextEncoder(), dirs = {}, files = [];
+    sel.forEach(function (l) {
+      var p = l.link.replace(/^\//, ''), segs = p.split('/'), acc = '';
+      for (var i = 0; i < segs.length - 1; i++) {
+        acc += segs[i] + '/';
+        if (!dirs[acc]) { dirs[acc] = 1; files.push({ name: acc, data: new Uint8Array(0) }); }
+      }
+    });
+    var ex = existingSet(), seen = {};
+    sel.forEach(function (l) { files.push({ name: l.link.replace(/^\//, ''), data: enc.encode(pageFor(l)) }); });
+    sel.forEach(function (l) {
+      var app = (l.link.match(/^\/([^\/]+)\//) || [])[1], dir = moduleDir(l);
+      if (dir === '/' + app || seen[dir]) return;
+      seen[dir] = 1;
+      var scope = moduleScope(l);
+      if (!ex[dir + '/module.css']) files.push({ name: (dir + '/module.css').slice(1), data: enc.encode(moduleCss(scope, dir)) });
+      if (!ex[dir + '/module.js'])  files.push({ name: (dir + '/module.js').slice(1),  data: enc.encode(moduleJs(scope, dir)) });
+    });
+    files.push({ name: 'tools/', data: new Uint8Array(0) }, { name: 'tools/templates/', data: new Uint8Array(0) });
+    files.push({ name: 'tools/templates/lesson.template.css', data: enc.encode(lessonCssTemplate('LESSON_FILE_NAME')) });
+    files.push({ name: 'tools/templates/lesson.template.js',  data: enc.encode(lessonJsTemplate('LESSON_FILE_NAME')) });
+    return files;
+  }
+
+  // ── 5. Wiring ──────────────────────────────────────────────────
+  function loaded(from) {
+    collect();
+    $('srcStatus').textContent = lessons.length
+      ? 'Loaded ' + lessons.length + ' lesson links ' + from + '.'
+      : 'The curriculum loaded but no lesson links were found.';
+    render();
+  }
+  // Each app's data file is loaded once (they declare top-level consts) and cached.
+  var curCache = {};
+  function loadApp(app) {
+    if (curCache[app]) { window.CURRICULUM = curCache[app]; loaded('from ../' + app + '/data_curriculum.js'); return; }
+    window.CURRICULUM = undefined;
+    var s = document.createElement('script');
+    s.src = '../' + app + '/data_curriculum.js';
+    s.onload = function () { curCache[app] = window.CURRICULUM; loaded('from ../' + app + '/data_curriculum.js'); };
+    s.onerror = function () { $('srcStatus').textContent = 'Could not load it automatically (open this page from the repo’s tools/ folder, or choose the file below).'; };
+    document.head.appendChild(s);
+  }
+  $('srcApp').addEventListener('change', function () { loadApp($('srcApp').value); });
+  loadApp($('srcApp').value);
+
+  $('file').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (txt) {
+      try { (new Function(txt))(); loaded('from ' + f.name); }
+      catch (err) { $('srcStatus').textContent = 'Could not read that file: ' + err.message; }
+    });
+  });
+  $('folder').addEventListener('change', function (e) {
+    var found = [];
+    [].forEach.call(e.target.files, function (f) {
+      var p = f.webkitRelativePath || '';
+      if (/\.(html|css|js)$/i.test(p)) found.push('/' + p.split('/').slice(1).join('/'));
+    });
+    var ex = existingSet(); found.forEach(function (p) { ex[p] = true; });
+    $('existing').value = Object.keys(ex).sort().join('\n');
+    $('srcStatus').textContent = $('srcStatus').textContent + ' Detected ' + found.length + ' files (html/css/js) in the folder.';
+    if (lessons.length) render();
+  });
+  $('rows').addEventListener('change', updateCount);
+  $('skipExisting').addEventListener('change', function () { render(); });
+  $('existing').addEventListener('input', function () { if (lessons.length) render(); });
+  $('selAll').addEventListener('click', function () {
+    var ex = existingSet();
+    [].forEach.call($('rows').querySelectorAll('input[type=checkbox]'), function (cb) {
+      var l = lessons[+cb.dataset.i];
+      if (!cb.disabled) cb.checked = !( $('skipExisting').checked && ex[l.link] );
+    }); updateCount();
+  });
+  $('selNone').addEventListener('click', function () {
+    [].forEach.call($('rows').querySelectorAll('input[type=checkbox]'), function (cb) { cb.checked = false; });
+    updateCount();
+  });
+  $('preview').addEventListener('click', function () {
+    var s = selected(); if (!s.length) return;
+    var box = $('previewBox'); box.hidden = false; box.textContent = '// ' + s[0].link + '\n\n' + pageFor(s[0]);
+  });
+  $('download').addEventListener('click', function () {
+    var s = selected(); if (!s.length) return;
+    var files = buildFiles(s), blob = makeZip(files);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'missing-lessons.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    $('dlStatus').textContent = 'Downloaded missing-lessons.zip with ' + s.length + ' lesson pages. Unzip it into the repo root.';
+  });
+})();
+</script>
+</body>
+</html>

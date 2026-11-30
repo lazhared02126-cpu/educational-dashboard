@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storage Debug — Edu Dash</title>
+<style>
+  body { margin:0; padding:1.25rem; font-family:system-ui,-apple-system,sans-serif;
+         background:#f6f7f9; color:#1b1f24; }
+  h1 { margin:0 0 .25rem; }
+  h2 { margin:1.5rem 0 .5rem; font-size:1rem; color:#0a7d5a; }
+  pre { background:#fff; border:1px solid #e3e6ea; border-radius:10px;
+        padding:.75rem 1rem; overflow:auto; max-height:40vh; font-size:.85rem; }
+  button { background:#0a7d5a; color:#fff; border:none; padding:.5rem 1rem;
+           border-radius:8px; cursor:pointer; font-size:.9rem; }
+  small { color:#4a5568; }
+  button:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
+</style>
+</head>
+<body>
+  <!-- DEV ONLY: exposes origin-wide storage. Do not ship to production. -->
+  <main>
+  <h1>Storage Debug</h1>
+  <p><small>Open at any path — shows <b>origin-wide</b> state.</small></p>
+  <button id="reload">Refresh</button>
+  <h2>localStorage</h2>
+  <pre id="ls" tabindex="0" aria-label="localStorage">…</pre>
+  <h2>session (<code>edu:session</code>)</h2>
+  <pre id="session" tabindex="0" aria-label="session">…</pre>
+  <h2>Error log (<code>__edu_errors__</code>, last 50)</h2>
+  <button id="clear-errors" type="button">Clear error log</button>
+  <pre id="errors" tabindex="0" aria-label="Error log">…</pre>
+  <h2>Cache Storage</h2>
+  <pre id="caches" tabindex="0" aria-label="Cache Storage">…</pre>
+  <h2>Service Worker registrations</h2>
+  <pre id="sw" tabindex="0" aria-label="Service Worker registrations">…</pre>
+  </main>
+<script>
+async function dump() {
+  const ls = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    try { ls[k] = JSON.parse(localStorage.getItem(k)); }
+    catch { ls[k] = localStorage.getItem(k); }
+  }
+  document.getElementById('ls').textContent = JSON.stringify(ls, null, 2) || '{}';
+  const errs = ls['__edu_errors__'];
+  document.getElementById('errors').textContent = Array.isArray(errs) && errs.length
+    ? errs.slice().reverse().map((e) => `${e.t}  [${e.type}] ${e.page}\n  ${e.msg}${e.src ? `\n  at ${e.src}:${e.line}:${e.col}` : ''}`).join('\n\n')
+    : 'no errors recorded';
+  document.getElementById('session').textContent = ls['edu:session']
+    ? JSON.stringify(ls['edu:session'], null, 2)
+    : 'no session';
+  try {
+    const keys = await caches.keys();
+    const summary = {};
+    for (const k of keys) {
+      const c = await caches.open(k);
+      const reqs = await c.keys();
+      summary[k] = reqs.map((r) => new URL(r.url).pathname).sort();
+    }
+    document.getElementById('caches').textContent = JSON.stringify(summary, null, 2);
+  } catch (e) { document.getElementById('caches').textContent = String(e); }
+  if ('serviceWorker' in navigator) {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    document.getElementById('sw').textContent = JSON.stringify(
+      regs.map((r) => ({
+        scope: r.scope,
+        active:     r.active?.state,
+        waiting:    r.waiting?.state,
+        installing: r.installing?.state
+      })), null, 2);
+  } else {
+    document.getElementById('sw').textContent = 'serviceWorker unsupported';
+  }
+}
+document.getElementById('reload').addEventListener('click', dump);
+dump();
+document.getElementById('clear-errors').addEventListener('click', () => { localStorage.removeItem('__edu_errors__'); dump(); });
+</script>
+</body>
+</html>

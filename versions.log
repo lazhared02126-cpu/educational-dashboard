@@ -1,0 +1,309 @@
+# edu-dash — version history
+# One version = one message in the conversation, starting at 0.0.1.
+0.0.1  Feasibility check
+  Q: can multiple PWAs live on one origin (edu-dash.netlify.app)?
+  A: yes — each needs its own manifest with distinct `id` + `start_url` + `scope`.
+  Files: none. Conclusion accepted.
+0.0.2  File inventory question
+  Q: what are the essential files? can they be produced?
+  A: clarifying round — asked framework / app list / offline strategy / icon format.
+  Files: none.
+0.0.3  v0 draft — first full file drop
+  Inputs: plain static, apps {arabic, philo}, network-first, real PNG icons.
+  Files: netlify.toml · index.html · offline.html · register-sw.js
+         sw.js (per-app variant) · arabic/ + philo/ starters
+         README.md · tools/add-app.mjs
+  Note: per-app service workers at this point.
+0.0.4  Architecture Q&A + patch plan
+  Q: shared storage? PWA feature matrix? cross-app nav? install button?
+  A: edu:* shared namespace · feature capability table · target="_blank"
+     cross-app rule · per-app install prompt.
+  Files: revised plan only — no code changes.
+0.0.5  v0.0.5 — shared SW + shared modules + Supabase facade
+  Architecture change: single root `/sw.js` (scope "/") reading /apps.json.
+  Files: shared/{config,store,auth,install,ui}.js · sw.js v2
+         updated arabic/ + philo/ index.html + styles.css
+         launcher with cross-app target=_blank
+         manifests gain `shortcuts` + `screenshots`
+         Supabase schema + wiring (stubbed, backend='local' by default).
+0.0.6  v0.0.6 — modules, partials, page i18n (6 sub-messages)
+  New requirements:
+    • versions.log tracks progression.
+    • Each app AND each module may ship its own header.html / footer.html.
+    • Each module may add its own styles.css / *.js.
+    • Every HTML page declares window.I18N and uses data-i18n attributes.
+  Delivered (6 sub-messages):
+    msg 1: plan + versions.log
+    msg 2: shared/{config,store,auth,i18n,include,ui,install}.js
+           + register-sw.js + shared/debug.html
+    msg 3: netlify.toml · apps.json · index.html · offline.html
+           · sw.js v3 · README.md · tools/add-app.mjs
+    msg 4: arabic/{index.html, manifest.webmanifest, header.html,
+           footer.html, assets/css/styles.css, assets/js/app.js}
+    msg 5: arabic/year7/module1/{header.html, footer.html, styles.css,
+           draw.js, lesson1.html, lesson2.html}
+    msg 6: philo/{index.html, manifest.webmanifest, header.html,
+           footer.html, assets/css/styles.css, assets/js/app.js}
+           philo/term1/{header.html, footer.html, styles.css,
+           writing.js, lesson1.html}
+           docs/SUPABASE.md
+           versions.log
+  Status: complete for backend='local'. Supabase is a 3-file flip.
+0.0.7  v0.0.7 — handoff
+  State: repo complete, deployable to GitHub → Netlify with
+         CONFIG.backend = 'local'.
+  Supabase migration documented end-to-end in docs/SUPABASE.md.
+  No source changes needed in arabic/ or philo/ to switch backends.
+0.0.8  Header control interactivity fix
+  Bug: theme / lang / user / install buttons rendered inside /arabic/
+       and /philo/ but did nothing. No console errors.
+  Cause: page module script ran initHeader()/initInstallButton() before
+         shared/include.js had injected the [data-include] partials.
+         getElementById('theme-btn') etc. returned null; every init
+         silently returned at the null guard.
+  Fix:
+    • shared/include.js now sets window.__partialsLoaded = true and
+      resolves window.partialsReady before dispatching 'partials:ready'.
+    • shared/ui.js and shared/install.js defer their per-element inits
+      until window.partialsReady resolves. Each control is wired at
+      most once via a WeakSet idempotency guard.
+    • shared/install.js registers beforeinstallprompt / appinstalled
+      eagerly (window-level); the button is wired only after partials
+      load, then shown if a prompt was already captured.
+  Behaviour change: launcher unaffected (its header is inline), and
+  header controls now respond inside both apps after a hard reload.
+  Files: shared/include.js · shared/ui.js · shared/install.js
+0.0.9  Header + footer restyle (adopt reference visual)
+  Context: the user shared a separate ED-General app and asked the
+           edu-dash apps to match its visual style — style only,
+           not functionality or data model.
+  New look in both apps:
+    • Warm-cream base — #f5f1eb light / #171a20 dark.
+    • Sticky gradient header with 3px brand accent bar that brightens
+      on hover, icon that rotates + scales on title hover.
+    • 41px circular theme toggle — sun/moon crossfade via rotate+scale
+      (bouncy cubic-bezier).
+    • Pill language select with custom triangle (appearance: none).
+    • Connection status dot (green online / red offline).
+    • 3-column footer — version+copy | links | dev info. 55px accent
+      bar widens to 70px on hover; link underlines animate width 0→100%.
+  Attribute choice: kept `data-mode` (not `data-theme`) so module-level
+  CSS and any stored values (edu:mode) keep working unchanged.
+  Sun/moon swap is CSS-driven (`html[data-mode="dark"] .icon-sun`).
+  Files: arabic/header.html · arabic/footer.html · arabic/assets/css/styles.css
+         philo/header.html  · philo/footer.html  · philo/assets/css/styles.css
+         shared/ui.js (initTheme simplified; new initConnectionStatus)
+0.0.10 Root launcher restyle
+  Per-card accent shadows derived from each app's accent hue and
+  luminance — same algorithm as the reference app.
+  New file `data_apps.js` — launcher's display source of truth:
+    id, icon, link, lightModePalette, darkModePalette, translations (en/fr/ar).
+    MUST stay in sync with `apps.json` (SW reads apps.json for precaching).
+  index.html fully rewritten:
+    • Gradient header + 3-col footer identical to per-app chrome.
+    • Card grid uses hue-derived shadow direction/blur/opacity per app.
+    • Icon fallback: if `<img>` errors, first-letter glyph is shown.
+    • Live re-render on `edu:lang-changed` and `edu:mode-changed`.
+  Files: data_apps.js (new) · index.html
+0.0.11 Arabic curriculum — 5-level hierarchy + counters + auth modal
+  Curriculum hierarchy: year → [section] → category → module → [subsection] → lesson
+    • "Sections" = secondary-school branches (economy / maths / sciences /
+      letters). Only present on Y2 / Y3 / Y4 secondary.
+    • "Subsections" = optional module-level grouping, a different
+      concept from secondary sections. Example: Ghazal module split
+      into Jamil B. Ma‘mar vs ‘Umar B. Abī Rabī‘a subsections.
+    • A module may define either `lessons` directly OR `subsections`.
+  Path convention: <app>/<yearId>/<categoryId>/<moduleId>/<lessonId>.html
+    The existing arabic/year7/module1/* needs to move to
+    arabic/year7/catLiterature/module1/* — recorded as an outstanding
+    manual edit; internal data-include / <link> / <script src> paths
+    inside lesson1.html and lesson2.html also need updating.
+  Visit counters at every level — app / year / category / module /
+  subsection / lesson. Read synchronously, bumped on interaction.
+  App counter uses the existing trackVisit() in arabic/assets/js/app.js.
+  shared/ui.js auth rework:
+    Sign in / sign up / sign out are now a styled modal (localized,
+    ESC + backdrop close, autofocused first field). Replaced prompt()
+    and alert() UI. Usable in every page that calls initHeader().
+  arabic/index.html rewritten:
+    year cards → modal walk (sections → categories → modules →
+    subsections → lessons) with back button, live visit counts, and
+    hue-derived shadows per year.
+  arabic/data_curriculum.js (new):
+    Y1 Secondary fully populated (5 categories, all real lesson links);
+    Y3 Letters example; Y7 Basic retains paths into the module
+    (to be moved); all other years stubbed with `categories: {}` or
+    `categoriesBySection: {}`.
+  Files: arabic/data_curriculum.js (new)
+         arabic/assets/js/counters.js (new)
+         arabic/index.html
+         shared/ui.js
+  Outstanding: arabic/manifest.webmanifest `shortcuts` URLs still
+               point at /arabic/year7/module1/*.
+0.0.12 Philo mirror
+  Same 5-level pattern applied to philosophy:
+    Term → Category → Module → [Subsection] → Lesson
+    (Term plays the role of Year.)
+  Terms:
+    • Term 1 — Introduction + Consciousness, fully populated
+      (Introduction has 2 modules; Consciousness has 1 module split
+      into two subsections: Phenomenology and Psychoanalysis).
+    • Term 2 — Freedom, Truth (stubbed).
+    • Term 3 — Justice, Art (stubbed).
+  Path migration: philo/term1/lesson1.html moves to
+    philo/term1/catIntroduction/module1/lesson1.html.
+    philo/term1/writing.js stays at term level (imported by absolute
+    path /philo/term1/writing.js); styles.css is copied into the module
+    folder. Autosave, mark-complete and progress tracking keep working;
+    storage keys become philo:progress:term1/catIntroduction/module1
+    and philo:draft:term1/catIntroduction/module1:lesson1.
+  Manifest and breadcrumb updates:
+    • philo/manifest.webmanifest — `shortcuts` URL updated to new path.
+    • philo/term1/footer.html — breadcrumb link updated.
+  Files: philo/data_curriculum.js (new)
+         philo/assets/js/counters.js (new)
+         philo/index.html
+         philo/manifest.webmanifest
+         philo/term1/footer.html
+         philo/term1/catIntroduction/module1/lesson1.html (moved + updated)
+         philo/term1/catIntroduction/module1/styles.css (copy of term1/styles.css)
+
+# ────────────────────────────────────────────────────────────────────────
+# Current state
+# ────────────────────────────────────────────────────────────────────────
+  All public pages share the reference visual language:
+    warm-cream base · gradient sticky header · pill controls ·
+    crossfading sun/moon toggle · connection dot ·
+    3-column footer with animated accent bar.
+  Root launcher uses per-card hue-derived shadows and reads from
+    data_apps.js (kept in sync with apps.json).
+  Both apps have:
+    • 5-level curriculum (with optional subsections)
+    • synchronous visit counters at every level
+    • styled sign-in / sign-up / sign-out modal
+  backends: CONFIG.backend = 'local' remains the default.
+  Supabase migration path unchanged (docs/SUPABASE.md).
+
+0.0.13 Accessibility audit, round 1 (WCAG 2.2 AA)  — 2026-11-29
+  Fixes to shared styles and launcher pages (contrast, focus, headings).
+  Files: arabic/assets/css/styles.css · philo/assets/css/styles.css
+         philo/term1/styles.css · arabic/index.html · index.html
+  Diff archive: docs/changes/CHANGES.diff.txt
+0.0.14 Accessibility round 2 + module path fixes  — 2026-11-29
+  • Canvas keyboard drawing (draw.js, lesson1) · lesson2 fieldset/legend,
+    single role="status" summary, lang="ar" spans · Philo textarea labels.
+  • lang on language <option>s (arabic/header.html, philo/header.html,
+    index.html, tools/add-app.mjs) · localised iOS install alert (install.js).
+  • .mod-back::before alt text · shared/debug.html given <main> (dev only).
+  • Module stylesheet / header / footer paths and draw.js import corrected
+    to arabic/year7/catLiterature/module1/ (progress key stays
+    'year7/module1').
+  Diff archive: docs/changes/CHANGES-round2.diff.txt
+0.0.15 Auth modal fix + split into modules  — 2026-11-29
+  Bug: .edu-auth-backdrop {display:flex} overrode the `hidden` attribute,
+       so the dialog could not be closed. Fixed with [hidden]{display:none
+       !important} for backdrop, fields and error box.
+  Refactor: shared/auth-modal.js (logic + registerAuthMode) ·
+            shared/auth-modal.css · shared/auth-modal.i18n.js ·
+            shared/ui.js now only header controls.
+  sw.js: VERSION v7 -> v8, new shared files added to SHELL.
+0.0.16 Curriculum placeholders + lesson generator + file naming  — 2026-11-29
+  • arabic/data_curriculum.js: every year (and every section of Y2/Y3/Y4)
+    gets the 5 categories, 7 modules each, 7 lessons each. Real content is
+    never replaced; subsection modules are skipped. Counts are constants
+    at the top of fillPlaceholders().
+  • Path:  /arabic/<yearDir>/[<section>/]<catId>/<moduleId>/<file>.html
+    File:  AH_<year>[_<section>]_<category>_module<N>_lesson<N>.html
+    Year codes 1SY-4SY, 5BY-9BY, GEN. Section codes secEco, secMath,
+    secSci, secLit. Category slugs literature, communication, language,
+    rhetoric, writing. Existing links unchanged.
+  • tools/lesson-generator.html (new): builds "Coming soon" pages for every
+    missing lesson link and downloads them as a ZIP (repo-folder picker
+    skips files that already exist).
+0.0.17 "Visit also" cross-app link restored  — 2026-11-29
+  Footer of every Arabic page links to /philo/ (and the reverse), opens in
+  a new tab. Strings fall back to defaults in shared/i18n.js.
+  Files: arabic/footer.html · philo/footer.html · shared/i18n.js
+         arabic/year7/catLiterature/module1/footer.html
+         both assets/css/styles.css (.app-visit)
+
+0.0.18 Year 3 · Letters — real program loaded  — 2026-11-29
+  arabic/data_curriculum.js: y3s/letters now holds the official syllabus
+  (Literature 5 modules, Communication 3, Language 4, Arabization 1 [new
+  category catTransliteration], Written production 2 sections x 9/5 axes,
+  Reading 5 [new category catReading]). ALL lessons (incl. the 22 formerly published, whose old files are
+  considered deleted) get generated secLit links
+  (AH_3SY_secLit_<cat>_module<N>[_section<N>]_lesson<N>.html) so the generator builds "Coming soon" pages. Placeholder fill
+  is skipped for y3s/letters.
+  Also: LESSON_NAMES / MODULE_NAMES rename tables (end of file).
+
+# ────────────────────────────────────────────────────────────────────────
+# Outstanding manual edits (not in a version yet)
+# ────────────────────────────────────────────────────────────────────────
+  • (paths fixed in 0.0.14 — verify the files were moved)
+  • [was] Move arabic/year7/module1/* → arabic/year7/catLiterature/module1/*
+      and update internal data-include / <link> / <script src> paths
+      inside lesson1.html and lesson2.html.
+  • Update arabic/manifest.webmanifest `shortcuts` URLs to the new path.
+  • tools/add-app.mjs should also append to data_apps.js
+      (currently only writes apps.json).
+  • Replace placeholder lesson/module names in arabic/data_curriculum.js
+      with real titles (done structurally in 0.0.16).
+  • Populate philo/data_curriculum.js Terms 2 and 3.
+
+# ────────────────────────────────────────────────────────────────────────
+# Next version ideas (optional, not started)
+# ────────────────────────────────────────────────────────────────────────
+  • A third app scaffold via `node tools/add-app.mjs math …`
+    — once add-app.mjs is updated to write data_apps.js too.
+  • Optional common-i18n.js per module when page count grows past ~5.
+  • Offline-write outbox for Supabase mode (IndexedDB + Background Sync).
+  • Maskable icon variants per app.
+  • Per-app filter / search on the year-card grid once a year has
+    many categories (e.g. Y3 letters, arabic final year).
+
+# Rule: this file is append-only. Add one entry per delivered change set and
+# archive its diff in docs/changes/ (never overwrite older entries or diffs).
+
+0.0.19  Optional per-module / per-lesson css+js
+  - Generator writes module.css + module.js once per module folder (skips existing), loaded by lesson pages;
+    lessons get data-lesson/data-module attributes and COMMENTED hooks for <lesson>.css / <lesson>.js.
+  - Templates (DO / DO NOT comments) in tools/templates/. No @layer: load order + scoping + variables.
+
+0.0.20  Lesson tools: PDF download + share
+  - shared/lesson-tools.js/.css: toolbar under the lesson <h1>; PDF via print with own header (logo+app, trail, lesson title)
+    and footer (copyright, developer, version from versions.log, page number). Needs session.official_registered === true.
+  - shared/auth.js: local accounts get official_registered:true; config.js: siteUrl, requireOfficialToPrint.
+  - Generator writes og:/twitter: tags + og-asset-key; tools/resolve-og.mjs (netlify build command) picks the image
+    lesson > submodule > module > category > year > app. See arabic/assets/README-images.txt.
+  - sw.js v9 (+ lesson-tools files). Year 7 and Philo lesson pages load lesson-tools.
+
+0.0.21  Philo: curriculum + encyclopedia
+  - Philo launcher is now a clone of the Arabic one (same modal: year > section > module > [submodule] > lessons).
+    Only differences: no category level, 3rd/4th secondary only, lessons list their texts as links.
+  - philo/data_curriculum.js: year > section > module > [submodule] > lesson > [texts]. Old theme = module, old chapter = submodule.
+    Years y3s / y4s, four sections (letters, maths, sci, eco) cloned from one programme.
+    Lesson link: /philo/y3s/letters/module1/submodule1/lesson1/PhiH_3SY_secLit_module1_submodule1_lesson1.html
+    Text link:   .../lesson1/PhiH_3SY_secLit_module1_submodule1_lesson1_text1.html
+    No submodule: /philo/y3s/letters/module3/lesson1/PhiH_3SY_secLit_module3_lesson1.html
+    Prefix is the PREFIX constant (data_curriculum.js) and the PhiH_ regex in the generator's ogKey.
+  - philo/assets/js/counters.js (new, same API as Arabic; counters per year+section). launcher.js removed.
+  - Encyclopedia (global): philo/data_reference.js, encyclopedia / authors / schools / concepts / library .html,
+    assets/js/reference.js + reference.css; 5 Reference tiles on the home page.
+  - tools/lesson-generator.html: app selector; one folder per lesson; module.css/js in the module folder;
+    each text is its own page; lesson pages list their texts, text pages link back to the lesson.
+  - shared/lesson-tools.js: Philo trail (module/submodule/lesson/text).
+  - sw.js v10.
+
+0.0.22  PWA polish ported from the old dashboard
+  - register-sw.js: local error log (__edu_errors__, 50 entries, no user data), update detection,
+    periodic background refresh registration, loads the two modules below.
+  - shared/pwa-status.js (new): offline banner and "new version available" banner (Reload / Later);
+    role=status, keyboard operable, en/fr/ar. The header status dot stays.
+  - shared/net.js (new): offline guard, requests to the backend (Supabase) fail fast when offline.
+  - shared/palette.js (new): card colour/shadow logic moved out of index.html; hub imports it.
+  - Hub: /?goto=<appId> opens an app directly (same-origin links only).
+  - Manifests: launch_handler navigate-existing, display_override, edge_side_panel; Philo shortcuts now
+    point to the encyclopedia / authors / library (the old term1 shortcut is gone).
+  - sw.js v11: periodicsync handler, new shared files precached.
+  - shared/debug.html: error log section with a Clear button.
