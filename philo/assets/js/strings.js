@@ -11,7 +11,7 @@ window.I18N = Object.assign(window.I18N || {}, {
   'nav.statusOffline': { en: 'Offline', fr: 'Hors ligne', ar: 'غير متصل' },
   'footer.copy':   { en: 'Philo Edu', fr: 'Philo Édu', ar: 'تعليم الفلسفة' },
   'footer.rights': { en: 'All rights reserved', fr: 'Tous droits réservés', ar: 'كل الحقوق محفوظة' },
-  'footer.version':         { en: 'Version 0.0.21', fr: 'Version 0.0.21', ar: 'الإصدار 0.0.21' },
+  'footer.version':         { en: 'Version 0.0.23', fr: 'Version 0.0.23', ar: 'الإصدار 0.0.23' },
   'footer.confidentiality': { en: 'Confidentiality Policy', fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
   'footer.terms':           { en: 'Terms of Use', fr: 'Conditions d\u2019utilisation', ar: 'شروط الاستخدام' },
   'footer.contact':         { en: 'Contact', fr: 'Contact', ar: 'اتصل بنا' },

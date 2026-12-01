@@ -55,7 +55,7 @@
     {
       "name": "Lesson 1",
       "short_name": "L1",
-      "url": "/arabic/year7/catLiterature/module1/lesson1.html",
+      "url": "/arabic/y7b/catLiterature/module1/lesson1.html",
       "icons": [
         {
           "src": "/arabic/assets/icons/icon-96x96.png",
@@ -66,7 +66,7 @@
     {
       "name": "Lesson 2",
       "short_name": "L2",
-      "url": "/arabic/year7/catLiterature/module1/lesson2.html",
+      "url": "/arabic/y7b/catLiterature/module1/lesson2.html",
       "icons": [
         {
           "src": "/arabic/assets/icons/icon-96x96.png",

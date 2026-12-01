@@ -128,7 +128,7 @@ C. ADD
         are skipped), tick what you need, "Download ZIP", unzip into repo root.
         It writes a "Coming soon" page (en/fr/ar) with the shared header/footer.
       - To write real content: open the generated .html and replace the
-        <main> block. Copy arabic/year7/catLiterature/module1/lesson1.html as
+        <main> block. Copy arabic/y7b/catLiterature/module1/lesson1.html as
         a model for richer lessons.
       - Keep the footer include: <div data-include="/arabic/footer.html">
         (it carries the "Visit also" link and legal links).
@@ -285,3 +285,13 @@ PWA POLISH (v0.0.22)
 - /?goto=<appId> on the hub; per-app manifest shortcuts must stay inside that app's scope.
 - Periodic sync only runs in Chromium for installed PWAs; elsewhere it is simply skipped.
 - Still to port from the old dashboard (not done): external-link cards (31), contact/privacy/terms pages, animation creator.
+
+---------------------------------------------------------------------
+CHECKS (tools/check-links.mjs, no dependencies)
+---------------------------------------------------------------------
+  node tools/check-links.mjs              fail (exit 1) on real problems
+  node tools/check-links.mjs --warn-only  report only (what the Netlify build uses)
+  node tools/check-links.mjs --strict     also fail on missing lessons flagged placeholder:true
+  node tools/check-links.mjs --list       print every missing link
+  It checks: curriculum links vs real files (exact case), apps.json vs data_apps.js vs shared/config.js,
+  manifest start_url / shortcuts / icons, the SW SHELL list, legacy "year7" strings, versions.log.

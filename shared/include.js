@@ -9,7 +9,7 @@ window.partialsReady = new Promise((res) => { _resolveReady = res; });
 
 async function fetchPartial(url) {
   if (cache.has(url)) return cache.get(url);
-  const res = await fetch(url, { cache: 'no-cache' });
+  const res = await fetch(url);   // default HTTP cache: partials send max-age=300 (netlify.toml); the SW is network-first
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   const text = await res.text();
   cache.set(url, text);

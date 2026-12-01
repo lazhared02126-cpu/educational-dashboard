@@ -41,7 +41,7 @@ edit `name`/`short_name`/`lang`/`dir`/`theme_color`, append one object to `apps.
 - Bump `VERSION` in `sw.js` **only** when you change SW logic or need to
   purge the whole cache. Content edits do not need a bump.
 ## Adding nested pages
-Drop files anywhere under `<app>/`, e.g. `/arabic/year7/module1/lesson1.html`,
+Drop files anywhere under `<app>/`, e.g. `/arabic/y7b/catLiterature/module1/lesson1.html`,
 and:
 - include `<script src="/register-sw.js" defer></script>`
 - include your app header/footer partials and (optionally) module partials
@@ -108,7 +108,7 @@ repo/
 │   │   ├── js/app.js
 │   │   └── icons/{96,144,192,512}.png   ← you drop these
 │   ├── assets/screenshots/{home,lesson}.png   ← optional
-│   └── year7/module1/
+│   └── y7b/catLiterature/module1/
 │       ├── header.html
 │       ├── footer.html
 │       ├── styles.css

@@ -8,7 +8,7 @@ export async function trackVisit() {
   await appData.set(APP, 'visits', n);
   return n;
 }
-/** Read progress object for a module (e.g. 'year7/module1'). */
+/** Read progress object for a module (e.g. 'y7b/module1'). */
 export async function getProgress(moduleId) {
   return (await appData.get(APP, `progress:${moduleId}`, {})) || {};
 }

@@ -1,0 +1,13 @@
+Edu Dash Batch 1 (0.0.23) - unzip over the repo root, keeping folders.
+
+DELETE (not possible inside a zip):
+  lesson-generator.html        (root copy; tools/lesson-generator.html is the one kept)
+
+STILL TO DO BY HAND (files were not in the upload):
+  Year 7 lesson pages and draw.js under arabic/y7b/catLiterature/module1/ may still contain the
+  progress key 'year7/module1'. Replace it with 'y7b/module1'. `node tools/check-links.mjs` lists them.
+
+AFTER DEPLOY:
+  Hard refresh once; DevTools > Application should show cache edu-dash-v12.
+  Old sessions are reset on purpose (sign in again).
+  Run: node tools/check-links.mjs --list

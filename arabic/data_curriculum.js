@@ -41,7 +41,7 @@ window.CURRICULUM = {
       lightModePalette: { accent: '#2563eb', iconBg: '#eef2ff' },
       darkModePalette:  { accent: '#60a5fa', iconBg: '#1a2030' },
       // Path convention: <app>/<yearId>/<catId>/<moduleId>/<lessonId>.html
-      // Files should be moved from year7/module1/ to year7/catLiterature/module1/
+      // Files should be moved from y7b/module1/ to y7b/catLiterature/module1/
       categories: {
         literature: {
           id: 'catLiterature', icon: '📖',
@@ -52,9 +52,9 @@ window.CURRICULUM = {
               name: { en: 'Module 1', fr: 'Module 1', ar: 'الوحدة 1' },
               lessons: [
                 { id: 'lesson1', name: { en: 'Lesson 1 — Introduction', fr: 'Leçon 1 — Introduction', ar: 'الدرس الأول — مقدمة' },
-                  link: '/arabic/year7/catLiterature/module1/lesson1.html' },
+                  link: '/arabic/y7b/catLiterature/module1/lesson1.html' },
                 { id: 'lesson2', name: { en: 'Lesson 2 — Practice', fr: 'Leçon 2 — Exercices', ar: 'الدرس الثاني — تمارين' },
-                  link: '/arabic/year7/catLiterature/module1/lesson2.html' }
+                  link: '/arabic/y7b/catLiterature/module1/lesson2.html' }
               ]
             }
           ]
@@ -470,7 +470,7 @@ window.CURRICULUM = {
 (function fillPlaceholders() {
   const MODULES_PER_CATEGORY = 7;
   const LESSONS_PER_MODULE   = 7;
-  const YEAR_DIR = { y7b: 'year7' };   // existing Year 7 files live in /arabic/year7/…
+  const YEAR_DIR = { y7b: 'y7b' };   // existing Year 7 files live in /arabic/y7b/…
   // Path:  /arabic/<yearDir>/[<section>/]<categoryId>/<moduleId>/<file>.html
   // File:  AH_<year>[_<section>]_<category>_module<N>_lesson<N>.html
   //   e.g. AH_1SY_language_module6_lesson2.html

@@ -38,6 +38,7 @@
   // ── 4. Banner + offline-guard modules (non-blocking) ─────────
   import('/shared/pwa-status.js').catch(function () {});
   import('/shared/net.js').catch(function () {});
+  import('/shared/version.js').catch(function () {});
 
   if (!('serviceWorker' in navigator)) return;
 

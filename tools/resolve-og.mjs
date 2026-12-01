@@ -17,7 +17,7 @@ import path from 'node:path';
 const DRY = process.argv.includes('--dry');
 const cfg = fs.readFileSync('shared/config.js', 'utf8');
 const SITE = ((cfg.match(/siteUrl:\s*'([^']+)'/) || [])[1] || '').replace(/\/$/, '');
-if (!SITE) { console.error('resolve-og: siteUrl missing in shared/config.js'); process.exit(1); }
+if (!SITE) { console.warn('resolve-og: siteUrl missing in shared/config.js - skipping og:image resolution (pages keep their current tags).'); process.exit(0); }
 const EXT = ['png', 'jpg', 'jpeg', 'webp'];
 const has = (rel) => fs.existsSync(rel) && fs.statSync(rel).isFile();
 

@@ -1,0 +1,2 @@
+Open https://educ-dash.netlify.app/shared/debug.html after deploying, press "Run all tests",
+then "Copy report" and send it back. No commands are needed.

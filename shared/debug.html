@@ -3,27 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Storage Debug — Edu Dash</title>
+<title>Debug and self-tests — Edu Dash</title>
 <style>
-  body { margin:0; padding:1.25rem; font-family:system-ui,-apple-system,sans-serif;
-         background:#f6f7f9; color:#1b1f24; }
+  body { margin:0; padding:1.25rem; font-family:system-ui,-apple-system,sans-serif; background:#f6f7f9; color:#1b1f24; }
   h1 { margin:0 0 .25rem; }
   h2 { margin:1.5rem 0 .5rem; font-size:1rem; color:#0a7d5a; }
-  pre { background:#fff; border:1px solid #e3e6ea; border-radius:10px;
-        padding:.75rem 1rem; overflow:auto; max-height:40vh; font-size:.85rem; }
-  button { background:#0a7d5a; color:#fff; border:none; padding:.5rem 1rem;
-           border-radius:8px; cursor:pointer; font-size:.9rem; }
+  pre { background:#fff; border:1px solid #e3e6ea; border-radius:10px; padding:.75rem 1rem; overflow:auto; max-height:40vh; font-size:.85rem; }
+  button { background:#0a7d5a; color:#fff; border:none; padding:.5rem 1rem; border-radius:8px; cursor:pointer; font-size:.9rem; margin:0 .4rem .4rem 0; }
+  button.alt { background:#475569; }
+  button:disabled { opacity:.55; cursor:wait; }
   small { color:#4a5568; }
-  button:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
+  button:focus-visible, input:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
+  label { display:inline-block; margin:0 1rem .4rem 0; font-size:.9rem; }
+  #sum { font-weight:600; margin:.5rem 0; }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid #e3e6ea; border-radius:10px; font-size:.85rem; }
+  td, th { text-align:left; padding:.35rem .6rem; border-bottom:1px solid #eef0f3; vertical-align:top; }
+  td.st { font-weight:700; white-space:nowrap; width:4.5rem; }
+  .pass { color:#0a7d5a; } .fail { color:#b91c1c; } .warn { color:#b45309; } .info { color:#475569; }
+  tr.grp td { background:#eef6f2; font-weight:700; color:#0a7d5a; }
+  td.msg { white-space:pre-wrap; word-break:break-word; }
 </style>
 </head>
 <body>
-  <!-- DEV ONLY: exposes origin-wide storage. Do not ship to production. -->
+  <!-- DEV ONLY: exposes origin-wide storage and runs self-tests. Do not ship to production. -->
   <main>
-  <h1>Storage Debug</h1>
-  <p><small>Open at any path — shows <b>origin-wide</b> state.</small></p>
-  <button id="reload">Refresh</button>
+  <h1>Debug and self-tests</h1>
+  <p><small>Open at any path. Shows <b>origin-wide</b> state. Tests are read-only except the sign-in test, which restores your localStorage afterwards.</small></p>
+
+  <h2>Self-tests</h2>
+  <div>
+    <button id="run-all" type="button">Run all tests</button>
+    <button id="run-b1" type="button" class="alt">Batch 1 only</button>
+    <button id="copy" type="button" class="alt">Copy report</button>
+  </div>
+  <div>
+    <label><input type="checkbox" id="opt-strict"> Strict: count missing placeholder lessons as failures</label>
+    <label><input type="checkbox" id="opt-scan"> Also scan every existing lesson page for “year7” (slower)</label>
+  </div>
+  <div id="sum" role="status" aria-live="polite">Not run yet.</div>
+  <table aria-label="Test results"><tbody id="results"></tbody></table>
+  <details style="margin-top:.75rem"><summary>Plain-text report (select and copy if the button fails)</summary>
+    <pre id="report" tabindex="0" aria-label="Plain-text report"></pre></details>
+
   <h2>localStorage</h2>
+  <button id="reload" type="button">Refresh</button>
   <pre id="ls" tabindex="0" aria-label="localStorage">…</pre>
   <h2>session (<code>edu:session</code>)</h2>
   <pre id="session" tabindex="0" aria-label="session">…</pre>
@@ -35,7 +58,9 @@
   <h2>Service Worker registrations</h2>
   <pre id="sw" tabindex="0" aria-label="Service Worker registrations">…</pre>
   </main>
+
 <script>
+/* ───────────── storage dump (original) ───────────── */
 async function dump() {
   const ls = {};
   for (let i = 0; i < localStorage.length; i++) {
@@ -48,9 +73,7 @@ async function dump() {
   document.getElementById('errors').textContent = Array.isArray(errs) && errs.length
     ? errs.slice().reverse().map((e) => `${e.t}  [${e.type}] ${e.page}\n  ${e.msg}${e.src ? `\n  at ${e.src}:${e.line}:${e.col}` : ''}`).join('\n\n')
     : 'no errors recorded';
-  document.getElementById('session').textContent = ls['edu:session']
-    ? JSON.stringify(ls['edu:session'], null, 2)
-    : 'no session';
+  document.getElementById('session').textContent = ls['edu:session'] ? JSON.stringify(ls['edu:session'], null, 2) : 'no session';
   try {
     const keys = await caches.keys();
     const summary = {};
@@ -64,19 +87,305 @@ async function dump() {
   if ('serviceWorker' in navigator) {
     const regs = await navigator.serviceWorker.getRegistrations();
     document.getElementById('sw').textContent = JSON.stringify(
-      regs.map((r) => ({
-        scope: r.scope,
-        active:     r.active?.state,
-        waiting:    r.waiting?.state,
-        installing: r.installing?.state
-      })), null, 2);
+      regs.map((r) => ({ scope: r.scope, active: r.active?.state, waiting: r.waiting?.state, installing: r.installing?.state })), null, 2);
   } else {
     document.getElementById('sw').textContent = 'serviceWorker unsupported';
   }
 }
 document.getElementById('reload').addEventListener('click', dump);
-dump();
 document.getElementById('clear-errors').addEventListener('click', () => { localStorage.removeItem('__edu_errors__'); dump(); });
+dump();
+
+/* ───────────── self-tests ───────────── */
+const APP_IDS = ['arabic', 'philo'];
+const resultsEl = document.getElementById('results');
+const sumEl = document.getElementById('sum');
+let R = [];
+let curGroup = '';
+
+function render() {
+  resultsEl.textContent = '';
+  let g = null;
+  for (const r of R) {
+    if (r.group !== g) {
+      g = r.group;
+      const tr = document.createElement('tr'); tr.className = 'grp';
+      const td = document.createElement('td'); td.colSpan = 2; td.textContent = g;
+      tr.appendChild(td); resultsEl.appendChild(tr);
+    }
+    const tr = document.createElement('tr');
+    const s = document.createElement('td'); s.className = 'st ' + r.status; s.textContent = r.status.toUpperCase();
+    const m = document.createElement('td'); m.className = 'msg'; m.textContent = r.msg;
+    tr.append(s, m); resultsEl.appendChild(tr);
+  }
+  const c = (x) => R.filter((r) => r.status === x).length;
+  sumEl.textContent = `${c('pass')} passed · ${c('fail')} failed · ${c('warn')} warnings · ${c('info')} info`;
+  sumEl.className = c('fail') ? 'fail' : 'pass';
+  document.getElementById('report').textContent =
+    `Edu Dash self-test ${new Date().toISOString()}\n${location.origin}\n${sumEl.textContent}\n\n` +
+    R.map((r) => `[${r.status.toUpperCase()}] ${r.group}: ${r.msg}`).join('\n');
+}
+function add(status, msg) { R.push({ group: curGroup, status, msg }); render(); }
+const pass = (m) => add('pass', m), fail = (m) => add('fail', m), warn = (m) => add('warn', m), info = (m) => add('info', m);
+function check(ok, good, bad, level) { (ok ? pass : (level === 'warn' ? warn : level === 'info' ? info : fail))(ok ? good : bad); return ok; }
+
+const getText = async (u) => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(`${u} → HTTP ${r.status}`); return r.text(); };
+const getJson = async (u) => JSON.parse(await getText(u));
+async function exists(u) {
+  try {
+    let r = await fetch(u, { method: 'HEAD', cache: 'no-store' });
+    if (r.status === 405 || r.status === 501) r = await fetch(u, { cache: 'no-store' });
+    return r.ok;
+  } catch { return false; }
+}
+async function pool(items, n, fn) {
+  const out = []; let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k]); }
+  }));
+  return out;
+}
+function sandbox(code) { const w = {}; new Function('window', 'self', code)(w, w); return w; }
+function latestVersion(text) {
+  const all = [...text.matchAll(/^(\d+\.\d+\.\d+)\s/gm)];
+  return all.length ? all[all.length - 1][1] : '';
+}
+function listFirst(arr, n = 12) { return arr.slice(0, n).join('\n  ') + (arr.length > n ? `\n  … ${arr.length - n} more` : ''); }
+async function swSource() { return getText('/sw.js'); }
+function shellOf(src) { const m = src.match(/const SHELL = \[([\s\S]*?)\];/); return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : []; }
+
+const TESTS = [];
+function test(batch, name, fn) { TESTS.push({ batch, name, fn }); }
+
+/* ── Batch 1 ── */
+test(1, 'Deployment fingerprint (are the Batch 1 files live?)', async () => {
+  const sw = await swSource();
+  const v = (sw.match(/const VERSION = '([^']+)'/) || [])[1] || '';
+  const n = parseInt(v.replace(/\D/g, ''), 10);
+  check(n >= 12, `sw.js VERSION ${v}`, `sw.js VERSION is "${v}" (expected v12 or newer). The new sw.js is not deployed yet.`);
+  check(/NETWORK_TIMEOUT_MS/.test(sw) && /MAX_ENTRIES/.test(sw), 'sw.js has the network timeout and the cache cap', 'sw.js lacks NETWORK_TIMEOUT_MS / MAX_ENTRIES');
+  const inc = await getText('/shared/include.js');
+  check(!/cache:\s*['"]no-cache['"]/.test(inc), 'include.js no longer uses cache: no-cache', 'include.js still fetches partials with cache: no-cache');
+  const au = await getText('/shared/auth.js');
+  check(/crypto\.subtle/.test(au), 'auth.js uses the SHA-256 id', 'auth.js still has the old id');
+  const vj = await fetch('/shared/version.js', { cache: 'no-store' });
+  check(vj.ok, 'shared/version.js is deployed', 'shared/version.js missing (HTTP ' + vj.status + ')');
+  const reg = await getText('/register-sw.js');
+  check(/version\.js/.test(reg), 'register-sw.js loads version.js', 'register-sw.js does not load version.js');
+});
+
+test(1, 'Version (footer, log, fallbacks)', async () => {
+  const log = await getText('/versions.log');
+  const latest = latestVersion(log);
+  check(!!latest, `latest entry in versions.log: ${latest}`, 'versions.log has no "0.0.N" entries');
+  const lines = log.split(/\r?\n/);
+  const first = lines.findIndex((l) => /^\d+\.\d+\.\d+\s/.test(l));
+  const stray = lines.findIndex((l, i) => i > first && /^# ─/.test(l));
+  check(stray < 0, 'no note blocks between log entries', `versions.log line ${stray + 1}: a "# ──" block sits among the entries`);
+  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/arabic/footer.html', '/philo/footer.html', '/philo/assets/js/strings.js', '/tools/lesson-generator.html'];
+  for (const f of files) {
+    try {
+      const t = await getText(f);
+      const found = [...t.matchAll(/(?:Version|الإصدار) (\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+      if (!found.length) { info(`${f}: no static version string`); continue; }
+      const bad = found.filter((x) => x !== latest);
+      check(!bad.length, `${f}: ${[...new Set(found)].join(', ')}`, `${f}: shows ${[...new Set(bad)].join(', ')}, log says ${latest}`, 'warn');
+    } catch (e) { warn(String(e.message || e)); }
+  }
+  const lt = (await getText('/shared/lesson-tools.js')).match(/FALLBACK_VERSION = '([^']+)'/);
+  if (lt) check(lt[1] === latest, `lesson-tools.js FALLBACK_VERSION ${lt[1]}`, `lesson-tools.js FALLBACK_VERSION ${lt[1]} ≠ ${latest}`, 'warn');
+  try {
+    const mod = await import('/shared/version.js');
+    const got = await mod.getVersion();
+    check(got === latest, `version.js returns ${got}`, `version.js returned "${got}", log says ${latest}`);
+    const probe = document.createElement('span'); probe.setAttribute('data-i18n', 'footer.version'); probe.textContent = 'Version 0.0.1';
+    document.body.appendChild(probe);
+    document.dispatchEvent(new Event('partials:ready'));
+    await new Promise((r) => setTimeout(r, 50));
+    check(probe.textContent.includes(latest), `footer text patched to "${probe.textContent}"`, `footer text not patched: "${probe.textContent}"`);
+    probe.remove();
+  } catch (e) { fail('version.js: ' + (e.message || e)); }
+});
+
+test(1, 'Service worker and caches', async () => {
+  if (!('serviceWorker' in navigator)) return warn('serviceWorker unsupported in this browser');
+  const regs = await navigator.serviceWorker.getRegistrations();
+  check(regs.length > 0 && !!regs[0].active, `registered, active state: ${regs[0]?.active?.state}`, 'no active service worker registration');
+  info(`page controlled by the SW: ${!!navigator.serviceWorker.controller} (false right after a hard refresh is normal)`);
+  if (regs[0]?.waiting) warn('a new worker is waiting; close all tabs of the site and reopen');
+  const src = await swSource();
+  const v = (src.match(/const VERSION = '([^']+)'/) || [])[1];
+  const maxE = parseInt((src.match(/MAX_ENTRIES = (\d+)/) || [])[1] || '0', 10);
+  const names = (await caches.keys()).filter((k) => k.startsWith('edu-dash-'));
+  info('caches: ' + (names.join(', ') || 'none'));
+  check(names.length === 1 && names[0] === `edu-dash-${v}`, `only edu-dash-${v} exists`, `expected only edu-dash-${v}, found: ${names.join(', ') || 'none'} (old workers still active?)`);
+  const cache = await caches.open(`edu-dash-${v}`);
+  const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
+  info(`${keys.length} entries cached`);
+  if (maxE) check(keys.length <= maxE, `within the ${maxE}-entry cap`, `${keys.length} entries exceed the cap of ${maxE}`);
+  const shell = shellOf(src);
+  const notCached = shell.filter((p) => !keys.includes(p) && !(p === '/' && (keys.includes('/') || keys.includes('/index.html'))));
+  check(!notCached.length, `all ${shell.length} shell files are cached`, `${notCached.length} shell files not cached yet:\n  ${listFirst(notCached)}`, 'warn');
+  const dead = (await pool(shell, 8, async (p) => ((await exists(p)) ? null : p))).filter(Boolean);
+  check(!dead.length, `all ${shell.length} shell files exist on the server`, `shell files that return an error (cache.add would fail):\n  ${listFirst(dead)}`);
+  info('Manual: DevTools → Network → Offline, reload any visited page → it should open from the cache. Slow 3G: pages should appear after about 4 s from the cache.');
+});
+
+test(1, 'Sign-in ids (changes your session, restores it after)', async () => {
+  const snap = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); snap[k] = localStorage.getItem(k); }
+  const restore = () => { localStorage.clear(); for (const k of Object.keys(snap)) localStorage.setItem(k, snap[k]); };
+  try {
+    const { CONFIG } = await import('/shared/config.js');
+    if (CONFIG.backend === 'supabase') return info('backend is supabase: local sign-in test skipped');
+    const { auth } = await import('/shared/auth.js');
+    const a = await auth.signUp('Test.User@Example.com', 'x');
+    check(/^local-[0-9a-f]{16}$/.test(a.id), `id format ok: ${a.id}`, `unexpected id: ${a.id}`);
+    const b = await auth.signIn(' test.user@example.com ', 'x');
+    check(a.id === b.id, 'same email (case/space) gives the same id', 'same email gave different ids');
+    const c = await auth.signIn('other.user@example.com', 'x');
+    check(a.id !== c.id, 'different email gives a different id', 'two different emails collide');
+    check(auth.getUser()?.id === c.id, 'getUser() returns the current user', 'getUser() does not match the signed-in user');
+    check(c.official_registered === true, 'official_registered is true for local accounts (expected for now)', 'official_registered missing', 'warn');
+    localStorage.setItem('edu:session', JSON.stringify({ id: 'abc12345', email: 'old@example.com' }));
+    check(auth.getUser() === null && localStorage.getItem('edu:session') === null, 'old-format session is dropped', 'old-format session was kept');
+  } catch (e) { fail('sign-in test crashed: ' + (e.message || e)); }
+  finally { restore(); }
+});
+
+test(1, 'Registry (apps.json, data_apps.js, config.js)', async () => {
+  const list = (await getJson('/apps.json')).apps || [];
+  let launcher = [];
+  try { launcher = sandbox(await getText('/data_apps.js')).APPS || []; } catch (e) { fail('data_apps.js: ' + e.message); }
+  let cfg = {};
+  try { cfg = (await import('/shared/config.js')).CONFIG.apps || {}; } catch (e) { fail('config.js: ' + e.message); }
+  info(`apps.json ${list.length}, data_apps.js ${launcher.length}, config.js ${Object.keys(cfg).length}`);
+  const byId = new Map(launcher.map((a) => [a.id, a]));
+  const ids = new Set(list.map((a) => a.id));
+  for (const a of list) {
+    const d = byId.get(a.id), c = cfg[a.id];
+    check(!!d && d.link === a.path, `[${a.id}] data_apps.js matches`, `[${a.id}] ${d ? `link ${d.link} ≠ ${a.path}` : 'missing in data_apps.js'}`);
+    check(!!c && c.url === a.path, `[${a.id}] config.js matches`, `[${a.id}] ${c ? `url ${c.url} ≠ ${a.path}` : 'missing in config.js'}`);
+    check(await exists(a.path), `[${a.id}] entry page exists`, `[${a.id}] entry page ${a.path} not found`);
+    if (a.icon) check(await exists(a.icon), `[${a.id}] icon exists`, `[${a.id}] icon ${a.icon} not found`);
+  }
+  for (const d of launcher) if (!ids.has(d.id)) fail(`data_apps.js [${d.id}] is missing in apps.json (the SW would not precache it)`);
+  for (const id of Object.keys(cfg)) if (!ids.has(id)) fail(`config.js [${id}] is missing in apps.json`);
+});
+
+test(1, 'Manifests (start_url, icons, shortcuts)', async () => {
+  const ids = [...new Set([...APP_IDS, ...((await getJson('/apps.json')).apps || []).map((a) => a.id)])];
+  for (const id of ids) {
+    let m;
+    try { m = await getJson(`/${id}/manifest.webmanifest`); } catch (e) { fail(String(e.message || e)); continue; }
+    const refs = [];
+    if (m.start_url) refs.push(['start_url', m.start_url, true]);
+    (m.icons || []).forEach((x, i) => refs.push([`icons[${i}]`, x.src, true]));
+    (m.shortcuts || []).forEach((s, i) => {
+      refs.push([`shortcut "${s.name}"`, s.url, true]);
+      (s.icons || []).forEach((x) => refs.push([`shortcut "${s.name}" icon`, x.src, true]));
+    });
+    (m.screenshots || []).forEach((x, i) => refs.push([`screenshots[${i}]`, x.src, false]));
+    const bad = [];
+    await pool(refs, 8, async ([name, url, req]) => {
+      if (!url || /^(https?:|data:)/.test(url)) return;
+      const abs = url.startsWith('/') ? url : `/${id}/${url.replace(/^\.\//, '')}`;
+      if (!(await exists(abs))) bad.push(`${req ? '' : '(optional) '}${name} → ${abs}`);
+    });
+    const hard = bad.filter((b) => !b.startsWith('(optional)'));
+    const soft = bad.filter((b) => b.startsWith('(optional)'));
+    check(!hard.length, `${id}: ${refs.length} references all exist`, `${id}: missing files:\n  ${listFirst(hard)}`);
+    if (soft.length) warn(`${id}: optional screenshots missing:\n  ${listFirst(soft)}`);
+    const legacy = (m.shortcuts || []).filter((s) => /year7/.test(s.url));
+    if (legacy.length) fail(`${id}: shortcuts still point at year7 (use y7b)`);
+  }
+});
+
+test(1, 'Curriculum links (every app, every level)', async () => {
+  const strict = document.getElementById('opt-strict').checked;
+  const scan = document.getElementById('opt-scan').checked;
+  for (const app of APP_IDS) {
+    let cur;
+    try { cur = sandbox(await getText(`/${app}/data_curriculum.js`)).CURRICULUM; } catch (e) { fail(`${app}/data_curriculum.js: ${e.message || e}`); continue; }
+    if (!cur) { fail(`${app}: window.CURRICULUM is not defined`); continue; }
+    const items = [], seen = new Set();
+    (function walk(n) {
+      if (!n || typeof n !== 'object' || seen.has(n)) return;
+      seen.add(n);
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (typeof n.link === 'string') items.push({ link: n.link, ph: n.placeholder === true });
+      Object.values(n).forEach(walk);
+    })(cur);
+    const uniq = new Map();
+    for (const it of items) { if (/^https?:/i.test(it.link)) continue; if (uniq.has(it.link)) warn(`${app}: duplicate link ${it.link}`); else uniq.set(it.link, it); }
+    const rel = [...uniq.keys()].filter((l) => !l.startsWith('/'));
+    if (rel.length) warn(`${app}: relative links (use absolute paths):\n  ${listFirst(rel)}`);
+    const list = [...uniq.values()].filter((i) => i.link.startsWith('/'));
+    const found = [], missReal = [], missPh = [];
+    await pool(list, 8, async (it) => { ((await exists(it.link)) ? found : (it.ph ? missPh : missReal)).push(it.link); });
+    info(`${app}: ${list.length} links, ${found.length} found, ${missReal.length} missing, ${missPh.length} missing but flagged placeholder`);
+    check(!missReal.length, `${app}: no broken links`, `${app}: ${missReal.length} links to files that do not exist:\n  ${listFirst(missReal.sort(), 25)}`);
+    if (missPh.length) (strict ? fail : info)(`${app}: ${missPh.length} placeholder lessons have no page yet (expected):\n  ${listFirst(missPh.sort(), 8)}`);
+    // legacy "year7": data and app files always, lesson pages when the box is ticked
+    const targets = [`/${app}/data_curriculum.js`, `/${app}/index.html`, `/${app}/assets/js/app.js`];
+    if (scan) targets.push(...found);
+    const legacy = [];
+    await pool(targets, 6, async (u) => {
+      try { const t = await getText(u); if (/\byear7\b/.test(t)) legacy.push(u); } catch { /* file may not exist */ }
+    });
+    check(!legacy.length, `${app}: no "year7" in ${targets.length} files${scan ? '' : ' (tick the scan box to include lesson pages)'}`, `${app}: legacy "year7" found in:\n  ${listFirst(legacy, 25)}`);
+  }
+});
+
+test(1, 'Headers and cache policy', async () => {
+  const h = async (u) => { try { return await fetch(u, { cache: 'no-store' }); } catch { return null; } };
+  const dbg = await h('/shared/debug.html');
+  const robots = dbg?.headers.get('x-robots-tag');
+  const local = /^(localhost|127\.|192\.168\.)/.test(location.hostname);
+  check(!!robots && /noindex/.test(robots), `debug.html X-Robots-Tag: ${robots}`, `debug.html has no noindex header${local ? ' (normal on a local server; Netlify adds it)' : ''}`, local ? 'info' : 'warn');
+  const cc = dbg?.headers.get('cache-control') || '';
+  check(/no-store/.test(cc), `debug.html Cache-Control: ${cc}`, `debug.html Cache-Control: "${cc}"`, 'warn');
+  const part = await h('/arabic/header.html');
+  info(`/arabic/header.html Cache-Control: ${part?.headers.get('cache-control') || '(none)'}`);
+  const sw = await h('/sw.js');
+  const swcc = sw?.headers.get('cache-control') || '';
+  check(/no-cache|max-age=0|no-store|must-revalidate/.test(swcc), `sw.js Cache-Control: ${swcc}`, `sw.js Cache-Control is "${swcc || '(none)'}": make sure it is not cached long, or updates are delayed`, 'warn');
+});
+
+test(1, 'Browser state and errors', async () => {
+  const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+  info(`${keys.length} localStorage keys`);
+  const counters = keys.filter((k) => /visit|count|hits/i.test(k));
+  if (counters.length > 10) info(`${counters.length} separate counter keys (Batch 3 merges them into one object)`);
+  let errs = []; try { errs = JSON.parse(localStorage.getItem('__edu_errors__')) || []; } catch { /* ignore */ }
+  check(!errs.length, 'error log is empty', `${errs.length} errors recorded; latest: ${errs[errs.length - 1]?.msg}`, 'warn');
+  try { const est = await navigator.storage?.estimate?.(); if (est) info(`storage used ${(est.usage / 1048576).toFixed(1)} MB of ${(est.quota / 1048576).toFixed(0)} MB`); } catch { /* ignore */ }
+});
+
+/* ── runner ── */
+let running = false;
+async function run(batch) {
+  if (running) return;
+  running = true;
+  const btns = document.querySelectorAll('#run-all, #run-b1'); btns.forEach((b) => { b.disabled = true; });
+  R = []; render(); sumEl.textContent = 'Running…';
+  for (const t of TESTS) {
+    if (batch && t.batch !== batch) continue;
+    curGroup = `Batch ${t.batch} · ${t.name}`;
+    try { await t.fn(); } catch (e) { fail('test crashed: ' + (e && e.message ? e.message : e)); }
+  }
+  curGroup = 'Done'; info('finished ' + new Date().toLocaleTimeString());
+  btns.forEach((b) => { b.disabled = false; });
+  running = false;
+  dump();
+}
+document.getElementById('run-all').addEventListener('click', () => run(0));
+document.getElementById('run-b1').addEventListener('click', () => run(1));
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = document.getElementById('report').textContent;
+  try { await navigator.clipboard.writeText(text); sumEl.textContent += ' · report copied'; }
+  catch { document.querySelector('details').open = true; const p = document.getElementById('report'); p.focus(); const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+});
 </script>
 </body>
 </html>

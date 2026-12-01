@@ -1,0 +1,18 @@
+/**
+ * LESSON STYLES  -  LESSON_FILE_NAME
+ * Only for THIS lesson (own colour palette, special layout).
+ * To enable: copy this file next to the lesson page, then un-comment the
+ * <link> hook in the page head. Same DO / DO NOT rules as module.css:
+ *   scope with [data-lesson], variables not overrides, both themes, AA
+ *   contrast, no !important, no global selectors, no external imports.
+ */
+
+[data-lesson="LESSON_FILE_NAME"] {
+  /* --lesson-accent: #7c3aed;
+     --lesson-bg: #faf5ff; */
+}
+
+html[data-mode="dark"] [data-lesson="LESSON_FILE_NAME"] {
+  /* --lesson-accent: #c4b5fd;
+     --lesson-bg: #1e1b2e; */
+}

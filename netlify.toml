@@ -1,6 +1,6 @@
 [build]
   publish = "."
-  command = "node tools/resolve-og.mjs"
+  command = "node tools/resolve-og.mjs && (node tools/check-links.mjs --warn-only || true)"
 # ── Service worker: never cache, updates must land on next visit ──
 [[headers]]
   for = "/sw.js"
@@ -49,3 +49,16 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+# ── Dev-only page: keep it out of search engines and caches ──
+# To hide it completely in production, uncomment the redirect below.
+[[headers]]
+  for = "/shared/debug.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+# [[redirects]]
+#   from = "/shared/debug.html"
+#   to = "/offline.html"
+#   status = 404
+#   force = true

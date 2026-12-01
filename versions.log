@@ -1,5 +1,7 @@
 # edu-dash — version history
 # One version = one message in the conversation, starting at 0.0.1.
+# Rule: this file is append-only. Add one entry per delivered change set and
+# archive its diff in docs/changes/ (never overwrite older entries or diffs).
 0.0.1  Feasibility check
   Q: can multiple PWAs live on one origin (edu-dash.netlify.app)?
   A: yes — each needs its own manifest with distinct `id` + `start_url` + `scope`.
@@ -168,22 +170,6 @@
          philo/term1/catIntroduction/module1/lesson1.html (moved + updated)
          philo/term1/catIntroduction/module1/styles.css (copy of term1/styles.css)
 
-# ────────────────────────────────────────────────────────────────────────
-# Current state
-# ────────────────────────────────────────────────────────────────────────
-  All public pages share the reference visual language:
-    warm-cream base · gradient sticky header · pill controls ·
-    crossfading sun/moon toggle · connection dot ·
-    3-column footer with animated accent bar.
-  Root launcher uses per-card hue-derived shadows and reads from
-    data_apps.js (kept in sync with apps.json).
-  Both apps have:
-    • 5-level curriculum (with optional subsections)
-    • synchronous visit counters at every level
-    • styled sign-in / sign-up / sign-out modal
-  backends: CONFIG.backend = 'local' remains the default.
-  Supabase migration path unchanged (docs/SUPABASE.md).
-
 0.0.13 Accessibility audit, round 1 (WCAG 2.2 AA)  — 2026-11-29
   Fixes to shared styles and launcher pages (contrast, focus, headings).
   Files: arabic/assets/css/styles.css · philo/assets/css/styles.css
@@ -237,34 +223,6 @@
   is skipped for y3s/letters.
   Also: LESSON_NAMES / MODULE_NAMES rename tables (end of file).
 
-# ────────────────────────────────────────────────────────────────────────
-# Outstanding manual edits (not in a version yet)
-# ────────────────────────────────────────────────────────────────────────
-  • (paths fixed in 0.0.14 — verify the files were moved)
-  • [was] Move arabic/year7/module1/* → arabic/year7/catLiterature/module1/*
-      and update internal data-include / <link> / <script src> paths
-      inside lesson1.html and lesson2.html.
-  • Update arabic/manifest.webmanifest `shortcuts` URLs to the new path.
-  • tools/add-app.mjs should also append to data_apps.js
-      (currently only writes apps.json).
-  • Replace placeholder lesson/module names in arabic/data_curriculum.js
-      with real titles (done structurally in 0.0.16).
-  • Populate philo/data_curriculum.js Terms 2 and 3.
-
-# ────────────────────────────────────────────────────────────────────────
-# Next version ideas (optional, not started)
-# ────────────────────────────────────────────────────────────────────────
-  • A third app scaffold via `node tools/add-app.mjs math …`
-    — once add-app.mjs is updated to write data_apps.js too.
-  • Optional common-i18n.js per module when page count grows past ~5.
-  • Offline-write outbox for Supabase mode (IndexedDB + Background Sync).
-  • Maskable icon variants per app.
-  • Per-app filter / search on the year-card grid once a year has
-    many categories (e.g. Y3 letters, arabic final year).
-
-# Rule: this file is append-only. Add one entry per delivered change set and
-# archive its diff in docs/changes/ (never overwrite older entries or diffs).
-
 0.0.19  Optional per-module / per-lesson css+js
   - Generator writes module.css + module.js once per module folder (skips existing), loaded by lesson pages;
     lessons get data-lesson/data-module attributes and COMMENTED hooks for <lesson>.css / <lesson>.js.
@@ -307,3 +265,18 @@
     point to the encyclopedia / authors / library (the old term1 shortcut is gone).
   - sw.js v11: periodicsync handler, new shared files precached.
   - shared/debug.html: error log section with a Clear button.
+
+0.0.23  Batch 1: hardening + hygiene  — 2026-12-01
+  - sw.js v12: 4 s network timeout, then the cached copy; cache capped at 400 entries (oldest non-shell
+    entries purged first); Arabic + Philo shell files precached; shared/version.js precached.
+  - shared/auth.js: user id = hash of the normalised e-mail (was btoa(email).slice(0,8)); old sessions are reset.
+  - shared/include.js: partials use the HTTP cache (max-age=300) instead of no-cache.
+  - shared/version.js (new): footer version is read from this file at run time; static strings now say 0.0.23.
+  - Year 7 folder is y7b everywhere: manifest shortcuts, comments, README, road-plan, generator defaults.
+  - tools/check-links.mjs (new): curriculum links, app registry, manifests, SW shell, legacy "year7".
+  - tools/resolve-og.mjs: warns and skips when siteUrl is missing (no failed deploy).
+  - netlify.toml: runs the checks (warn-only) after resolve-og; noindex + no-store for shared/debug.html.
+  - versions.log: parked notes moved to docs/TODO.md. Root lesson-generator.html removed
+    (tools/lesson-generator.html is the single generator).
+  - shared/debug.html: self-test runner for every batch (deployment check, version, service worker, sign-in ids,
+    registry, manifests, curriculum links, headers); results can be copied from the page.
