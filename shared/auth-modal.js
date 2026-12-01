@@ -15,6 +15,7 @@
 import { prefs } from './store.js';
 import { auth }  from './auth.js';
 import { AUTH_STRINGS } from './auth-modal.i18n.js';
+import { html, mount } from './dom.js';
 
 // ── helpers ───────────────────────────────────────────────────
 const currentLang = () => prefs.get().lang || document.documentElement.lang || 'en';
@@ -45,7 +46,7 @@ function ensureModal() {
   const root = document.createElement('div');
   root.className = 'edu-auth-backdrop';
   root.hidden = true;
-  root.innerHTML = `
+  mount(root, html`
     <div class="edu-auth-modal" role="dialog" aria-modal="true" aria-labelledby="eduAuthTitle">
       <header class="edu-auth-header">
         <h2 class="edu-auth-title" id="eduAuthTitle" data-auth-title></h2>
@@ -53,7 +54,7 @@ function ensureModal() {
       </header>
       <div class="edu-auth-body" data-auth-body></div>
     </div>
-  `;
+  `);
   document.body.appendChild(root);
 
   // Every way of closing goes through closeAuthModal().
@@ -123,7 +124,7 @@ function render() {
 // ── built-in screens ──────────────────────────────────────────
 function renderSignOut({ bodyEl, titleEl, t, auth, close, showError }) {
   titleEl.textContent = t('signOut');
-  bodyEl.innerHTML = `
+  mount(bodyEl, html`
     <div class="edu-auth-signout">
       <p>${t('confirmOut')}</p>
       <p class="edu-auth-error" id="eduAuthError" role="alert" data-auth-error hidden></p>
@@ -132,7 +133,7 @@ function renderSignOut({ bodyEl, titleEl, t, auth, close, showError }) {
         <button type="button" class="edu-auth-btn edu-auth-btn--primary" data-auth-confirm>${t('submitOut')}</button>
       </div>
     </div>
-  `;
+  `);
   bodyEl.querySelector('[data-auth-cancel]').onclick = close;
   bodyEl.querySelector('[data-auth-confirm]').onclick = async () => {
     const btn = bodyEl.querySelector('[data-auth-confirm]');
@@ -150,7 +151,7 @@ function renderSignOut({ bodyEl, titleEl, t, auth, close, showError }) {
 function renderForm(ctx, isUp) {
   const { bodyEl, titleEl, t, auth, close, setMode } = ctx;
   titleEl.textContent = isUp ? t('signUp') : t('signIn');
-  bodyEl.innerHTML = `
+  mount(bodyEl, html`
     <form data-auth-form novalidate>
       <label class="edu-auth-field" data-field="name" ${isUp ? '' : 'hidden'}>
         <span>${t('name')}</span>
@@ -176,7 +177,7 @@ function renderForm(ctx, isUp) {
       ${isUp ? t('switchIn') : t('switchUp')}
       <button type="button" data-auth-switch>${isUp ? t('linkIn') : t('linkUp')}</button>
     </p>
-  `;
+  `);
 
   const form = bodyEl.querySelector('[data-auth-form]');
   const errorEl = bodyEl.querySelector('[data-auth-error]');

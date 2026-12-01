@@ -34,6 +34,9 @@
   <div>
     <button id="run-all" type="button">Run all tests</button>
     <button id="run-b1" type="button" class="alt">Batch 1 only</button>
+    <button id="run-b2" type="button" class="alt">Batch 2 only</button>
+    <button id="run-b3" type="button" class="alt">Batch 3 only</button>
+    <button id="run-b4" type="button" class="alt">Batch 4 only</button>
     <button id="copy" type="button" class="alt">Copy report</button>
   </div>
   <div>
@@ -51,7 +54,7 @@
   <h2>session (<code>edu:session</code>)</h2>
   <pre id="session" tabindex="0" aria-label="session">…</pre>
   <h2>Error log (<code>__edu_errors__</code>, last 50)</h2>
-  <button id="clear-errors" type="button">Clear error log</button>
+  <button id="clear-errors" type="button">Clear error log</button> <button id="clear-csp" type="button">Clear CSP log</button>
   <pre id="errors" tabindex="0" aria-label="Error log">…</pre>
   <h2>Cache Storage</h2>
   <pre id="caches" tabindex="0" aria-label="Cache Storage">…</pre>
@@ -94,6 +97,7 @@ async function dump() {
 }
 document.getElementById('reload').addEventListener('click', dump);
 document.getElementById('clear-errors').addEventListener('click', () => { localStorage.removeItem('__edu_errors__'); dump(); });
+document.getElementById('clear-csp').addEventListener('click', () => { localStorage.removeItem('__edu_csp__'); dump(); });
 dump();
 
 /* ───────────── self-tests ───────────── */
@@ -103,7 +107,7 @@ const sumEl = document.getElementById('sum');
 let R = [];
 let curGroup = '';
 
-function render() {
+function mount() {
   resultsEl.textContent = '';
   let g = null;
   for (const r of R) {
@@ -131,13 +135,30 @@ function check(ok, good, bad, level) { (ok ? pass : (level === 'warn' ? warn : l
 
 const getText = async (u) => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(`${u} → HTTP ${r.status}`); return r.text(); };
 const getJson = async (u) => JSON.parse(await getText(u));
+let netErrors = 0;
+const lastStatus = {};
 async function exists(u) {
+  // HEAD goes straight to the network (the service worker ignores non-GET), so a failure here is real.
+  // 429 / 5xx answers (throttling, brief outages) are retried twice before the file counts as missing.
+  const once = async (method) => {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10000);
+    try { return await fetch(u, { method, cache: 'no-store', signal: ctl.signal }); } finally { clearTimeout(t); }
+  };
   try {
-    let r = await fetch(u, { method: 'HEAD', cache: 'no-store' });
-    if (r.status === 405 || r.status === 501) r = await fetch(u, { cache: 'no-store' });
-    return r.ok;
-  } catch { return false; }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let r = await once('HEAD');
+      if (r.status === 405 || r.status === 501) r = await once('GET');
+      lastStatus[u] = r.status;
+      if (r.ok) return true;
+      if (r.status !== 429 && r.status < 500) return false;
+      await new Promise((ok) => setTimeout(ok, 700 * (attempt + 1)));
+    }
+    return false;
+  } catch { lastStatus[u] = 'network error'; netErrors++; return false; }
 }
+const why = (u) => `${u} (${lastStatus[u] === undefined ? 'not checked' : lastStatus[u]})`;
+let progressLabel = '';
+function progress(done, total) { sumEl.textContent = `Running: ${progressLabel} ${done}/${total}`; }
 async function pool(items, n, fn) {
   const out = []; let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
@@ -226,7 +247,7 @@ test(1, 'Service worker and caches', async () => {
   const shell = shellOf(src);
   const notCached = shell.filter((p) => !keys.includes(p) && !(p === '/' && (keys.includes('/') || keys.includes('/index.html'))));
   check(!notCached.length, `all ${shell.length} shell files are cached`, `${notCached.length} shell files not cached yet:\n  ${listFirst(notCached)}`, 'warn');
-  const dead = (await pool(shell, 8, async (p) => ((await exists(p)) ? null : p))).filter(Boolean);
+  const dead = (await pool(shell, 4, async (p) => ((await exists(p)) ? null : why(p)))).filter(Boolean);
   check(!dead.length, `all ${shell.length} shell files exist on the server`, `shell files that return an error (cache.add would fail):\n  ${listFirst(dead)}`);
   info('Manual: DevTools → Network → Offline, reload any visited page → it should open from the cache. Slow 3G: pages should appear after about 4 s from the cache.');
 });
@@ -322,7 +343,8 @@ test(1, 'Curriculum links (every app, every level)', async () => {
     if (rel.length) warn(`${app}: relative links (use absolute paths):\n  ${listFirst(rel)}`);
     const list = [...uniq.values()].filter((i) => i.link.startsWith('/'));
     const found = [], missReal = [], missPh = [];
-    await pool(list, 8, async (it) => { ((await exists(it.link)) ? found : (it.ph ? missPh : missReal)).push(it.link); });
+    let done = 0; info(`${app}: checking ${list.length} links…`);
+    await pool(list, 8, async (it) => { ((await exists(it.link)) ? found : (it.ph ? missPh : missReal)).push(it.link); progress(++done, list.length); });
     info(`${app}: ${list.length} links, ${found.length} found, ${missReal.length} missing, ${missPh.length} missing but flagged placeholder`);
     check(!missReal.length, `${app}: no broken links`, `${app}: ${missReal.length} links to files that do not exist:\n  ${listFirst(missReal.sort(), 25)}`);
     if (missPh.length) (strict ? fail : info)(`${app}: ${missPh.length} placeholder lessons have no page yet (expected):\n  ${listFirst(missPh.sort(), 8)}`);
@@ -330,8 +352,10 @@ test(1, 'Curriculum links (every app, every level)', async () => {
     const targets = [`/${app}/data_curriculum.js`, `/${app}/index.html`, `/${app}/assets/js/app.js`];
     if (scan) targets.push(...found);
     const legacy = [];
+    let d2 = 0;
     await pool(targets, 6, async (u) => {
       try { const t = await getText(u); if (/\byear7\b/.test(t)) legacy.push(u); } catch { /* file may not exist */ }
+      progress(++d2, targets.length);
     });
     check(!legacy.length, `${app}: no "year7" in ${targets.length} files${scan ? '' : ' (tick the scan box to include lesson pages)'}`, `${app}: legacy "year7" found in:\n  ${listFirst(legacy, 25)}`);
   }
@@ -362,25 +386,225 @@ test(1, 'Browser state and errors', async () => {
   try { const est = await navigator.storage?.estimate?.(); if (est) info(`storage used ${(est.usage / 1048576).toFixed(1)} MB of ${(est.quota / 1048576).toFixed(0)} MB`); } catch { /* ignore */ }
 });
 
+/* ── Batch 2 ── */
+test(2, 'Deployment fingerprint (are the Batch 2 files live?)', async () => {
+  const sw = await swSource();
+  const v = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
+  check(v === 'v13' || parseInt((v || 'v0').slice(1), 10) > 13, `sw.js is ${v}`, `sw.js is ${v}, expected v13 or newer: Batch 2 is not deployed (or the old copy is cached)`);
+  const log = await getText('/versions.log');
+  check(latestVersion(log) >= '0.0.24' && /^0\.0\.(2[4-9]|[3-9]\d)$/.test(latestVersion(log)), `versions.log latest entry ${latestVersion(log)}`, `versions.log latest entry is ${latestVersion(log)}, expected 0.0.24 or newer`);
+});
+
+test(2, 'Curriculum data (no page = link: null)', async () => {
+  for (const app of APP_IDS) {
+    let cur;
+    try { cur = sandbox(await getText(`/${app}/data_curriculum.js`)).CURRICULUM; } catch (e) { fail(`${app}: ${e.message || e}`); continue; }
+    const strings = [], nulls = [], seen = new Set();
+    (function walk(n) {
+      if (!n || typeof n !== 'object' || seen.has(n)) return;
+      seen.add(n);
+      if (Array.isArray(n)) return n.forEach(walk);
+      if ('link' in n) (typeof n.link === 'string' ? strings : nulls).push(n);
+      Object.values(n).forEach(walk);
+    })(cur);
+    info(`${app}: ${strings.length} lessons/texts with a link, ${nulls.length} with link: null`);
+    const flat = strings.filter((n) => /^\/(arabic|philo)\/[^/]+\.html$/.test(n.link));
+    check(!flat.length, `${app}: no flat links (every lesson link sits in year/category/module folders)`, `${app}: ${flat.length} links are not in a folder, e.g. ${flat.slice(0, 3).map((n) => n.link).join(', ')}`);
+    const old = strings.filter((n) => /AH_1SY_(language|literature|communication)_module\d+_(lesson|section)/.test(n.link) && !/\/y1s\//.test(n.link));
+    check(!old.length, `${app}: no hand-written Year 1 secondary links`, `${app}: ${old.length} hand-written Year 1 links remain, e.g. ${old.slice(0, 3).map((n) => n.link).join(', ')}`);
+  }
+  const ph = sandbox(await getText('/philo/data_curriculum.js')).CURRICULUM;
+  const pt = await getText('/philo/data_curriculum.js');
+  check(/PAGES_READY\s*=\s*(true|false)/.test(pt), 'philo/data_curriculum.js has the PAGES_READY switch', 'philo/data_curriculum.js has no PAGES_READY switch (old copy?)');
+  if (/PAGES_READY\s*=\s*false/.test(pt)) {
+    const withLink = []; const s2 = new Set();
+    (function walk(n) { if (!n || typeof n !== 'object' || s2.has(n)) return; s2.add(n); if (Array.isArray(n)) return n.forEach(walk); if (typeof n.link === 'string') withLink.push(n.link); Object.values(n).forEach(walk); })(ph);
+    check(!withLink.length, 'Philo: no links while PAGES_READY is false', `Philo: ${withLink.length} links although PAGES_READY is false`);
+  } else info('Philo: PAGES_READY is true, the link test in Batch 1 checks the pages exist');
+});
+
+test(2, 'Philo list handles texts without a link', async () => {
+  const t = await getText('/philo/index.html');
+  check(/x\.link\s*\?\s*`<a href=/.test(t) && /:\s*`<span>/.test(t), 'text rows render a link only when x.link is set', 'philo/index.html still renders every text as <a href="${esc(x.link)}"> (a null link would become "null")');
+});
+
+test(2, 'Lesson generator page (filters, version)', async () => {
+  let t;
+  try { t = await getText('/tools/lesson-generator.html'); } catch (e) { fail(`${e.message}: the generator is not published at /tools/ (or not deployed)`); return; }
+  const v = (t.match(/Generator version (\d+\.\d+\.\d+)/) || [])[1];
+  check(/^0\.0\.(2[4-9]|[3-9]\d)$/.test(v || ''), `generator version ${v}`, `generator version is ${v || 'unknown (old copy, e.g. 0.0.7)'}: replace tools/lesson-generator.html with the Batch 2 file`);
+  for (const id of ['fText', 'fStatus', 'fYear', 'fSub', 'fReset', 'statusCounts']) check(t.includes(`id="${id}"`), `has #${id}`, `missing #${id}: filter bar not present`);
+  check(/nolink/.test(t), 'lists lessons that have no link yet', 'does not handle link: null lessons');
+  check(!/Version 0\.0\.7\b/.test(t), 'generated pages no longer carry Version 0.0.7', 'generated pages still say Version 0.0.7');
+});
+
+test(2, 'add-app tool and registry', async () => {
+  let t;
+  try { t = await getText('/tools/add-app.mjs'); } catch (e) { warn(`${e.message}: tools/ may not be published; check the file in the repo`); }
+  if (t) {
+    check(/data_apps\.js/.test(t) && /shared\/config\.js/.test(t), 'add-app.mjs writes apps.json, data_apps.js and shared/config.js', 'add-app.mjs still writes only apps.json');
+    check(/\.catch|process\.exit|existsSync/.test(t), 'add-app.mjs refuses duplicates', 'no duplicate guard');
+  }
+  const apps = (await getJson('/apps.json')).apps.map((a) => a.id).sort();
+  const da = sandbox(await getText('/data_apps.js')).APPS.map((a) => a.id).sort();
+  const cfg = await getText('/shared/config.js');
+  const cids = [...((cfg.match(/apps:\s*\{([\s\S]*?)\n\s*\}/) || [])[1] || '').matchAll(/['"]?([a-z0-9-]+)['"]?\s*:\s*\{/g)].map((m) => m[1]).sort();
+  check(JSON.stringify(apps) === JSON.stringify(da) && JSON.stringify(apps) === JSON.stringify(cids), `the three registries list the same apps: ${apps.join(', ')}`, `registries differ: apps.json=[${apps}] data_apps.js=[${da}] config.js=[${cids}]`);
+});
+
 /* ── runner ── */
 let running = false;
+/* ── Batch 3 ── */
+test(3, 'Deployment fingerprint (are the Batch 3 files live?)', async () => {
+  const sw = await swSource();
+  const v = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
+  check(parseInt((v || 'v0').slice(1), 10) >= 14, `sw.js is ${v}`, `sw.js is ${v}, expected v14 or newer: Batch 3 is not deployed (or the old copy is cached)`);
+  check(/\/shared\/data\.js/.test(sw), 'sw.js caches /shared/data.js', 'sw.js does not list /shared/data.js');
+  const log = await getText('/versions.log');
+  check(/^0\.0\.(2[5-9]|[3-9]\d)$/.test(latestVersion(log)), `versions.log latest entry ${latestVersion(log)}`, `versions.log latest entry is ${latestVersion(log)}, expected 0.0.25 or newer`);
+});
+
+test(3, 'One storage object (edu:data): migration, per-user data, activity', async () => {
+  let d;
+  try { d = await import('/shared/data.js?t=' + Date.now()); } catch (e) { return fail('shared/data.js cannot be loaded: ' + (e.message || e)); }
+  const need = ['load', 'save', 'appGet', 'appSet', 'readCount', 'bumpCount', 'track', 'summary', 'buildFromLegacy', 'removeUser', 'exportJson'];
+  check(need.every((n) => typeof d[n] === 'function'), 'data.js exports the expected functions', 'data.js is missing: ' + need.filter((n) => typeof d[n] !== 'function').join(', '));
+  // 1. migration (pure function, nothing in your browser is touched)
+  const m = d.buildFromLegacy({ 'edu:mode': '"dark"', 'edu:lang': '"fr"', 'arabic:visits': '3', 'arabic:progress:y7b/module1': '{"lessons":{"l1":true}}', 'philo:visits:y3s-eco:m1': '2', 'other:x': '1' }, 'u1');
+  check(m.v === 1 && m.prefs.mode === 'dark' && m.prefs.lang === 'fr', 'migration: preferences land in prefs', 'migration: preferences wrong ' + JSON.stringify(m.prefs));
+  check(m.users.u1?.apps?.arabic?.visits === 3 && m.users.u1?.apps?.arabic?.['progress:y7b/module1']?.lessons?.l1 === true && m.users.u1?.apps?.philo?.['visits:y3s-eco:m1'] === 2, 'migration: arabic and philo keys land under the user', 'migration: app keys wrong ' + JSON.stringify(m.users));
+  check(!JSON.stringify(m).includes('other'), 'migration: foreign keys are ignored', 'migration copied a foreign key');
+  // 2. round trip with a throwaway user (removed again)
+  const U = 'debug-test-user';
+  try {
+    d.appSet('arabic', 'progress:t', { a: 1 }, U);
+    check(d.appGet('arabic', 'progress:t', null, U)?.a === 1, 'write and read per user works', 'value written but not read back');
+    check(d.bumpCount('arabic', 'visits:t', 'lessonOpen', U) === 1 && d.bumpCount('arabic', 'visits:t', 'lessonOpen', U) === 2 && d.readCount('arabic', 'visits:t', U) === 2, 'counter bumps and reads back (1, 2)', 'counter did not count correctly');
+    d.track('philo', 'visit', U);
+    const s = d.summary().find((x) => x.id === U);
+    check(s && s.total === 3 && s.byApp.arabic?.lessonOpen === 2 && s.byApp.philo?.visit === 1, 'activity counts per user and app are recorded', 'activity summary wrong: ' + JSON.stringify(s));
+    check(d.appGet('arabic', 'progress:t', null, 'guest-other-user') === null, 'another user does not see this data', 'data leaks between users');
+  } finally { d.removeUser(U); }
+  check(!d.summary().some((x) => x.id === U), 'test user removed again', 'test user still present', 'warn');
+  // 3. this browser
+  d.load();
+  const legacy = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(arabic|philo):|^edu:(mode|lang|profile)$/.test(k)) legacy.push(k); }
+  check(!legacy.length, 'no old separate keys left in this browser', `old keys still present: ${legacy.slice(0, 6).join(', ')}`);
+  let obj = null; try { obj = JSON.parse(localStorage.getItem('edu:data')); } catch { /* ignore */ }
+  check(obj && obj.v === 1, `edu:data present: ${Object.keys(obj?.users || {}).length} user(s), ${Math.round((localStorage.getItem('edu:data') || '').length / 1024 * 10) / 10} KB`, 'edu:data missing or invalid', 'warn');
+  check(!localStorage.getItem('edu:data:corrupt'), 'no corrupt backup (edu:data:corrupt)', 'a corrupt edu:data was found and backed up as edu:data:corrupt', 'warn');
+  for (const x of d.summary()) info(`user ${x.id}${x.name ? ' (' + x.name + ')' : ''}: ${x.total} events, last seen ${x.lastSeen ? new Date(x.lastSeen).toLocaleString() : 'never'}`);
+});
+
+test(3, 'Code uses the single object', async () => {
+  for (const f of ['/arabic/assets/js/counters.js', '/philo/assets/js/counters.js']) {
+    const t = await getText(f);
+    check(/bumpCount/.test(t) && !/localStorage\.(get|set)Item/.test(t), `${f} uses shared/data.js`, `${f} still touches localStorage directly (old copy?)`);
+  }
+  const st = await getText('/shared/store.js');
+  check(/from '\.\/data\.js'/.test(st) && !/localStorage/.test(st), 'store.js delegates to data.js', 'store.js is the old copy');
+  for (const f of ['/shared/ui.js', '/shared/i18n.js']) { const t = await getText(f); check(!/e\.key === 'edu:(mode|lang)'/.test(t), `${f} listens through prefs.onChange`, `${f} still watches the old edu:mode/edu:lang keys`); }
+  for (const f of ['/index.html', '/arabic/index.html', '/philo/index.html']) { const t = await getText(f); check(/edu:data/.test(t), `${f} pre-paint reads edu:data`, `${f} pre-paint script is the old copy`); }
+  const a = await getText('/arabic/assets/js/app.js'), p = await getText('/philo/assets/js/app.js');
+  check(/activity\.track\(APP, 'visit'\)/.test(a) && /activity\.track\(APP, 'visit'\)/.test(p), 'both apps record visit activity', 'app.js does not record activity');
+});
+
+/* ── Batch 4 ── */
+test(4, 'Deployment fingerprint (are the Batch 4 files live?)', async () => {
+  const sw = await swSource();
+  const v = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
+  check(parseInt((v || 'v0').slice(1), 10) >= 16, `sw.js is ${v}`, `sw.js is ${v}, expected v16 or newer: Batch 4 is not deployed (or the old copy is cached)`);
+  check(/\/shared\/dom\.js/.test(sw), 'sw.js caches /shared/dom.js', 'sw.js does not list /shared/dom.js');
+  const log = await getText('/versions.log');
+  check(/^0\.0\.(2[7-9]|[3-9]\d)$/.test(latestVersion(log)), `versions.log latest entry ${latestVersion(log)}`, `versions.log latest entry is ${latestVersion(log)}, expected 0.0.27 or newer`);
+  const cfg = await getText('/shared/config.js');
+  check(/siteUrl:\s*'https:\/\/educ-dash\.netlify\.app'/.test(cfg), 'config.js siteUrl is https://educ-dash.netlify.app', 'config.js siteUrl is not https://educ-dash.netlify.app: ' + ((cfg.match(/siteUrl:\s*'([^']+)'/) || [])[1]));
+  const gen = await getText('/tools/lesson-generator.html');
+  check(/SITE_ORIGIN = 'https:\/\/educ-dash\.netlify\.app'/.test(gen), 'generator SITE_ORIGIN matches siteUrl', 'generator SITE_ORIGIN differs from siteUrl (they must be equal)');
+});
+
+test(4, 'Safe rendering helper (shared/dom.js)', async () => {
+  let d;
+  try { d = await import('/shared/dom.js?t=' + Date.now()); } catch (e) { return fail('shared/dom.js cannot be loaded: ' + (e.message || e)); }
+  const evil = '<img src=x onerror=alert(1)>"\'&';
+  const a = String(d.html`<p>${evil}</p>`);
+  check(!/<img/.test(a) && a.includes('&lt;img') && a.includes('&quot;') && a.includes('&amp;'), 'html`` escapes < > " \' &', 'html`` did not escape: ' + a);
+  const b = String(d.html`<ul>${['x', '<b>'].map((v) => d.html`<li>${v}</li>`)}</ul>`);
+  check(b === '<ul><li>x</li><li>&lt;b&gt;</li></ul>', 'nested html`` and arrays work and are not escaped twice', 'nested result wrong: ' + b);
+  check(String(d.html`${null}${undefined}${false}|${0}`) === '|0', 'null/undefined/false print nothing, 0 prints 0', 'empty-value handling wrong');
+  const box = document.createElement('div');
+  d.mount(box, d.html`<p class="k">${evil}</p>`);
+  check(box.querySelectorAll('img').length === 0 && box.querySelector('p.k')?.textContent === evil, 'mount() shows hostile text as text, creates no <img>', 'mount() created an element from text');
+  d.mount(box, '<b>plain</b>');
+  check(box.querySelector('b') === null && box.textContent === '<b>plain</b>', 'mount() with a plain string shows it as text', 'mount() treated a plain string as HTML');
+  d.mount(box, d.raw('<b>ok</b>'));
+  check(box.querySelector('b')?.textContent === 'ok', 'raw() is the only way to pass HTML through', 'raw() did not render');
+  d.clear(box);
+  check(box.childNodes.length === 0, 'clear() empties an element', 'clear() left children');
+});
+
+test(4, 'No direct innerHTML in page code', async () => {
+  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/auth-modal.js', '/shared/pwa-status.js', '/shared/ui.js', '/shared/net.js', '/shared/install.js'];
+  for (const f of files) {
+    let t; try { t = await getText(f); } catch (e) { warn(`${f}: ${e.message}`); continue; }
+    const hits = t.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\s*\(/.test(l) && !/^\s*(\/\/|\*)/.test(l));
+    check(!hits.length, `${f}: no direct innerHTML/outerHTML/insertAdjacentHTML`, `${f}: line ${hits.map((h) => h[0]).join(', ')} still writes HTML directly (old copy?)`);
+  }
+  const inc = await getText('/shared/include.js');
+  info(`/shared/include.js still parses our own partial files with a template (allowed exception): ${/tpl\.innerHTML/.test(inc) ? 'yes' : 'no'}`);
+  const home = await getText('/index.html');
+  check(!/\sonerror\s*=|\sonclick\s*=|\sonload\s*=/.test(home), '/index.html: no inline event-handler attributes', '/index.html still has an inline onerror/onclick/onload attribute');
+  const reg = await getText('/register-sw.js');
+  check(/securitypolicyviolation/.test(reg), 'register-sw.js logs CSP violations', 'register-sw.js does not log CSP violations (old copy?)');
+});
+
+test(4, 'Content-Security-Policy (report-only) and what it would block', async () => {
+  const r = await fetch('/index.html', { cache: 'no-store' });
+  const ro = r.headers.get('content-security-policy-report-only'), enf = r.headers.get('content-security-policy');
+  if (enf) info('an ENFORCING Content-Security-Policy header is present: ' + enf.slice(0, 120));
+  if (!ro) check(false, '', 'no Content-Security-Policy-Report-Only header (expected on Laragon: it is set by netlify.toml on Netlify; test again on the live site)', 'warn');
+  else {
+    check(/default-src 'self'/.test(ro) && /script-src 'self'/.test(ro) && /object-src 'none'/.test(ro), 'Report-Only policy present: default-src and script-src are \'self\', object-src none', 'policy looks unexpected: ' + ro.slice(0, 200));
+    check(!/unsafe-eval/.test(ro), 'policy does not allow eval', 'policy allows unsafe-eval');
+    info('script-src has NO \'unsafe-inline\': inline <script> blocks and inline handlers are reported until they move to files');
+  }
+  let list = []; try { list = JSON.parse(localStorage.getItem('__edu_csp__') || '[]'); } catch { /* ignore */ }
+  if (!list.length) info('no violations logged in this browser yet: browse the launcher, both apps and a few lessons, then run this test again');
+  else {
+    const by = {}; for (const e of list) { const k = `${e.dir} · ${e.blocked || '(none)'}`; by[k] = (by[k] || 0) + (e.n || 1); }
+    warn(`${list.length} distinct violations logged (these would be BLOCKED once the policy is enforced):`);
+    for (const [k, n] of Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 12)) warn(`  ${n}× ${k}`);
+    for (const e of list.slice(-8)) info(`  ${e.page} → ${e.dir} ${e.blocked}${e.src ? ' from ' + e.src + ':' + (e.line || '') : ''} (${e.mode || '?'})`);
+  }
+});
+
 async function run(batch) {
   if (running) return;
   running = true;
-  const btns = document.querySelectorAll('#run-all, #run-b1'); btns.forEach((b) => { b.disabled = true; });
-  R = []; render(); sumEl.textContent = 'Running…';
-  for (const t of TESTS) {
+  const btns = document.querySelectorAll('#run-all, #run-b1, #run-b2, #run-b3, #run-b4'); btns.forEach((b) => { b.disabled = true; });
+  R = []; render(); sumEl.textContent = 'Running…'; netErrors = 0;
+  if (!navigator.onLine) {
+    curGroup = 'Network'; fail('The browser reports it is offline (or DevTools Network is set to Offline). Switch it to "No throttling" and run again; results would be meaningless.');
+  } else for (const t of TESTS) {
     if (batch && t.batch !== batch) continue;
-    curGroup = `Batch ${t.batch} · ${t.name}`;
-    try { await t.fn(); } catch (e) { fail('test crashed: ' + (e && e.message ? e.message : e)); }
+    curGroup = `Batch ${t.batch} · ${t.name}`; progressLabel = t.name; sumEl.textContent = `Running: ${t.name}`;
+    const before = netErrors;
+    try {
+      await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 180 s')), 180000))]);
+    } catch (e) { fail('test crashed: ' + (e && e.message ? e.message : e)); }
+    if (netErrors > before) warn(`${netErrors - before} requests failed at network level (offline, blocked or timed out). Failures above in this group may be false alarms; check the connection and run again.`);
   }
   curGroup = 'Done'; info('finished ' + new Date().toLocaleTimeString());
+  render();
   btns.forEach((b) => { b.disabled = false; });
   running = false;
   dump();
 }
 document.getElementById('run-all').addEventListener('click', () => run(0));
 document.getElementById('run-b1').addEventListener('click', () => run(1));
+document.getElementById('run-b2').addEventListener('click', () => run(2));
+document.getElementById('run-b3').addEventListener('click', () => run(3));
+document.getElementById('run-b4').addEventListener('click', () => run(4));
 document.getElementById('copy').addEventListener('click', async () => {
   const text = document.getElementById('report').textContent;
   try { await navigator.clipboard.writeText(text); sumEl.textContent += ' · report copied'; }

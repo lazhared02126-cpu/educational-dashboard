@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node tools/add-app.mjs <id> "<Name>" [lang] [dir] [theme]
-// Creates <id>/ and appends to apps.json.
+// Creates <id>/ and registers it in apps.json, data_apps.js (launcher card) and shared/config.js (apps map).
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -13,9 +13,20 @@ if (!/^[a-z0-9-]+$/.test(id)) {
   console.error('id must be lowercase letters, digits, hyphens');
   process.exit(1);
 }
+if (!/^#[0-9a-fA-F]{6}$/.test(theme)) {
+  console.error('theme must be a 6-digit hex colour such as #334155');
+  process.exit(1);
+}
 const root = process.cwd();
 const appDir = path.join(root, id);
 if (existsSync(appDir)) { console.error(`Folder ${id}/ already exists`); process.exit(1); }
+for (const f of ['data_apps.js', 'shared/config.js']) {
+  if (!existsSync(path.join(root, f))) { console.error(`${f} not found: run this from the repo root`); process.exit(1); }
+}
+{
+  const da = await readFile(path.join(root, 'data_apps.js'), 'utf8');
+  if (new RegExp("id:\\s*'" + id + "'").test(da)) { console.error(`data_apps.js already has an app with id ${id}`); process.exit(1); }
+}
 const short = name.replace(/\s+Dashboard$/i, '');
 const KEY   = id;
 const indexHtml = `<!doctype html>
@@ -269,6 +280,54 @@ data.apps.push({
 });
 data.apps.sort((a, b) => a.id.localeCompare(b.id));
 await writeFile(appsPath, JSON.stringify(data, null, 2) + '\n');
+// ── update data_apps.js (launcher card) ────────────────────
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v * (1 - t) + hex(b)[i] * t).toString(16).padStart(2, '0')).join('');
+const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+const eolOf = (s) => (s.includes('\r\n') ? '\r\n' : '\n');
+const withEol = (s, e) => s.replace(/\r?\n/g, e);
+const entry = `  {
+    id: ${q(id)},
+    icon: '/${id}/assets/icons/icon-192x192.png',
+    link: '/${id}/',
+    lightModePalette: { accent: '${theme}', iconBg: '${mix(theme, '#ffffff', 0.9)}' },
+    darkModePalette:  { accent: '${mix(theme, '#ffffff', 0.45)}', iconBg: '${mix(theme, '#0f1216', 0.85)}' },
+    en: { name: ${q(name)}, description: ${q('Lessons and activities for ' + name + '.')} },
+    fr: { name: ${q(name)}, description: ${q('Leçons et activités pour ' + name + '.')} },
+    ar: { name: ${q(name)}, description: ${q('دروس وأنشطة لـ ' + name + '.')} }
+  }`;
+const daPath = path.join(root, 'data_apps.js');
+let da = await readFile(daPath, 'utf8');
+{
+  const e = eolOf(da);
+  const end = da.lastIndexOf('];');
+  if (end < 0) { console.error('! data_apps.js: could not find the end of window.APPS, add the card by hand'); }
+  else {
+    da = da.slice(0, end).replace(/\s+$/, '') + ',' + e + withEol(entry, e) + e + da.slice(end);
+    await writeFile(daPath, da);
+  }
+}
+// ── update shared/config.js (apps map) ─────────────────────
+const cfgPath = path.join(root, 'shared/config.js');
+let cfg = await readFile(cfgPath, 'utf8');
+{
+  const e = eolOf(cfg);
+  const a = cfg.indexOf('apps:');
+  const open = a < 0 ? -1 : cfg.indexOf('{', a);
+  let depth = 0, close = -1;
+  for (let i = open; open >= 0 && i < cfg.length; i++) {
+    if (cfg[i] === '{') depth++;
+    else if (cfg[i] === '}') { depth--; if (depth === 0) { close = i; break; } }
+  }
+  if (close < 0) console.error('! shared/config.js: could not find the apps map, add it by hand');
+  else if (new RegExp("[\\s,{]" + id + "\\s*:").test(cfg.slice(open, close))) console.log('shared/config.js already lists ' + id);
+  else {
+    const key = /^[a-z][a-z0-9]*$/.test(id) ? id : q(id);
+    cfg = cfg.slice(0, close).replace(/\s+$/, '') + ',' + e + `    ${key}: { name: ${q(name)}, url: '/${id}/' }` + e + '  ' + cfg.slice(close);
+    await writeFile(cfgPath, cfg);
+  }
+}
 console.log(`✓ Created ${id}/ (index, manifest, partials, sample-module)`);
-console.log(`✓ Registered in apps.json`);
+console.log(`✓ Registered in apps.json, data_apps.js and shared/config.js`);
+console.log(`→ Optional: add a "Visit also" link to the other apps' footers by hand.`);
 console.log(`→ Drop icon-{96,144,192,512}x{...}.png into ${id}/assets/icons/`);

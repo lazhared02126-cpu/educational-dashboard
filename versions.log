@@ -280,3 +280,36 @@
     (tools/lesson-generator.html is the single generator).
   - shared/debug.html: self-test runner for every batch (deployment check, version, service worker, sign-in ids,
     registry, manifests, curriculum links, headers); results can be copied from the page.
+
+0.0.24  Batch 2: lesson generator filters, add-app registry, link data fixes  — 2026-12-01
+  - arabic/data_curriculum.js: the 51 hand-written flat Year 1 secondary links (/arabic/AH_1SY_…) are now link: null;
+    Year 3 Letters lessons keep link: null until LETTERS_PAGES_READY is set to true (their pages do not exist yet).
+  - philo/data_curriculum.js: PAGES_READY = false, so every lesson and text has link: null until pages exist
+    (set it to true after generating them). philo/index.html shows texts without a link as plain text.
+  - tools/lesson-generator.html: filters (search, status, year, category/module), counts per status,
+    lessons without a link listed as "no link yet", select/deselect act on the shown rows only.
+  - tools/add-app.mjs: also writes the launcher card in data_apps.js and the apps map in shared/config.js.
+  - shared/debug.html: HEAD checks retry on 429/5xx and report the HTTP status; Batch 2 tests added.
+  - sw.js v13.
+
+0.0.25  Batch 3: one storage object per origin, per-user activity counts  — 2026-12-01
+  - shared/data.js (new): all device data in ONE JSON object, localStorage key "edu:data"
+    { prefs, users: { <id>: { info, apps, activity } } }. "guest" when nobody is signed in.
+    edu:session (sign-in) and __edu_errors__ stay separate.
+  - First load migrates the old keys (edu:mode, edu:lang, edu:profile, arabic:*, philo:*) into it and removes them.
+  - shared/store.js: same prefs/appData API on top of data.js; new activity.track/summary/exportJson.
+  - Both counters.js files use data.js; each click also records an activity event (navOpen, lessonOpen, textOpen).
+  - app.js (arabic, philo): visits and progress saves are recorded as activity.
+  - Cross-tab sync watches edu:data and reacts only when mode or language changed (prefs.onChange).
+  - sw.js v14 (caches /shared/data.js); debug.html: Batch 3 tests.
+
+0.0.26  Batch 3b: version strings, test fix  — 2026-12-01
+  - Footers, FALLBACK_VERSION and generator now say 0.0.26; debug.html Philo-link test fixed; sw.js v15.
+
+0.0.27  Batch 4: safe rendering, CSP report-only  — 2026-12-01
+  - shared/dom.js (new): html`` escapes every value, render() is the single way HTML reaches the page, clear().
+  - Launcher, Arabic and Philo pages, auth dialog, reference pages, offline banners: no more direct innerHTML.
+  - Launcher: inline onerror="" replaced by an event listener.
+  - netlify.toml: Content-Security-Policy-Report-Only (nothing blocked yet). register-sw.js logs violations (__edu_csp__).
+  - siteUrl and generator SITE_ORIGIN are now https://educ-dash.netlify.app; resolve-og.mjs also fixes og:url and canonical at deploy.
+  - sw.js v16.

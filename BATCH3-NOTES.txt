@@ -1,0 +1,5 @@
+Batch 3 (v0.0.25): one storage object per origin.
+Unzip over the repo root, upload, hard refresh. Then open /shared/debug.html and click "Batch 3 only".
+New: shared/data.js. Changed: shared/store.js, auth.js, ui.js, i18n.js, debug.html, sw.js (v14), index.html,
+arabic/index.html, philo/index.html, both counters.js and app.js, versions.log.
+Old progress and counters are migrated automatically on the first page load, then the old keys are removed.

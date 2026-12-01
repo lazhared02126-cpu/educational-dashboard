@@ -35,6 +35,25 @@
     });
   });
 
+  // ── 1b. Content-Security-Policy report-only log ──────────────
+  // netlify.toml sends Content-Security-Policy-Report-Only. The browser tells us what WOULD be blocked;
+  // we keep a small de-duplicated list (read it at /shared/debug.html). No page content, capped at 60.
+  addEventListener('securitypolicyviolation', function (ev) {
+    try {
+      var K = '__edu_csp__', list = JSON.parse(localStorage.getItem(K) || '[]');
+      var e = {
+        page: location.pathname, dir: ev.effectiveDirective || ev.violatedDirective,
+        blocked: String(ev.blockedURI || '').replace(location.origin, '').slice(0, 120),
+        src: String(ev.sourceFile || '').replace(location.origin, '').split('?')[0], line: ev.lineNumber, n: 1,
+        t: new Date().toISOString(), mode: ev.disposition
+      };
+      var hit = list.find(function (x) { return x.page === e.page && x.dir === e.dir && x.blocked === e.blocked && x.src === e.src && x.line === e.line; });
+      if (hit) { hit.n = (hit.n || 1) + 1; hit.t = e.t; } else list.push(e);
+      if (list.length > 60) list = list.slice(-60);
+      localStorage.setItem(K, JSON.stringify(list));
+    } catch (_) { /* never throw from the logger */ }
+  });
+
   // ── 4. Banner + offline-guard modules (non-blocking) ─────────
   import('/shared/pwa-status.js').catch(function () {});
   import('/shared/net.js').catch(function () {});

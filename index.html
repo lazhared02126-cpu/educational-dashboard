@@ -12,8 +12,9 @@
   <!-- Pre-paint theme + lang so there's no flash -->
   <script>
     try {
-      const m = JSON.parse(localStorage.getItem('edu:mode') || '"light"');
-      const l = JSON.parse(localStorage.getItem('edu:lang') || '"en"');
+      const p = (JSON.parse(localStorage.getItem('edu:data') || 'null') || {}).prefs || {};
+      const m = p.mode || JSON.parse(localStorage.getItem('edu:mode') || '"light"');
+      const l = p.lang || JSON.parse(localStorage.getItem('edu:lang') || '"en"');
       document.documentElement.dataset.mode = m;
       document.documentElement.lang = l;
       document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';
@@ -35,8 +36,8 @@
       'nav.statusOffline': { en: 'Offline',            fr: 'Hors ligne',            ar: 'غير متصل' },
 
       // Footer
-      'footer.version':         { en: 'Version 0.0.23',            fr: 'Version 0.0.23',
-                                  ar: 'الإصدار 0.0.23' },
+      'footer.version':         { en: 'Version 0.0.27',            fr: 'Version 0.0.27',
+                                  ar: 'الإصدار 0.0.27' },
       'footer.copy':            { en: 'Edu Dash',                 fr: 'Edu Dash',
                                   ar: 'إديو داش' },
       'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité',
@@ -301,7 +302,7 @@
   <footer class="app-footer">
     <div class="app-footer__grid">
       <div class="app-footer__col">
-        <span data-i18n="footer.version">Version 0.0.23</span>
+        <span data-i18n="footer.version">Version 0.0.27</span>
         <span data-i18n="footer.copy">Edu Dash</span>
       </div>
 
@@ -326,6 +327,7 @@
     import { initInstallButton } from '/shared/install.js';
     import { applyI18n }         from '/shared/i18n.js';
     import { prefs }             from '/shared/store.js';
+    import { html, mount }        from '/shared/dom.js';   // html`` escapes every ${value}
     import '/shared/i18n.js';   // side-effect: applyI18n on DOMContentLoaded
     import { applyCardPalettes as applyPalettes } from '/shared/palette.js';
 
@@ -350,47 +352,44 @@
       const entry = window.I18N[key];
       return entry ? (entry[currentLang()] ?? entry.en ?? key) : key;
     }
-    function escapeHtml(s) {
-      const d = document.createElement('div');
-      d.textContent = s == null ? '' : String(s);
-      return d.innerHTML;
-    }
-
     function renderCards() {
       const lang = currentLang();
       const apps = window.APPS || [];
       if (!apps.length) {
-        grid.innerHTML =
-          `<p style="grid-column:1/-1;color:var(--muted);">${
-            escapeHtml(t('launcher.error'))
-          }</p>`;
+        mount(grid, html`<p style="grid-column:1/-1;color:var(--muted);">${t('launcher.error')}</p>`);
         return;
       }
 
-      grid.innerHTML = apps.map((app) => {
+      mount(grid, html`${apps.map((app) => {
         const L = app[lang] || app.en || {};
         const name = L.name || app.id;
         const desc = L.description || t('launcher.noDesc');
         const first = name.charAt(0).toUpperCase();
-        return `
-          <div class="app-card" data-card-id="${escapeHtml(app.id)}">
+        return html`
+          <div class="app-card" data-card-id="${app.id}">
             <div class="app-card__icon-wrap">
-              <img src="${escapeHtml(app.icon)}" alt="" loading="lazy"
-                   onerror="this.setAttribute('data-error','1');this.nextElementSibling.style.display='flex';">
-              <span class="app-card__icon-letter">${escapeHtml(first)}</span>
+              <img src="${app.icon}" alt="" loading="lazy">
+              <span class="app-card__icon-letter">${first}</span>
             </div>
-            <h2 class="app-card__name">${escapeHtml(name)}</h2>
-            <p class="app-card__desc">${escapeHtml(desc)}</p>
-            <a href="${escapeHtml(app.link)}"
+            <h2 class="app-card__name">${name}</h2>
+            <p class="app-card__desc">${desc}</p>
+            <a href="${app.link}"
                class="app-card__btn"
-               aria-label="${escapeHtml(t('launcher.visit'))} ${escapeHtml(name)} ${escapeHtml(t('launcher.newTab'))}"
+               aria-label="${t('launcher.visit')} ${name} ${t('launcher.newTab')}"
                target="_blank" rel="noopener noreferrer">
-              ${escapeHtml(t('launcher.visit'))}
+              ${t('launcher.visit')}
               <span class="app-card__btn-arrow">→</span>
             </a>
           </div>
         `;
-      }).join('');
+      })}`);
+
+      // Broken icon: show the first letter instead (an event listener, not an inline handler attribute).
+      grid.querySelectorAll('.app-card__icon-wrap img').forEach((img) => {
+        const fallback = () => { img.setAttribute('data-error', '1'); if (img.nextElementSibling) img.nextElementSibling.style.display = 'flex'; };
+        img.addEventListener('error', fallback);
+        if (img.complete && img.naturalWidth === 0) fallback();
+      });
 
       applyCardPalettes(prefs.get().mode || 'light');
     }
@@ -406,9 +405,9 @@
     window.addEventListener('edu:mode-changed', (e) => {
       applyCardPalettes(e.detail.mode);
     });
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'edu:mode') applyCardPalettes(prefs.get().mode);
-      if (e.key === 'edu:lang') { renderCards(); applyI18n(); }
+    prefs.onChange((c) => {
+      if (c.mode) applyCardPalettes(prefs.get().mode);
+      if (c.lang) { renderCards(); applyI18n(); }
     });
 
     // 5. Initial render

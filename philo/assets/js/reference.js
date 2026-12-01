@@ -5,6 +5,7 @@ import { prefs } from '/shared/store.js';
 import { initHeader, externalAppLink } from '/shared/ui.js';
 import { initInstallButton } from '/shared/install.js';
 import { applyI18n } from '/shared/i18n.js';
+import { mount, raw } from '/shared/dom.js';
 
 const TYPE = document.body.dataset.refType;
 const REF = window.REFERENCE || {};
@@ -13,6 +14,8 @@ const lang = () => prefs.get().lang || document.documentElement.lang || 'fr';
 const tr = (o) => (o && (o[lang()] ?? o.fr ?? o.en)) || '';
 const i18nT = (k) => { const e = (window.I18N || {})[k]; return e ? (e[lang()] ?? e.en) : k; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const put = (el, s) => mount(el, raw(s));   // s is built only from esc() output
 
 const find = (id) => {
   for (const [type, list] of [['authors', REF.authors], ['schools', REF.schools], ['concepts', REF.concepts]]) {
@@ -29,8 +32,8 @@ const related = (ids) => (ids || []).map((id) => {
 function nav() {
   const el = document.getElementById('refNav');
   if (!el) return;
-  el.innerHTML = PAGES.map((p) =>
-    `<a href="/philo/${p}.html"${p === TYPE ? ' aria-current="page"' : ''}>${esc(i18nT('page.' + p))}</a>`).join('');
+  put(el, PAGES.map((p) =>
+    `<a href="/philo/${p}.html"${p === TYPE ? ' aria-current="page"' : ''}>${esc(i18nT('page.' + p))}</a>`).join(''));
 }
 
 function card(item) {
@@ -52,7 +55,7 @@ function renderList() {
   const grid = document.getElementById('refGrid');
   if (!grid) return;
   const open = new Set([...grid.querySelectorAll('.reference-card__toggle[aria-expanded="true"]')].map((b) => b.getAttribute('aria-controls')));
-  grid.innerHTML = (REF[TYPE] || []).map(card).join('');
+  put(grid, (REF[TYPE] || []).map(card).join(''));
   grid.querySelectorAll('.reference-card__toggle').forEach((b) => {
     const panel = document.getElementById(b.getAttribute('aria-controls'));
     const set = (on) => {
@@ -72,13 +75,13 @@ function renderHub() {
   const grid = document.getElementById('refGrid');
   if (!grid) return;
   const icons = { authors: '✍️', schools: '🏛️', concepts: '💡', library: '📚' };
-  grid.innerHTML = ['authors', 'schools', 'concepts', 'library'].map((p) =>
+  put(grid, ['authors', 'schools', 'concepts', 'library'].map((p) =>
     `<a class="reference-card reference-card--link" href="/philo/${p}.html">
       <span class="reference-card__icon" aria-hidden="true">${icons[p]}</span>
       <h2 class="reference-card__title">${esc(i18nT('page.' + p))}</h2>
       <p class="reference-card__meta">${(REF[p] || []).length} ${esc(i18nT('page.entries'))}</p>
       <p class="reference-card__summary">${esc(i18nT('page.' + p + 'Subtitle'))}</p>
-    </a>`).join('');
+    </a>`).join(''));
 }
 
 function render() { nav(); (TYPE === 'encyclopedia' ? renderHub : renderList)(); }

@@ -46,9 +46,12 @@ for (const app of ['arabic', 'philo']) {
     if (!m) continue;
     seen++;
     const url = `${SITE}/${resolveImage(app, m[1])}`;
+    const pageUrl = `${SITE}/${file.split(path.sep).join('/')}`;
     const next = html
       .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${url}$2`)
-      .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${url}$2`);
+      .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${url}$2`)
+      .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${pageUrl}$2`)
+      .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${pageUrl}$2`);
     if (next !== html) { changed++; if (!DRY) fs.writeFileSync(file, next); }
     if (DRY) console.log(`${file}  ->  ${url}`);
   }

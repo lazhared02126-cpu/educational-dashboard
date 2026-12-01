@@ -1,28 +1,18 @@
 // shared/store.js — storage facade. Async from day one so Supabase is a drop-in swap.
+// Local mode keeps everything in ONE object (shared/data.js, key "edu:data"), per user.
 import { CONFIG } from './config.js';
-const PREF_KEYS = { mode: 'edu:mode', lang: 'edu:lang', profile: 'edu:profile' };
-const mirror = {
-  read(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  write(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
-  remove(k) { localStorage.removeItem(k); },
-  keys(prefix) {
-    const out = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(prefix)) out.push(k);
-    }
-    return out;
-  }
-};
+import * as data from './data.js';
+
 const local = {
   async pushPrefs() {},
   async pullPrefs() { return null; },
-  async getApp(appId, key) { return mirror.read(`${appId}:${key}`, null); },
-  async setApp(appId, key, val) { mirror.write(`${appId}:${key}`, val); },
-  async removeApp(appId, key) { mirror.remove(`${appId}:${key}`); },
-  async clearApp(appId) { mirror.keys(`${appId}:`).forEach((k) => mirror.remove(k)); },
-  async setProfile(p) { mirror.write(PREF_KEYS.profile, p); }
+  async getApp(appId, key) { return data.appGet(appId, key, null); },
+  async setApp(appId, key, val) { data.appSet(appId, key, val); },
+  async removeApp(appId, key) { data.appRemove(appId, key); },
+  async clearApp(appId) { data.appClear(appId); },
+  async setProfile(p) { data.prefSet('profile', p); }
 };
+
 const supabase = {
   async pushPrefs() {},
   async pullPrefs() { return null; },
@@ -30,61 +20,74 @@ const supabase = {
   async setApp()     { throw new Error('supabase backend not wired yet'); },
   async removeApp()  { throw new Error('supabase backend not wired yet'); },
   async clearApp()   { throw new Error('supabase backend not wired yet'); },
-  async setProfile(p) { mirror.write(PREF_KEYS.profile, p); }
+  async setProfile(p) { data.prefSet('profile', p); }
 };
+
 const backend = CONFIG.backend === 'supabase' ? supabase : local;
+
 export const prefs = {
-  /** Sync read of local mirror. Used pre-paint to avoid flash. */
+  /** Sync read of the local copy. Used pre-paint to avoid flash. */
   get() {
     return {
-      mode:    mirror.read(PREF_KEYS.mode, 'light'),
-      lang:    mirror.read(PREF_KEYS.lang, null),
-      profile: mirror.read(PREF_KEYS.profile, null)
+      mode:    data.prefGet('mode', 'light'),
+      lang:    data.prefGet('lang', null),
+      profile: data.prefGet('profile', null)
     };
   },
   async setMode(mode) {
-    mirror.write(PREF_KEYS.mode, mode);
+    data.prefSet('mode', mode);
     window.dispatchEvent(new CustomEvent('edu:mode-changed', { detail: { mode } }));
     await backend.pushPrefs();
   },
   async setLang(lang) {
-    mirror.write(PREF_KEYS.lang, lang);
+    data.prefSet('lang', lang);
     window.dispatchEvent(new CustomEvent('edu:lang-changed', { detail: { lang } }));
     await backend.pushPrefs();
   },
   async setProfile(profile) {
-    mirror.write(PREF_KEYS.profile, profile);
+    data.prefSet('profile', profile);
     await backend.setProfile(profile);
   },
+  /** Another tab changed mode and/or language: cb({ mode: bool, lang: bool }). */
+  onChange(cb) { data.onPrefsChanged(cb); },
   async sync() {
     const remote = await backend.pullPrefs();
     if (!remote) return;
-    if (remote.mode)    mirror.write(PREF_KEYS.mode, remote.mode);
-    if (remote.lang)    mirror.write(PREF_KEYS.lang, remote.lang);
-    if (remote.profile) mirror.write(PREF_KEYS.profile, remote.profile);
+    if (remote.mode)    data.prefSet('mode', remote.mode);
+    if (remote.lang)    data.prefSet('lang', remote.lang);
+    if (remote.profile) data.prefSet('profile', remote.profile);
   }
 };
+
+/** Per-user app data (progress, drafts, counters). */
 export const appData = {
   async get(appId, key, def = null) {
-    if (CONFIG.backend === 'local') return mirror.read(`${appId}:${key}`, def);
-    const cached = mirror.read(`${appId}:${key}`, undefined);
+    if (CONFIG.backend === 'local') return data.appGet(appId, key, def);
+    const cached = data.appGet(appId, key, undefined);
     if (cached !== undefined) return cached;
     try {
       const v = await backend.getApp(appId, key);
-      if (v !== null) mirror.write(`${appId}:${key}`, v);
+      if (v !== null) data.appSet(appId, key, v);
       return v ?? def;
     } catch { return def; }
   },
   async set(appId, key, val) {
-    mirror.write(`${appId}:${key}`, val);
+    data.appSet(appId, key, val);
     await backend.setApp(appId, key, val);
   },
   async remove(appId, key) {
-    mirror.remove(`${appId}:${key}`);
+    data.appRemove(appId, key);
     await backend.removeApp(appId, key);
   },
   async clear(appId) {
-    mirror.keys(`${appId}:`).forEach((k) => mirror.remove(k));
+    data.appClear(appId);
     await backend.clearApp(appId);
   }
+};
+
+/** Per-user activity counts: activity.track('arabic', 'visit'). Read with activity.summary(). */
+export const activity = {
+  track: (appId, event) => data.track(appId, event),
+  summary: () => data.summary(),
+  exportJson: () => data.exportJson()
 };

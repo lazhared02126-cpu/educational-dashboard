@@ -1,11 +1,12 @@
 // philo/assets/js/app.js — app entry helpers.
 // Storage goes only through shared/store.js. Never touch localStorage directly.
-import { appData } from '/shared/store.js';
+import { appData, activity } from '/shared/store.js';
 const APP = 'philo';
 /** Increment and return the per-device visit counter for this app. */
 export async function trackVisit() {
   const n = ((await appData.get(APP, 'visits', 0)) || 0) + 1;
   await appData.set(APP, 'visits', n);
+  activity.track(APP, 'visit');
   return n;
 }
 /** Read progress object for a module (e.g. 'term1'). */
@@ -17,6 +18,7 @@ export async function setProgress(moduleId, patch) {
   const cur  = await getProgress(moduleId);
   const next = { ...cur, ...patch };
   await appData.set(APP, `progress:${moduleId}`, next);
+  activity.track(APP, 'progress');
   return next;
 }
 /** Mark a lesson complete for a module. */

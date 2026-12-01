@@ -1,0 +1,10 @@
+Edu Dash Batch 2 (0.0.24) - unzip over the repo root, keeping folders.
+
+STILL TO DO BY HAND:
+  - Delete the root lesson-generator.html if it is still there (tools/lesson-generator.html is the one kept).
+  - Year 7 lesson pages and draw.js: progress key 'year7/module1' -> 'y7b/module1' (files were not in the upload).
+  - shared/config.js siteUrl and SITE_ORIGIN in tools/lesson-generator.html still say
+    https://educational-dashboard-general.netlify.app. If the real site is https://educ-dash.netlify.app, change both (they must match).
+
+AFTER DEPLOY:
+  Hard refresh once (cache edu-dash-v13). Open /shared/debug.html -> Run all tests (or "Batch 2 only").

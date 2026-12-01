@@ -48,13 +48,13 @@ let offEl = null, offTimer = 0;
 function showOffline() {
   clearTimeout(offTimer);
   if (!offEl) { offEl = mk('pwa-offline'); }
-  offEl.innerHTML = '';
+  offEl.replaceChildren();
   const p = document.createElement('p'); p.className = 'pwa-banner__msg'; p.textContent = tr('offline');
   offEl.appendChild(p);
 }
 function showOnline() {
   if (!offEl) return;
-  offEl.innerHTML = '';
+  offEl.replaceChildren();
   const p = document.createElement('p'); p.className = 'pwa-banner__msg'; p.textContent = tr('online');
   offEl.appendChild(p);
   offTimer = setTimeout(() => { offEl && offEl.remove(); offEl = null; }, 3000);
@@ -64,7 +64,7 @@ function showOnline() {
 let upEl = null;
 function showUpdate() {
   if (!upEl) upEl = mk('pwa-update');
-  upEl.innerHTML = '';
+  upEl.replaceChildren();
   const p = document.createElement('p'); p.className = 'pwa-banner__msg'; p.textContent = tr('update');
   const go = document.createElement('button'); go.type = 'button'; go.className = 'pwa-banner__go'; go.textContent = tr('reload');
   go.addEventListener('click', () => location.reload());

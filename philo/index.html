@@ -16,8 +16,9 @@
 
   <script>
     try {
-      const m = JSON.parse(localStorage.getItem('edu:mode') || '"light"');
-      const l = JSON.parse(localStorage.getItem('edu:lang') || '"fr"');
+      const p = (JSON.parse(localStorage.getItem('edu:data') || 'null') || {}).prefs || {};
+      const m = p.mode || JSON.parse(localStorage.getItem('edu:mode') || '"light"');
+      const l = p.lang || JSON.parse(localStorage.getItem('edu:lang') || '"fr"');
       document.documentElement.dataset.mode = m;
       document.documentElement.lang = l;
       document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';
@@ -35,7 +36,7 @@
       'nav.statusOnline':  { en: 'Online',               fr: 'En ligne',                  ar: 'متصل' },
       'nav.statusOffline': { en: 'Offline',              fr: 'Hors ligne',                ar: 'غير متصل' },
 
-      'footer.version':         { en: 'Version 0.0.23',            fr: 'Version 0.0.23',            ar: 'الإصدار 0.0.23' },
+      'footer.version':         { en: 'Version 0.0.27',            fr: 'Version 0.0.27',            ar: 'الإصدار 0.0.27' },
       'footer.copy':            { en: 'Philo Edu',                fr: 'Philo Édu',                ar: 'تعليم الفلسفة' },
       'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
       'footer.terms':           { en: 'Terms of Use',             fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
@@ -411,6 +412,7 @@
     import { initInstallButton } from '/shared/install.js';
     import { applyI18n }         from '/shared/i18n.js';
     import { prefs }             from '/shared/store.js';
+    import { mount, raw }         from '/shared/dom.js';   // the only way HTML reaches the page
     import { trackVisit }        from '/philo/assets/js/app.js';
     import { readSync, bumpSync, fmt, keys } from '/philo/assets/js/counters.js';
     import '/shared/i18n.js';
@@ -495,10 +497,10 @@
       const isDark = prefs.get().mode === 'dark';
       const years = window.CURRICULUM?.years || [];
       if (!years.length) {
-        grid.innerHTML = `<p style="grid-column:1/-1;color:var(--muted);">${esc(t('page.empty'))}</p>`;
+        mount(grid, raw(`<p style="grid-column:1/-1;color:var(--muted);">${esc(t('page.empty'))}</p>`));
         return;
       }
-      grid.innerHTML = years.map(y => {
+      mount(grid, raw(years.map(y => {
         const visits = readSync(keys.year(y.id));
         const lessonCount = countLessonsInYear(y);
         return `
@@ -515,7 +517,7 @@
             </span>
           </div>
         `;
-      }).join('');
+      }).join('')));
 
       grid.querySelectorAll('.year-card').forEach(card => {
         const y = years.find(x => x.id === card.dataset.yearId);
@@ -649,7 +651,7 @@
       }
 
       titleEl.textContent = title;
-      bodyEl.innerHTML = bodyHtml;
+      mount(bodyEl, raw(bodyHtml));   // bodyHtml is built only from esc() output
       backBtn.hidden = !showBack;
       if (backdrop.classList.contains('open')) titleEl.focus();   // announce the new level
 
@@ -738,7 +740,7 @@
               <p class="lesson-row__name">${esc(tr(l.name))}</p>
               <p class="lesson-row__visits"><strong>${fmt(visits)}</strong> ${t('page.visits')}</p>
               ${(l.texts && l.texts.length) ? `<ul class="lesson-row__texts" aria-label="${esc(t('page.texts'))}">${l.texts.map(x =>
-                `<li><a href="${esc(x.link)}" data-lesson-link="${esc(l.id)}" data-text-id="${esc(x.id)}">${esc(tr(x.name))}</a></li>`).join('')}</ul>` : ''}
+                `<li>${x.link ? `<a href="${esc(x.link)}" data-lesson-link="${esc(l.id)}" data-text-id="${esc(x.id)}">${esc(tr(x.name))}</a>` : `<span>${esc(tr(x.name))}</span>`}</li>`).join('')}</ul>` : ''}
             </div>
             ${l.link
               ? `<a class="lesson-row__link" href="${esc(l.link)}" data-lesson-link="${esc(l.id)}" aria-label="${esc(t('page.viewLesson'))}: ${esc(tr(l.name))}">${esc(t('page.viewLesson'))}</a>`
@@ -758,8 +760,8 @@
       renderYearCards();
       if (backdrop.classList.contains('open')) renderModal();
     });
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'edu:mode' || e.key === 'edu:lang') {
+    prefs.onChange(() => {
+      {
         renderYearCards();
         if (backdrop.classList.contains('open')) renderModal();
       }

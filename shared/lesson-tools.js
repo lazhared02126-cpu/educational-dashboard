@@ -19,7 +19,7 @@ import { openAuthModal } from './auth-modal.js';
 const REQUIRED_KEY = 'official_registered';          // key in the session user object
 const REQUIRE_OFFICIAL = CONFIG.requireOfficialToPrint !== false;
 const DEVELOPER = 'Mejri Ziad';
-const FALLBACK_VERSION = '0.0.23';
+const FALLBACK_VERSION = '0.0.27';
 
 const T = {
   en: { pdf: 'Download PDF', share: 'Share', tools: 'Lesson tools', needLogin: 'PDF download is reserved for registered members. Please sign in.',

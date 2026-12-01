@@ -1,6 +1,6 @@
 // shared/config.js — single source of truth for build-time choices.
 export const CONFIG = {
-  siteUrl: 'https://educational-dashboard-general.netlify.app',   // used for share/preview (og:) tags
+  siteUrl: 'https://educ-dash.netlify.app',   // used for share/preview (og:) tags
   requireOfficialToPrint: true,   // PDF button needs session.official_registered === true
   backend: 'local',               // 'local' | 'supabase'
   supabaseUrl: '',                // fill only when backend === 'supabase'

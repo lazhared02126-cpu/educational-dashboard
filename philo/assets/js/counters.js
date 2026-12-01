@@ -1,7 +1,7 @@
 // philo/assets/js/counters.js — synchronous visit counters.
 // The one deliberate exception to the "always use appData" contract:
-// click tracking must complete before navigation fires, so we touch
-// localStorage directly with a sync wrapper.
+// click tracking must complete before navigation fires, so it uses the
+// synchronous layer (shared/data.js: one JSON object, counts kept per user).
 //
 // Counter key shapes (all prefixed with "philo:" internally; Philo has no category level):
 //   visits                                  → app
@@ -12,22 +12,19 @@
 //   visits:<year>:<module>:<sub>:<lesson>:<text> → text
 // <year> is "<yearId>-<sectionId>" for modules and below, so sections count separately.
 
+import { readCount, bumpCount } from '/shared/data.js';
+
 const APP = 'philo';
 
 export function readSync(key) {
-  try {
-    const raw = localStorage.getItem(`${APP}:${key}`);
-    if (raw == null) return 0;
-    const v = JSON.parse(raw);
-    return typeof v === 'number' && isFinite(v) ? v : 0;
-  } catch { return 0; }
+  try { return readCount(APP, key); } catch { return 0; }
 }
 
+/** +1 on a counter; the same write also adds one activity event (nav / lesson / text open) for the current user. */
 export function bumpSync(key) {
   try {
-    const n = readSync(key) + 1;
-    localStorage.setItem(`${APP}:${key}`, JSON.stringify(n));
-    return n;
+    const depth = String(key).split(':').length;
+    return bumpCount(APP, key, depth >= 6 ? 'textOpen' : depth === 5 ? 'lessonOpen' : 'navOpen');
   } catch { return 0; }
 }
 

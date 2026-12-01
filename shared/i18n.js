@@ -47,7 +47,7 @@ export function applyI18n(root = document) {
 // Re-apply on events that can change what's on screen.
 document.addEventListener('partials:ready',  () => applyI18n());
 window.addEventListener('edu:lang-changed',   () => applyI18n());
-window.addEventListener('storage', (e) => { if (e.key === 'edu:lang') applyI18n(); });
+prefs.onChange((c) => { if (c.lang) applyI18n(); });
 // Always translate once after the DOM settles.
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => applyI18n());

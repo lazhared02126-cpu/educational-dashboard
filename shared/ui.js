@@ -68,7 +68,7 @@ export function initTheme() {
     await prefs.setMode(next);
   });
   window.addEventListener('edu:mode-changed', (e) => sync(e.detail.mode));
-  window.addEventListener('storage', (e) => { if (e.key === 'edu:mode') sync(prefs.get().mode); });
+  prefs.onChange((c) => { if (c.mode) sync(prefs.get().mode); });
 }
 
 // ─── Language ─────────────────────────────────────────────────
@@ -89,7 +89,7 @@ export function initLang(selectEl) {
     announce(`${at('langSet')} ${sel.options[sel.selectedIndex].text}`);
   });
   window.addEventListener('edu:lang-changed', (e) => apply(e.detail.lang));
-  window.addEventListener('storage', (e) => { if (e.key === 'edu:lang') apply(prefs.get().lang); });
+  prefs.onChange((c) => { if (c.lang) apply(prefs.get().lang); });
 }
 
 // ─── Auth modal lives in ./auth-modal.js (+ .css, .i18n.js) ───

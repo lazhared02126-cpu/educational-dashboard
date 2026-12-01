@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Missing lesson generator — Edu Dash</title>
+<title>Lesson files: scan, tree and generator — Edu Dash</title>
 <style>
   :root { --bg:#f5f1eb; --card:#fff; --fg:#1b1f24; --muted:#4a5568; --line:#c9c2b8; --brand:#2f63bf; --focus:#1d4ed8; --ok:#1b6b2f; --warn:#8a4b00; }
   * { box-sizing:border-box; }
@@ -29,41 +29,87 @@
   pre { background:#fff; border:1px solid var(--line); border-radius:8px; padding:.75rem; overflow:auto; max-height:22rem; font-size:.8rem; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   textarea { width:100%; min-height:5rem; font:inherit; }
+  tr[hidden] { display:none; }
+  .tag.nolink { color:var(--muted); } .tag.invalid { color:#a11; }
+  .filters label { font-size:.9rem; } .filters input, .filters select { font:inherit; padding:.3rem .4rem; max-width:16rem; }
+  .drop { border:2px dashed var(--brand); border-radius:12px; padding:1.5rem; text-align:center; cursor:pointer; background:#fafcff; }
+  .drop.over, .drop:focus-visible { background:#e8f0ff; }
+  .ok { color:var(--ok); } .bad { color:#a11; font-weight:600; }
+  #diag p { margin:.25rem 0; }
+  #tree { white-space:pre; font-family:ui-monospace,Menlo,Consolas,monospace; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Missing lesson generator</h1>
-  <p class="muted">Reads <code>arabic/data_curriculum.js</code>, builds a "Coming soon" placeholder page for every lesson link, and downloads them as a ZIP with the folders already in place. Unzip the ZIP into the <strong>repo root</strong> (the folder that contains <code>arabic/</code>, <code>philo/</code> and <code>shared/</code>).</p>
+  <h1>Lesson files: scan, tree and generator</h1>
+  <p class="muted">Generator version 0.0.27</p>
+  <p class="muted">Upload your project folder (the one that contains <code>arabic/</code> and <code>philo/</code>). The page finds both apps by itself, reads their <code>data_curriculum.js</code>, shows which lesson pages exist and which are missing as a copyable tree, and builds "Coming soon" pages for the ones you select. Nothing is uploaded anywhere: files are read inside your browser.</p>
 
-  <section class="panel" aria-labelledby="h-src">
-    <h2 id="h-src" style="margin-top:0">1. Load the curriculum</h2>
-    <div class="row"><label for="srcApp">App:</label> <select id="srcApp"><option value="arabic">Arabic Edu (arabic/data_curriculum.js)</option><option value="philo">Philo Edu (philo/data_curriculum.js)</option></select></div>
-    <p id="srcStatus" role="status">Trying to load the curriculum …</p>
-    <div class="row">
-      <label for="file">If it did not load, choose <code>data_curriculum.js</code> manually:</label>
-      <input id="file" type="file" accept=".js,text/javascript">
+  <section class="panel" aria-labelledby="h-up">
+    <h2 id="h-up" style="margin-top:0">1. Upload your app folder</h2>
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Drop the project folder here, or press Enter to choose a folder">
+      <strong>Drop the project folder here</strong><br><span class="muted">or press Enter / click to choose it</span>
     </div>
+    <div class="row">
+      <button type="button" id="pick">Choose project folder</button>
+      <button type="button" id="pickMore" class="secondary">Add another folder</button>
+      <button type="button" id="clear" class="secondary">Clear</button>
+      <input id="folder" type="file" webkitdirectory directory multiple hidden>
+    </div>
+    <p class="muted">Pick the whole project folder, or pick <code>arabic</code> and <code>philo</code> one after the other with "Add another folder". Works in Chrome, Edge, Firefox and Safari on a computer (phones cannot pick folders).</p>
+    <p><label><input type="checkbox" id="forceReady" checked> Scan as if every lesson page should exist (ignores the <code>PAGES_READY</code> / <code>LETTERS_PAGES_READY</code> switches, so pages you already have show as found and the rest as missing)</label></p>
+    <div id="diag" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="panel" aria-labelledby="h-opt">
-    <h2 id="h-opt" style="margin-top:0">2. Choose what to generate</h2>
+  <section class="panel" aria-labelledby="h-sum">
+    <h2 id="h-sum" style="margin-top:0">2. What is there and what is missing</h2>
+    <div class="scroll" style="max-height:none"><table>
+      <thead><tr><th scope="col">App</th><th scope="col">Lesson pages in the curriculum</th><th scope="col">Found</th><th scope="col">Missing</th><th scope="col">No link yet</th><th scope="col">Extra files</th></tr></thead>
+      <tbody id="summary"><tr><td colspan="6" class="muted">Upload a folder first.</td></tr></tbody>
+    </table></div>
+    <p class="muted"><strong>No link yet</strong> = lessons whose <code>link</code> is <code>null</code> (the app shows "Coming soon"). <strong>Extra</strong> = lesson folders' .html files that the curriculum does not mention (old names such as <code>year7</code> show up here).</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-tree">
+    <h2 id="h-tree" style="margin-top:0">3. File tree (copy it)</h2>
     <div class="row">
-      <label><input type="checkbox" id="skipExisting" checked> Skip lessons whose file already exists (listed below)</label>
+      <label for="tApp">Show:</label>
+      <select id="tApp"><option value="all">Arabic + Philo</option><option value="arabic">Arabic only</option><option value="philo">Philo only</option><option value="project">Whole project (every uploaded file)</option></select>
+      <label for="tView">View:</label>
+      <select id="tView"><option value="lessons">Lesson pages: expected vs found</option><option value="uploaded">Everything uploaded</option></select>
+      <label for="tDepth">Folder depth:</label>
+      <select id="tDepth"><option value="2">2 (app / year)</option><option value="3">3 (+ category)</option><option value="4" selected>4 (+ module)</option><option value="5">5 (+ lessons)</option><option value="99">All</option></select>
+      <label for="tStatus">Files:</label>
+      <select id="tStatus"><option value="all">All</option><option value="missing">Missing only</option><option value="present">Found only</option><option value="extra">Extra only</option></select>
+      <label><input type="checkbox" id="tFiles" checked> list files</label>
     </div>
     <div class="row">
-      <label for="folder">Easiest: pick your <strong>repo folder</strong> to detect existing lesson files automatically (nothing is uploaded):</label>
-      <input id="folder" type="file" webkitdirectory directory multiple>
+      <button type="button" id="treeCopy">Copy tree</button>
+      <button type="button" id="treeSave" class="secondary">Download as .txt</button>
+      <span id="treeInfo" role="status" class="muted"></span>
     </div>
-    <p class="muted"><label for="existing">Files that already exist in the repo (one path per line, e.g. <code>/arabic/y7b/catLiterature/module1/lesson1.html</code>). Edit if you add more real lessons later:</label></p>
-    <textarea id="existing">/arabic/y7b/catLiterature/module1/lesson1.html
-/arabic/y7b/catLiterature/module1/lesson2.html</textarea>
+    <pre id="tree" tabindex="0" aria-label="File tree" style="max-height:32rem">Upload a folder first.</pre>
+  </section>
+
+  <section class="panel" aria-labelledby="h-gen">
+    <h2 id="h-gen" style="margin-top:0">4. Build the missing pages</h2>
     <div class="row">
-      <label for="appName">App name in the header text:</label>
+      <label for="appName">App name in the page header (Arabic pages):</label>
       <input id="appName" type="text" value="Arabic Edu" size="20">
     </div>
+    <div class="row filters" role="search" aria-label="Filter the lesson list">
+      <label for="fApp">App:</label>
+      <select id="fApp"><option value="">All</option><option value="arabic">Arabic</option><option value="philo">Philo</option></select>
+      <label for="fText">Search:</label> <input id="fText" type="search" size="22" placeholder="title or path">
+      <label for="fStatus">Status:</label>
+      <select id="fStatus"><option value="missing" selected>Missing</option><option value="">All</option><option value="present">Found</option><option value="nolink">No link yet (link: null)</option><option value="invalid">Invalid path</option></select>
+      <label for="fYear">Year:</label> <select id="fYear"><option value="">All</option></select>
+      <label for="fSub">Category / module:</label> <select id="fSub"><option value="">All</option></select>
+      <button type="button" id="fReset" class="secondary">Reset filters</button>
+    </div>
+    <p id="statusCounts" class="muted" role="status"></p>
     <div class="row">
-      <button type="button" id="selAll" class="secondary">Select all new</button>
+      <button type="button" id="selAll" class="secondary">Select all missing that match the filters</button>
       <button type="button" id="selNone" class="secondary">Select none</button>
       <span id="count" role="status" class="muted"></span>
     </div>
@@ -73,16 +119,14 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
-  </section>
-
-  <section class="panel" aria-labelledby="h-dl">
-    <h2 id="h-dl" style="margin-top:0">3. Download</h2>
+    <p id="rowNote" class="muted"></p>
     <div class="row">
-      <button type="button" id="download" disabled>Download ZIP</button>
+      <button type="button" id="download" disabled>Download ZIP of selected pages</button>
       <button type="button" id="preview" class="secondary" disabled>Preview first page</button>
     </div>
     <p id="dlStatus" role="status" class="muted"></p>
     <pre id="previewBox" hidden tabindex="0" aria-label="Preview of the first generated file"></pre>
+    <p class="muted">Unzip the downloaded ZIP into the project root (the folder that contains <code>arabic/</code> and <code>philo/</code>), then upload the folder again here to see the result.</p>
   </section>
 </main>
 
@@ -90,17 +134,34 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var lessons = [];          // {id, link, name:{en,fr,ar}, trail:[...]}
+  var APPS = ['arabic', 'philo'];
+  var MAX_ROWS = 400;
+  var files = {};            // raw relative path (as the browser reports it) -> File
+  var root = '';             // prefix to strip so that paths start with arabic/ or philo/
+  var paths = {};            // normalised '/arabic/...' -> true
+  var cur = {}, curFrom = {};// app -> CURRICULUM, where it came from
+  var lessons = [];          // {app, id, link, nolink, name, trail, texts, parent}
+  var sel = {};              // lesson index -> true
+  var view = [];             // indexes matching the filters
+  var orphans = [];          // extra lesson-folder html files
+  var SKIP = /(^|\/)(\.git|node_modules|\.DS_Store)(\/|$)/;
 
-  // ── 1. Walk the curriculum generically ─────────────────────────
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function nat(a, b) { return a.localeCompare(b, undefined, { numeric: true }); }
+
+  // ── A. Read the curriculum ─────────────────────────────────────
   function walk(node, trail, out) {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) { node.forEach(function (n) { walk(n, trail, out); }); return; }
+    // link: null = no page yet: listed for information, not selectable
+    if (node.link === null && node.id && node.name && !node.lessons && !node.subsections && !node.modules) {
+      out.push({ id: node.id, link: '', nolink: true, name: node.name, trail: trail.slice(), texts: [] });
+      return;
+    }
     if (typeof node.link === 'string' && node.id) {
       var tx = (node.texts || []).filter(function (x) { return typeof x.link === 'string'; });
       out.push({ id: node.id, link: node.link, name: node.name || {}, trail: trail.slice(),
                  texts: tx.map(function (x) { return { id: x.id, link: x.link, name: x.name || {} }; }) });
-      // every text of a lesson is a page of its own, linking back to the lesson
       tx.forEach(function (x) {
         out.push({ id: x.id, link: x.link, name: x.name || {}, texts: [],
                    trail: trail.concat([(node.name && (node.name.en || node.name.fr)) || node.id]),
@@ -115,52 +176,229 @@
       walk(node[k], t, out);
     });
   }
-  function collect() {
-    var out = [];
-    walk(window.CURRICULUM, [], out);
-    var seen = {};
-    lessons = out.filter(function (l) {
-      if (seen[l.link]) return false; seen[l.link] = 1; return true;
+  function isOk(l) { return !l.nolink && /^\/[^?#]+\.html$/.test(l.link) && l.link.indexOf('..') < 0; }
+  function evalCurriculum(text) {
+    var w = {};
+    var c = (new Function('window', text + '\n;return window.CURRICULUM;'))(w);
+    if (!c) throw new Error('window.CURRICULUM is not defined in the file');
+    return c;
+  }
+
+  // ── B. Find the project root inside what was uploaded ──────────
+  function detectRoot(list) {
+    var best = null;
+    list.forEach(function (p) {
+      APPS.forEach(function (app) {
+        var tail = app + '/data_curriculum.js';
+        if (p === tail || p.slice(-tail.length - 1) === '/' + tail) {
+          var pre = p.slice(0, p.length - tail.length);
+          if (best === null || pre.length < best.length) best = pre;
+        }
+      });
     });
+    if (best !== null) return best;
+    // no data_curriculum.js: if every path shares one top folder that is not an app, treat it as the root
+    var tops = {}; list.forEach(function (p) { tops[p.split('/')[0]] = 1; });
+    var k = Object.keys(tops);
+    return (k.length === 1 && APPS.indexOf(k[0]) < 0 && list.length) ? k[0] + '/' : '';
   }
 
-  function existingSet() {
-    var s = {};
-    $('existing').value.split(/\r?\n/).forEach(function (l) { l = l.trim(); if (l) s[l] = true; });
-    return s;
-  }
-  function isOk(l) { return /^\/[^?#]+\.html$/.test(l.link) && l.link.indexOf('..') < 0; }
+  function existingSet() { return paths; }
 
-  // ── 2. Table ───────────────────────────────────────────────────
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  function render() {
-    var ex = existingSet(), html = [];
-    lessons.forEach(function (l, i) {
-      var exists = !!ex[l.link], bad = !isOk(l);
-      var title = (l.name.en || l.name.fr || l.id);
-      html.push('<tr><td><input type="checkbox" data-i="' + i + '" aria-label="Include ' + esc(title) + '"' +
-        ((exists || bad) ? '' : ' checked') + (bad ? ' disabled' : '') + '></td>' +
-        '<td>' + esc(l.trail.join(' › ')) + '<br><strong>' + esc(title) + '</strong></td>' +
-        '<td><code>' + esc(l.link.replace(/^\//, '')) + '</code></td>' +
-        '<td><span class="tag ' + (exists ? 'exists' : 'new') + '">' + (bad ? 'invalid path' : exists ? 'exists' : 'new') + '</span></td></tr>');
+  async function refresh() {
+    var raw = Object.keys(files);
+    root = detectRoot(raw);
+    paths = {};
+    raw.forEach(function (p) { if (p.indexOf(root) === 0) paths['/' + p.slice(root.length)] = true; });
+    var diag = [];
+    diag.push('<p><strong>' + raw.length + '</strong> files received' + (raw.length ? '. Project root detected: <code>' + esc(root ? root : '(the folder you picked)') + '</code>' : '. Nothing uploaded yet.') + '</p>');
+    cur = {}; curFrom = {};
+    for (var i = 0; i < APPS.length; i++) {
+      var app = APPS[i], f = files[root + app + '/data_curriculum.js'], text = null, from = '';
+      if (f) { try { text = await f.text(); from = 'your upload'; } catch (e) { text = null; } }
+      if (text === null && location.protocol.indexOf('http') === 0) {
+        try { var r = await fetch('../' + app + '/data_curriculum.js', { cache: 'no-store' }); if (r.ok) { text = await r.text(); from = 'the website (not from your upload)'; } } catch (e) { /* ignore */ }
+      }
+      if (text === null) { diag.push('<p class="bad">✘ <strong>' + app + '</strong>: <code>' + app + '/data_curriculum.js</code> not found in the upload.</p>'); continue; }
+      if ($('forceReady').checked) text = text.replace(/\b(PAGES_READY|LETTERS_PAGES_READY)(\s*=\s*)false\b/g, '$1$2true');
+      try { cur[app] = evalCurriculum(text); curFrom[app] = from; }
+      catch (e) { diag.push('<p class="bad">✘ <strong>' + app + '</strong>: could not read data_curriculum.js: ' + esc(e.message || e) + '</p>'); }
+    }
+    collectAll();
+    APPS.forEach(function (app) {
+      if (!cur[app]) return;
+      var n = Object.keys(paths).filter(function (p) { return p.indexOf('/' + app + '/') === 0; }).length;
+      diag.push('<p class="ok">✔ <strong>' + app + '</strong>: curriculum read from ' + esc(curFrom[app]) + '; ' + n + ' files found under <code>/' + app + '/</code>.</p>');
+    });
+    $('diag').innerHTML = diag.join('');
+    findOrphans();
+    renderSummary(); renderTree(); renderFilters(); renderRows();
+  }
+
+  function collectAll() {
+    var all = [];
+    APPS.forEach(function (app) {
+      if (!cur[app]) return;
+      var out = [], seen = {};
+      walk(cur[app], [], out);
+      out.forEach(function (l) {
+        if (!l.nolink) { if (seen[l.link]) return; seen[l.link] = 1; }
+        l.app = app; all.push(l);
+      });
+    });
+    lessons = all; sel = {};
+  }
+  function statusOf(l) { return l.nolink ? 'nolink' : !isOk(l) ? 'invalid' : paths[l.link] ? 'present' : 'missing'; }
+  function findOrphans() {
+    var known = {}; lessons.forEach(function (l) { if (!l.nolink) known[l.link] = 1; });
+    orphans = Object.keys(paths).filter(function (p) {
+      return /^\/(arabic|philo)\/(y\d+[bs]|year\d+|general)\/.+\.html$/.test(p) && !known[p];
+    }).sort(nat);
+  }
+
+  // ── C. Summary ─────────────────────────────────────────────────
+  function renderSummary() {
+    if (!lessons.length) { $('summary').innerHTML = '<tr><td colspan="6" class="muted">Upload a folder first.</td></tr>'; return; }
+    var rows = [];
+    APPS.forEach(function (app) {
+      if (!cur[app]) { rows.push('<tr><td>' + app + '</td><td colspan="5" class="bad">curriculum not loaded</td></tr>'); return; }
+      var c = { present: 0, missing: 0, nolink: 0, invalid: 0 };
+      lessons.forEach(function (l) { if (l.app === app) c[statusOf(l)]++; });
+      var ex = orphans.filter(function (p) { return p.indexOf('/' + app + '/') === 0; }).length;
+      rows.push('<tr><td><strong>' + app + '</strong></td><td>' + (c.present + c.missing + c.invalid) + '</td><td>' + c.present +
+        '</td><td class="' + (c.missing ? 'bad' : 'ok') + '">' + c.missing + '</td><td>' + c.nolink + '</td><td>' + ex + '</td></tr>');
+    });
+    $('summary').innerHTML = rows.join('');
+  }
+
+  // ── D. Tree ────────────────────────────────────────────────────
+  var treeText = '';
+  function treeEntries() {
+    var app = $('tApp').value, v = $('tView').value, out = [];
+    var inApp = function (p) { return app === 'project' || app === 'all' ? (app === 'project' || /^\/(arabic|philo)\//.test(p)) : p.indexOf('/' + app + '/') === 0; };
+    if (v === 'uploaded') {
+      Object.keys(paths).forEach(function (p) { if (inApp(p) && !SKIP.test(p)) out.push({ path: p, mark: 'file' }); });
+    } else {
+      lessons.forEach(function (l) {
+        if (l.nolink || !isOk(l)) return;
+        if (app !== 'all' && app !== 'project' && l.app !== app) return;
+        out.push({ path: l.link, mark: statusOf(l) });
+      });
+      orphans.forEach(function (p) { if (inApp(p)) out.push({ path: p, mark: 'extra' }); });
+    }
+    return out;
+  }
+  function buildTree(entries) {
+    var top = { name: '', kids: {}, mark: null };
+    entries.forEach(function (e) {
+      var n = top;
+      e.path.replace(/^\//, '').split('/').forEach(function (s) { n.kids[s] = n.kids[s] || { name: s, kids: {}, mark: null }; n = n.kids[s]; });
+      n.mark = e.mark;
+    });
+    (function count(n) {
+      n.c = { total: 0, present: 0, missing: 0, extra: 0 };
+      var k = Object.keys(n.kids);
+      if (!k.length && n.mark) {
+        if (n.mark === 'missing') { n.c.total = 1; n.c.missing = 1; }
+        else if (n.mark === 'extra') { n.c.extra = 1; }
+        else { n.c.total = 1; n.c.present = 1; }
+        return;
+      }
+      k.forEach(function (x) { count(n.kids[x]); ['total', 'present', 'missing', 'extra'].forEach(function (f) { n.c[f] += n.kids[x].c[f]; }); });
+    })(top);
+    return top;
+  }
+  var SYM = { present: '✔ ', missing: '✘ ', extra: '? ', file: '' };
+  function renderTree() {
+    if (!Object.keys(paths).length && !lessons.length) { $('tree').textContent = 'Upload a folder first.'; treeText = ''; return; }
+    var filter = $('tStatus').value, maxD = parseInt($('tDepth').value, 10), showFiles = $('tFiles').checked;
+    var uploaded = $('tView').value === 'uploaded';
+    var top = buildTree(treeEntries()), lines = [], shown = 0;
+    var matches = function (n) { return filter === 'all' || (n.c[filter] > 0); };
+    function lab(n) {
+      var c = n.c, bits = [];
+      if (uploaded) return n.name + '/  (' + c.total + ' files)';
+      bits.push(c.present + '/' + c.total + ' found');
+      if (c.missing) bits.push(c.missing + ' missing');
+      if (c.extra) bits.push(c.extra + ' extra');
+      return n.name + '/  (' + bits.join(', ') + ')';
+    }
+    (function print(n, prefix, depth) {
+      var kids = Object.keys(n.kids).map(function (k) { return n.kids[k]; });
+      var isDir = function (x) { return Object.keys(x.kids).length > 0; };
+      kids = kids.filter(function (x) {
+        if (!isDir(x)) return showFiles && depth <= maxD && (filter === 'all' || x.mark === filter || (filter === 'present' && x.mark === 'file'));
+        return depth <= maxD && matches(x);
+      });
+      kids.sort(function (a, b) { return (isDir(b) - isDir(a)) || nat(a.name, b.name); });
+      kids.forEach(function (x, i) {
+        var last = i === kids.length - 1;
+        shown++;
+        lines.push(prefix + (last ? '└── ' : '├── ') + (isDir(x) ? lab(x) : (SYM[x.mark] || '') + x.name));
+        if (isDir(x)) print(x, prefix + (last ? '    ' : '│   '), depth + 1);
+      });
+    })(top, '', 1);
+    var head = ['Edu Dash: ' + (uploaded ? 'uploaded files' : 'lesson pages, expected vs found') + ' (' + new Date().toISOString().slice(0, 10) + ')'];
+    if (!uploaded) head.push('Legend: ✔ found   ✘ missing   ? extra (not in the curriculum)');
+    head.push('');
+    treeText = head.concat(lines).join('\n');
+    $('tree').textContent = treeText;
+    $('treeInfo').textContent = lines.length + ' lines';
+  }
+  function copyText(text, done) {
+    var fallback = function () {
+      var p = $('tree'); p.focus(); var r = document.createRange(); r.selectNodeContents(p);
+      var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      done('Selected: press Ctrl+C (or Cmd+C) to copy.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done('Copied.'); }, fallback);
+    else fallback();
+  }
+
+  // ── E. Lesson table (filters, selection) ───────────────────────
+  function fillSelect(id, values) {
+    var s = $(id), cur0 = s.value, seen = {}, o = ['<option value="">All</option>'];
+    values.forEach(function (v) { if (v && !seen[v]) { seen[v] = 1; o.push('<option value="' + esc(v) + '">' + esc(v) + '</option>'); } });
+    s.innerHTML = o.join(''); s.value = seen[cur0] ? cur0 : '';
+  }
+  function renderFilters() {
+    var a = $('fApp').value, pool = lessons.filter(function (l) { return !a || l.app === a; });
+    fillSelect('fYear', pool.map(function (l) { return l.trail[0]; }));
+    var y = $('fYear').value;
+    fillSelect('fSub', pool.filter(function (l) { return !y || l.trail[0] === y; }).map(function (l) { return l.trail[1]; }));
+  }
+  function matchesFilter(l) {
+    var q = $('fText').value.trim().toLowerCase(), st = $('fStatus').value, a = $('fApp').value, y = $('fYear').value, c = $('fSub').value;
+    if (a && l.app !== a) return false;
+    if (st && statusOf(l) !== st) return false;
+    if (y && l.trail[0] !== y) return false;
+    if (c && l.trail[1] !== c) return false;
+    if (q) {
+      var hay = (l.trail.join(' ') + ' ' + (l.name.en || '') + ' ' + (l.name.fr || '') + ' ' + l.id + ' ' + l.link).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  var LABEL = { nolink: 'no link yet', invalid: 'invalid path', present: 'found', missing: 'missing' };
+  function renderRows() {
+    view = []; lessons.forEach(function (l, i) { if (matchesFilter(l)) view.push(i); });
+    var html = view.slice(0, MAX_ROWS).map(function (i) {
+      var l = lessons[i], st = statusOf(l), title = l.name.en || l.name.fr || l.id, off = st === 'nolink' || st === 'invalid';
+      return '<tr><td><input type="checkbox" data-i="' + i + '" aria-label="Include ' + esc(title) + '"' + (sel[i] ? ' checked' : '') + (off ? ' disabled' : '') + '></td>' +
+        '<td>' + esc(l.app) + ' › ' + esc(l.trail.join(' › ')) + '<br><strong>' + esc(title) + '</strong></td>' +
+        '<td>' + (l.nolink ? '<em class="muted">(link is null)</em>' : '<code>' + esc(l.link.replace(/^\//, '')) + '</code>') + '</td>' +
+        '<td><span class="tag ' + st + '">' + LABEL[st] + '</span></td></tr>';
     });
     $('rows').innerHTML = html.join('');
+    $('rowNote').textContent = view.length > MAX_ROWS ? 'Showing the first ' + MAX_ROWS + ' of ' + view.length + ' matching lessons. "Select all missing" still selects all ' + view.length + '; narrow the filters to see the rest.' : view.length + ' matching lessons.';
     updateCount();
   }
-  function applySkip() {
-    var ex = existingSet(), skip = $('skipExisting').checked;
-    [].forEach.call($('rows').querySelectorAll('input[type=checkbox]'), function (cb) {
-      var l = lessons[+cb.dataset.i];
-      if (skip && ex[l.link]) cb.checked = false;
-    });
-  }
-  function selected() {
-    return [].filter.call($('rows').querySelectorAll('input[type=checkbox]'), function (c) { return c.checked && !c.disabled; })
-      .map(function (c) { return lessons[+c.dataset.i]; });
-  }
+  function selected() { return Object.keys(sel).filter(function (i) { return sel[i]; }).map(function (i) { return lessons[+i]; }); }
   function updateCount() {
-    var n = selected().length;
-    $('count').textContent = n + ' of ' + lessons.length + ' lessons selected';
+    var n = selected().length, cnt = { present: 0, missing: 0, nolink: 0, invalid: 0 };
+    lessons.forEach(function (l) { cnt[statusOf(l)]++; });
+    $('count').textContent = n + ' selected';
+    $('statusCounts').textContent = 'All lessons: ' + cnt.missing + ' missing · ' + cnt.present + ' found · ' + cnt.nolink + ' without a link yet · ' + cnt.invalid + ' invalid path';
     $('download').disabled = n === 0; $('preview').disabled = n === 0;
   }
 
@@ -305,7 +543,7 @@
   function moduleDir(l) { var m = l.link.match(/^(\/philo\/[^\/]+\/[^\/]+\/module\d+)\//); return m ? m[1] : lessonDir(l); }
   function moduleScope(l) { return moduleDir(l).split('/').slice(-2).join('/'); }
 
-  var SITE_ORIGIN = 'https://educational-dashboard-general.netlify.app';   // keep equal to siteUrl in shared/config.js
+  var SITE_ORIGIN = 'https://educ-dash.netlify.app';   // keep equal to siteUrl in shared/config.js
   // Key used by tools/resolve-og.mjs to find the preview image: 1SY/[secLit/]literature/module1/[section1/]lesson3
   function ogKey(l) {
     var ph = lessonBase(l).match(/^PhiH_([0-9A-Z]+)_(sec[A-Za-z]+)_module(\d+)(?:_submodule(\d+))?_lesson(\d+)(?:_text(\d+))?$/);
@@ -332,7 +570,7 @@
       'nav.statusOffline': { en: 'Offline', fr: 'Hors ligne', ar: 'غير متصل' },
       'footer.copy':   { en: appName, fr: appName, ar: appName },
       'footer.rights': { en: 'All rights reserved', fr: 'Tous droits réservés', ar: 'كل الحقوق محفوظة' },
-      'footer.version': { en: 'Version 0.0.7', fr: 'Version 0.0.7', ar: 'الإصدار 0.0.7' },
+      'footer.version': { en: 'Version 0.0.27', fr: 'Version 0.0.27', ar: 'الإصدار 0.0.27' },
       'footer.confidentiality': { en: 'Confidentiality Policy', fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
       'footer.terms':   { en: 'Terms of Use', fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
       'footer.contact': { en: 'Contact', fr: 'Contact', ar: 'اتصل بنا' },
@@ -482,73 +720,92 @@
     return files;
   }
 
-  // ── 5. Wiring ──────────────────────────────────────────────────
-  function loaded(from) {
-    collect();
-    $('srcStatus').textContent = lessons.length
-      ? 'Loaded ' + lessons.length + ' lesson links ' + from + '.'
-      : 'The curriculum loaded but no lesson links were found.';
-    render();
-  }
-  // Each app's data file is loaded once (they declare top-level consts) and cached.
-  var curCache = {};
-  function loadApp(app) {
-    if (curCache[app]) { window.CURRICULUM = curCache[app]; loaded('from ../' + app + '/data_curriculum.js'); return; }
-    window.CURRICULUM = undefined;
-    var s = document.createElement('script');
-    s.src = '../' + app + '/data_curriculum.js';
-    s.onload = function () { curCache[app] = window.CURRICULUM; loaded('from ../' + app + '/data_curriculum.js'); };
-    s.onerror = function () { $('srcStatus').textContent = 'Could not load it automatically (open this page from the repo’s tools/ folder, or choose the file below).'; };
-    document.head.appendChild(s);
-  }
-  $('srcApp').addEventListener('change', function () { loadApp($('srcApp').value); });
-  loadApp($('srcApp').value);
 
-  $('file').addEventListener('change', function (e) {
-    var f = e.target.files[0]; if (!f) return;
-    f.text().then(function (txt) {
-      try { (new Function(txt))(); loaded('from ' + f.name); }
-      catch (err) { $('srcStatus').textContent = 'Could not read that file: ' + err.message; }
+  // ── 5. Wiring ──────────────────────────────────────────────────
+  function addFile(rel, f) { if (rel && !SKIP.test(rel)) files[rel] = f; }
+  function entryFiles(entry, out) {
+    return new Promise(function (resolve) {
+      if (!entry || SKIP.test(entry.fullPath + '/')) return resolve();
+      if (entry.isFile) { entry.file(function (f) { out.push([entry.fullPath.replace(/^\//, ''), f]); resolve(); }, function () { resolve(); }); return; }
+      var reader = entry.createReader(), all = [];
+      (function next() {
+        reader.readEntries(function (batch) {
+          if (!batch.length) { Promise.all(all.map(function (e) { return entryFiles(e, out); })).then(resolve); return; }
+          all = all.concat([].slice.call(batch)); next();
+        }, function () { resolve(); });
+      })();
     });
-  });
+  }
+  function busy(msg) { $('diag').innerHTML = '<p>' + esc(msg) + '</p>'; }
   $('folder').addEventListener('change', function (e) {
-    var found = [];
-    [].forEach.call(e.target.files, function (f) {
-      var p = f.webkitRelativePath || '';
-      if (/\.(html|css|js)$/i.test(p)) found.push('/' + p.split('/').slice(1).join('/'));
+    var n = 0;
+    [].forEach.call(e.target.files, function (f) { addFile(f.webkitRelativePath || f.name, f); n++; });
+    e.target.value = '';
+    busy('Reading ' + n + ' files …');
+    refresh();
+  });
+  $('pick').addEventListener('click', function () { $('folder').click(); });
+  $('pickMore').addEventListener('click', function () { $('folder').click(); });
+  $('drop').addEventListener('click', function () { $('folder').click(); });
+  $('drop').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('folder').click(); } });
+  ['dragenter', 'dragover'].forEach(function (ev) { $('drop').addEventListener(ev, function (e) { e.preventDefault(); $('drop').classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { $('drop').addEventListener(ev, function () { $('drop').classList.remove('over'); }); });
+  $('drop').addEventListener('drop', function (e) {
+    e.preventDefault();
+    var items = e.dataTransfer && e.dataTransfer.items ? [].slice.call(e.dataTransfer.items) : [];
+    var entries = items.map(function (i) { return i.webkitGetAsEntry && i.webkitGetAsEntry(); }).filter(Boolean);
+    if (!entries.length) { busy('This browser cannot read dropped folders. Use "Choose project folder" instead.'); return; }
+    busy('Reading the dropped folder …');
+    var out = [];
+    Promise.all(entries.map(function (en) { return entryFiles(en, out); })).then(function () {
+      out.forEach(function (p) { addFile(p[0], p[1]); });
+      refresh();
     });
-    var ex = existingSet(); found.forEach(function (p) { ex[p] = true; });
-    $('existing').value = Object.keys(ex).sort().join('\n');
-    $('srcStatus').textContent = $('srcStatus').textContent + ' Detected ' + found.length + ' files (html/css/js) in the folder.';
-    if (lessons.length) render();
   });
-  $('rows').addEventListener('change', updateCount);
-  $('skipExisting').addEventListener('change', function () { render(); });
-  $('existing').addEventListener('input', function () { if (lessons.length) render(); });
+  $('forceReady').addEventListener('change', refresh);
+  $('clear').addEventListener('click', function () { files = {}; refresh(); });
+
+  ['tApp', 'tView', 'tDepth', 'tStatus', 'tFiles'].forEach(function (id) { $(id).addEventListener('change', renderTree); });
+  $('treeCopy').addEventListener('click', function () { copyText(treeText, function (m) { $('treeInfo').textContent = m; }); });
+  $('treeSave').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([treeText], { type: 'text/plain' })); a.download = 'edu-dash-file-tree.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  });
+
+  ['fStatus', 'fSub'].forEach(function (id) { $(id).addEventListener('change', renderRows); });
+  $('fApp').addEventListener('change', function () { renderFilters(); renderRows(); });
+  $('fYear').addEventListener('change', function () { renderFilters(); renderRows(); });
+  $('fText').addEventListener('input', renderRows);
+  $('fReset').addEventListener('click', function () {
+    $('fText').value = ''; $('fStatus').value = 'missing'; $('fApp').value = ''; $('fYear').value = ''; $('fSub').value = '';
+    renderFilters(); renderRows();
+  });
+  $('rows').addEventListener('change', function (e) {
+    var c = e.target; if (!c.dataset || c.dataset.i === undefined) return;
+    sel[c.dataset.i] = c.checked; updateCount();
+  });
   $('selAll').addEventListener('click', function () {
-    var ex = existingSet();
-    [].forEach.call($('rows').querySelectorAll('input[type=checkbox]'), function (cb) {
-      var l = lessons[+cb.dataset.i];
-      if (!cb.disabled) cb.checked = !( $('skipExisting').checked && ex[l.link] );
-    }); updateCount();
+    view.forEach(function (i) { if (statusOf(lessons[i]) === 'missing') sel[i] = true; });
+    renderRows();
   });
-  $('selNone').addEventListener('click', function () {
-    [].forEach.call($('rows').querySelectorAll('input[type=checkbox]'), function (cb) { cb.checked = false; });
-    updateCount();
-  });
+  $('selNone').addEventListener('click', function () { sel = {}; renderRows(); });
   $('preview').addEventListener('click', function () {
     var s = selected(); if (!s.length) return;
     var box = $('previewBox'); box.hidden = false; box.textContent = '// ' + s[0].link + '\n\n' + pageFor(s[0]);
   });
   $('download').addEventListener('click', function () {
     var s = selected(); if (!s.length) return;
-    var files = buildFiles(s), blob = makeZip(files);
+    var blob = makeZip(buildFiles(s));
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'missing-lessons.zip';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    $('dlStatus').textContent = 'Downloaded missing-lessons.zip with ' + s.length + ' lesson pages. Unzip it into the repo root.';
+    $('dlStatus').textContent = 'Downloaded missing-lessons.zip with ' + s.length + ' lesson pages. Unzip it into the project root.';
   });
+
+  refresh();   // on a website, reads ../arabic and ../philo data files until a folder is uploaded
 })();
 </script>
 </body>

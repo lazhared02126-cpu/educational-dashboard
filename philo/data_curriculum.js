@@ -119,15 +119,18 @@ function makeGrade4Program() {
 
 // Build one section's module list (fresh objects each call): assigns ids, labels and links.
 const PREFIX = 'PhiH';
+// No Philo lesson pages exist yet. While this is false every lesson and text gets `link: null`
+// (the app shows "Coming soon"). Set it to true once tools/lesson-generator.html has produced the pages.
+const PAGES_READY = true;
 function buildSection(program, yearId, yearCode, section) {
   const dir = `/philo/${yearId}/${section.id}`;
   const pageOf = (parts, lessonId, textN) =>
     `${dir}/${parts.join('/')}/${lessonId}/${[PREFIX, yearCode, section.code, ...parts, lessonId].join('_')}${textN ? `_text${textN}` : ''}.html`;
   const lessonOf = (l, i, parts) => {
     const id = `lesson${i + 1}`;
-    const o = { id, name: l.name, link: pageOf(parts, id) };
+    const o = { id, name: l.name, link: PAGES_READY ? pageOf(parts, id) : null };
     if (l.texts && l.texts.length) {
-      o.texts = l.texts.map((t, k) => ({ ...t, id: `text${k + 1}`, link: pageOf(parts, id, k + 1) }));
+      o.texts = l.texts.map((t, k) => ({ ...t, id: `text${k + 1}`, link: PAGES_READY ? pageOf(parts, id, k + 1) : null }));
     }
     return o;
   };

@@ -1,6 +1,7 @@
 // shared/auth.js — same interface for local (testing) and supabase (later).
 import { CONFIG } from './config.js';
 import { prefs } from './store.js';
+import { setUserInfo } from './data.js';
 
 // official_registered: true  → may use the "Download PDF" button (see lesson-tools.js).
 //   For now every local account gets it; later set it only for verified/official members.
@@ -41,6 +42,7 @@ const localAuth = {
     if (!email || !password) throw new Error('Email and password required');
     const user = await makeUser(email);
     localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    setUserInfo(user.id, { email: user.email, name: user.name });
     await prefs.setProfile({ name: user.name });
     notify();
     return user;
@@ -49,6 +51,7 @@ const localAuth = {
     if (!email || !password) throw new Error('Email and password required');
     const user = await makeUser(email, name);
     localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    setUserInfo(user.id, { email: user.email, name: user.name });
     await prefs.setProfile({ name: user.name });
     notify();
     return user;

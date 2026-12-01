@@ -1,0 +1,163 @@
+// shared/data.js — ONE JSON object for the whole origin, kept in localStorage under "edu:data".
+// Synchronous on purpose: click counters must finish before the browser navigates.
+// Everything else goes through shared/store.js (async facade, Supabase-ready).
+//
+// Shape (version 1):
+// {
+//   v: 1,
+//   prefs: { mode, lang, profile },                 // device-wide look and language
+//   users: {
+//     "<userId>": {                                 // "guest" when nobody is signed in
+//       info:     { email, name },                  // filled at sign-in
+//       apps:     { "<appId>": { "<key>": value } },// counters, progress, drafts (same keys as before)
+//       activity: { firstSeen, lastSeen, total,     // timestamps in ms
+//                   byApp: { "<appId>": { visit, navOpen, lessonOpen, textOpen, progress } },
+//                   days:  { "YYYY-MM-DD": n } }     // last 90 days
+//     }
+//   }
+// }
+// Kept OUT of this object on purpose: "edu:session" (sign-in) and "__edu_errors__" (error log).
+
+export const DATA_KEY = 'edu:data';
+const SESSION_KEY = 'edu:session';
+const VERSION = 1;
+const LEGACY_PREFS = { mode: 'edu:mode', lang: 'edu:lang', profile: 'edu:profile' };
+const LEGACY_APP_RE = /^(arabic|philo):(.+)$/;
+const KEEP_DAYS = 90;
+
+const blank = () => ({ v: VERSION, prefs: {}, users: {} });
+const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+
+/** Current user id: the signed-in user's id, else "guest". */
+export function currentUserId() {
+  try { const u = JSON.parse(localStorage.getItem(SESSION_KEY)); return u && u.id ? String(u.id) : 'guest'; }
+  catch { return 'guest'; }
+}
+
+/** Pure: turn old separate keys ({key: rawString}) into the new object. Used for migration and tested in debug.html. */
+export function buildFromLegacy(entries, uid = 'guest') {
+  const d = blank();
+  const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
+  for (const [k, raw] of Object.entries(entries || {})) {
+    const pk = Object.keys(LEGACY_PREFS).find((p) => LEGACY_PREFS[p] === k);
+    if (pk) { d.prefs[pk] = parse(raw); continue; }
+    const m = LEGACY_APP_RE.exec(k);
+    if (m) {
+      const u = ensureUser(d, uid);
+      (u.apps[m[1]] = u.apps[m[1]] || {})[m[2]] = parse(raw);
+    }
+  }
+  return d;
+}
+
+function ensureUser(d, uid) {
+  const u = (d.users[uid] = isObj(d.users[uid]) ? d.users[uid] : {});
+  if (!isObj(u.info)) u.info = {};
+  if (!isObj(u.apps)) u.apps = {};
+  if (!isObj(u.activity)) u.activity = {};
+  return u;
+}
+
+/** Read the whole object. Migrates old keys the first time; a corrupt value is backed up, never silently lost. */
+export function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(DATA_KEY); } catch { return blank(); }
+  if (raw != null) {
+    try {
+      const o = JSON.parse(raw);
+      if (isObj(o) && o.v === VERSION && isObj(o.users)) { if (!isObj(o.prefs)) o.prefs = {}; return o; }
+    } catch { /* fall through to backup */ }
+    try { localStorage.setItem(DATA_KEY + ':corrupt', raw); } catch { /* ignore */ }
+  }
+  // First run (or corrupt): import the old separate keys, then remove them.
+  const legacy = {}, toRemove = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (Object.values(LEGACY_PREFS).includes(k) || LEGACY_APP_RE.test(k)) { legacy[k] = localStorage.getItem(k); toRemove.push(k); }
+    }
+  } catch { /* ignore */ }
+  const d = buildFromLegacy(legacy, currentUserId());
+  if (save(d)) toRemove.forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
+  return d;
+}
+
+export function save(d) {
+  try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); return true; } catch { return false; }
+}
+
+// ── prefs (device-wide) ─────────────────────────────────────────
+export function prefGet(name, def = null) { const v = load().prefs[name]; return v === undefined ? def : v; }
+export function prefSet(name, val) { const d = load(); d.prefs[name] = val; return save(d); }
+
+// ── per-user app data ───────────────────────────────────────────
+export function appGet(app, key, def = null, uid = currentUserId()) {
+  const u = load().users[uid]; const v = u && u.apps && u.apps[app] ? u.apps[app][key] : undefined;
+  return v === undefined ? def : v;
+}
+export function appSet(app, key, val, uid = currentUserId()) {
+  const d = load(); const u = ensureUser(d, uid); (u.apps[app] = u.apps[app] || {})[key] = val; return save(d);
+}
+export function appRemove(app, key, uid = currentUserId()) {
+  const d = load(); const u = d.users[uid]; if (!u || !u.apps || !u.apps[app]) return true; delete u.apps[app][key]; return save(d);
+}
+export function appClear(app, uid = currentUserId()) {
+  const d = load(); const u = d.users[uid]; if (!u || !u.apps) return true; delete u.apps[app]; return save(d);
+}
+
+// ── counters (sync) ─────────────────────────────────────────────
+export function readCount(app, key, uid = currentUserId()) {
+  const v = appGet(app, key, 0, uid); return typeof v === 'number' && isFinite(v) ? v : 0;
+}
+/** +1 on a counter and, in the same write, +1 on an activity event (e.g. "lessonOpen"). Returns the new count. */
+export function bumpCount(app, key, event = null, uid = currentUserId()) {
+  const d = load(); const u = ensureUser(d, uid); const a = (u.apps[app] = u.apps[app] || {});
+  const n = (typeof a[key] === 'number' && isFinite(a[key]) ? a[key] : 0) + 1;
+  a[key] = n;
+  if (event) mark(u, app, event);
+  save(d);
+  return n;
+}
+
+// ── activity ────────────────────────────────────────────────────
+function mark(u, app, event) {
+  const a = u.activity, now = Date.now(), day = new Date(now).toISOString().slice(0, 10);
+  a.firstSeen = a.firstSeen || now; a.lastSeen = now; a.total = (a.total || 0) + 1;
+  if (!isObj(a.byApp)) a.byApp = {};
+  if (!isObj(a.byApp[app])) a.byApp[app] = {};
+  a.byApp[app][event] = (a.byApp[app][event] || 0) + 1;
+  if (!isObj(a.days)) a.days = {};
+  a.days[day] = (a.days[day] || 0) + 1;
+  const keep = Object.keys(a.days).sort().slice(-KEEP_DAYS);
+  Object.keys(a.days).forEach((k) => { if (!keep.includes(k)) delete a.days[k]; });
+}
+export function track(app, event, uid = currentUserId()) {
+  const d = load(); mark(ensureUser(d, uid), app, event); return save(d);
+}
+export function setUserInfo(uid, info) {
+  const d = load(); const u = ensureUser(d, uid); u.info = { ...u.info, ...info }; return save(d);
+}
+
+// ── reading everything (admin / debug) ──────────────────────────
+export function summary() {
+  const d = load();
+  return Object.keys(d.users).map((id) => {
+    const u = d.users[id], a = u.activity || {};
+    return { id, name: (u.info && (u.info.name || u.info.email)) || '', total: a.total || 0, firstSeen: a.firstSeen || null, lastSeen: a.lastSeen || null, byApp: a.byApp || {} };
+  });
+}
+export function removeUser(uid) { const d = load(); delete d.users[uid]; return save(d); }
+export function exportJson() { return JSON.stringify(load(), null, 2); }
+export function resetAll() { try { localStorage.removeItem(DATA_KEY); localStorage.removeItem(DATA_KEY + ':corrupt'); return true; } catch { return false; } }
+
+/** Cross-tab: call cb({mode, lang}) only when the device preferences changed in another tab. */
+export function onPrefsChanged(cb) {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== DATA_KEY) return;
+    const p = (s) => { try { return (JSON.parse(s) || {}).prefs || {}; } catch { return {}; } };
+    const o = p(e.oldValue), n = p(e.newValue);
+    const mode = o.mode !== n.mode, lang = o.lang !== n.lang;
+    if (mode || lang) cb({ mode, lang });
+  });
+}

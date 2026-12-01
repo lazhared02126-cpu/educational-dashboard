@@ -98,18 +98,18 @@ window.CURRICULUM = {
                   id: 'subJamil',
                   name: { en: 'Jamil B. Ma‘mar', fr: 'Jamil B. Ma‘mar', ar: 'جميل بن معمر' },
                   lessons: [
-                    { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_literature_module1_section1_lesson1.html' },
-                    { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_literature_module1_section1_lesson2.html' },
-                    { id: 'lesson3', name: TXT(3), link: '/arabic/AH_1SY_literature_module1_section1_lesson3.html' }
+                    { id: 'lesson1', name: TXT(1), link: null },
+                    { id: 'lesson2', name: TXT(2), link: null },
+                    { id: 'lesson3', name: TXT(3), link: null }
                   ]
                 },
                 {
                   id: 'subUmar',
                   name: { en: '‘Umar B. Abī Rabī‘a', fr: '‘Umar B. Abī Rabī‘a', ar: 'عمر ابن أبي ربيعة' },
                   lessons: [
-                    { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_literature_module1_section2_lesson1.html' },
-                    { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_literature_module1_section2_lesson2.html' },
-                    { id: 'lesson3', name: TXT(3), link: '/arabic/AH_1SY_literature_module1_section2_lesson3.html' }
+                    { id: 'lesson1', name: TXT(1), link: null },
+                    { id: 'lesson2', name: TXT(2), link: null },
+                    { id: 'lesson3', name: TXT(3), link: null }
                   ]
                 }
               ]
@@ -120,9 +120,9 @@ window.CURRICULUM = {
                       fr: 'Conte arabe ancien — la parabole',
                       ar: 'الحكاية المثلية' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_literature_module2_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_literature_module2_lesson2.html' },
-                { id: 'lesson3', name: TXT(3), link: '/arabic/AH_1SY_literature_module2_lesson3.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null },
+                { id: 'lesson3', name: TXT(3), link: null }
               ]
             },
             {
@@ -131,9 +131,9 @@ window.CURRICULUM = {
                       fr: 'Poésie contemporaine — poème patriotique',
                       ar: 'الشعر الوطني' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_literature_module3_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_literature_module3_lesson2.html' },
-                { id: 'lesson3', name: TXT(3), link: '/arabic/AH_1SY_literature_module3_lesson3.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null },
+                { id: 'lesson3', name: TXT(3), link: null }
               ]
             },
             {
@@ -142,9 +142,9 @@ window.CURRICULUM = {
                       fr: 'Conte moderne — la nouvelle',
                       ar: 'الأقصوصة' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_literature_module4_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_literature_module4_lesson2.html' },
-                { id: 'lesson3', name: TXT(3), link: '/arabic/AH_1SY_literature_module4_lesson3.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null },
+                { id: 'lesson3', name: TXT(3), link: null }
               ]
             }
           ]
@@ -156,20 +156,20 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'Aspects of contemporary life', fr: 'Aspects de la vie contemporaine', ar: 'مظاهر من الحياة المعاصرة' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_communication_module1_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_communication_module1_lesson2.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null }
               ] },
             { id: 'module2',
               name: { en: 'Sport and values', fr: 'Sport et valeurs', ar: 'الرياضة والقيم' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_communication_module2_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_communication_module2_lesson2.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null }
               ] },
             { id: 'module3',
               name: { en: 'Music and taste', fr: 'Musique et goût', ar: 'موسيقى وأذواق' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_communication_module3_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_communication_module3_lesson2.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null }
               ] }
           ]
         },
@@ -180,40 +180,40 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'The sentence — structure and order', fr: 'La phrase — structure et ordre', ar: 'الجملة وتركيبها ورتبتها' },
               lessons: [
-                { id: 'lesson1', name: { en: 'The concept of a sentence', fr: 'Le concept de phrase', ar: 'مفهوم الجملة' }, link: '/arabic/AH_1SY_language_module1_lesson1.html' },
-                { id: 'lesson2', name: { en: 'Sentence structure', fr: 'Structure de la phrase', ar: 'تركيب الجملة' }, link: '/arabic/AH_1SY_language_module1_lesson2.html' },
-                { id: 'lesson3', name: { en: 'Sentence order', fr: 'Ordre de la phrase', ar: 'رتبة الجملة' }, link: '/arabic/AH_1SY_language_module1_lesson3.html' },
-                { id: 'lesson4', name: { en: 'Connectors between sentences', fr: 'Connecteurs entre phrases', ar: 'أدوات الربط بين الجمل' }, link: '/arabic/AH_1SY_language_module1_lesson4.html' }
+                { id: 'lesson1', name: { en: 'The concept of a sentence', fr: 'Le concept de phrase', ar: 'مفهوم الجملة' }, link: null },
+                { id: 'lesson2', name: { en: 'Sentence structure', fr: 'Structure de la phrase', ar: 'تركيب الجملة' }, link: null },
+                { id: 'lesson3', name: { en: 'Sentence order', fr: 'Ordre de la phrase', ar: 'رتبة الجملة' }, link: null },
+                { id: 'lesson4', name: { en: 'Connectors between sentences', fr: 'Connecteurs entre phrases', ar: 'أدوات الربط بين الجمل' }, link: null }
               ] },
             { id: 'module2',
               name: { en: 'The semi-predicative compound', fr: 'Le composé semi-prédicatif', ar: 'المركب شبه الإسنادي' },
               lessons: [
-                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: '/arabic/AH_1SY_language_module2_lesson1.html' },
-                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: '/arabic/AH_1SY_language_module2_lesson2.html' }
+                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: null },
+                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: null }
               ] },
             { id: 'module3',
               name: { en: 'The relative compound', fr: 'Le composé relatif', ar: 'المركب الموصولي' },
               lessons: [
-                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: '/arabic/AH_1SY_language_module3_lesson1.html' },
-                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: '/arabic/AH_1SY_language_module3_lesson2.html' }
+                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: null },
+                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: null }
               ] },
             { id: 'module4',
               name: { en: 'Choice, equalisation and conclusion', fr: 'Choix, égalisation et conclusion', ar: 'التخيير والتسوية والاستنتاج' },
               lessons: [
-                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: '/arabic/AH_1SY_language_module4_lesson1.html' },
-                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: '/arabic/AH_1SY_language_module4_lesson2.html' }
+                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: null },
+                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: null }
               ] },
             { id: 'module5',
               name: { en: 'Exception and restriction', fr: 'Exception et restriction', ar: 'الاستثناء والحصر' },
               lessons: [
-                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: '/arabic/AH_1SY_language_module5_lesson1.html' },
-                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: '/arabic/AH_1SY_language_module5_lesson2.html' }
+                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: null },
+                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: null }
               ] },
             { id: 'module6',
               name: { en: 'Prepositions and their meanings', fr: 'Prépositions et leurs sens', ar: 'حروف الجر ومعانيها' },
               lessons: [
-                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: '/arabic/AH_1SY_language_module6_lesson1.html' },
-                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: '/arabic/AH_1SY_language_module6_lesson2.html' }
+                { id: 'lesson1', name: { en: 'General rules and applications', fr: 'Règles générales et applications', ar: 'قواعد عامة وتطبيقات' }, link: null },
+                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: null }
               ] }
           ]
         },
@@ -224,8 +224,8 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'Communication', fr: 'Communication', ar: 'التخاطب' },
               lessons: [
-                { id: 'lesson1', name: { en: 'The communication process', fr: 'Le processus de communication', ar: 'عملية التخاطب وأركانها' }, link: '/arabic/AH_1SY_rhetoric_module1_lesson1.html' },
-                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: '/arabic/AH_1SY_rhetoric_module1_lesson2.html' }
+                { id: 'lesson1', name: { en: 'The communication process', fr: 'Le processus de communication', ar: 'عملية التخاطب وأركانها' }, link: null },
+                { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: null }
               ] },
             { id: 'module2',
               name: { en: 'Science of meaning', fr: 'Science du sens', ar: 'علم المعاني' },
@@ -233,14 +233,14 @@ window.CURRICULUM = {
                 { id: 'subStatement',
                   name: { en: 'The statement', fr: 'L’énoncé', ar: 'الخبر' },
                   lessons: [
-                    { id: 'lesson1', name: { en: 'Types of statement', fr: 'Types d’énoncé', ar: 'أنواع الخبر' }, link: '/arabic/AH_1SY_rhetoric_module2_section1_lesson1.html' },
-                    { id: 'lesson2', name: { en: 'Implied meanings', fr: 'Sens implicites', ar: 'المعاني المستفادة' }, link: '/arabic/AH_1SY_rhetoric_module2_section1_lesson2.html' }
+                    { id: 'lesson1', name: { en: 'Types of statement', fr: 'Types d’énoncé', ar: 'أنواع الخبر' }, link: null },
+                    { id: 'lesson2', name: { en: 'Implied meanings', fr: 'Sens implicites', ar: 'المعاني المستفادة' }, link: null }
                   ] },
                 { id: 'subPerformative',
                   name: { en: 'The performative', fr: 'Le performatif', ar: 'الإنشاء' },
                   lessons: [
-                    { id: 'lesson1', name: { en: 'Request performative', fr: 'Performatif de requête', ar: 'الإنشاء الطلبي' }, link: '/arabic/AH_1SY_rhetoric_module2_section2_lesson1.html' },
-                    { id: 'lesson2', name: { en: 'Non-request performative', fr: 'Performatif non-requête', ar: 'الإنشاء غير الطلبي' }, link: '/arabic/AH_1SY_rhetoric_module2_section2_lesson2.html' }
+                    { id: 'lesson1', name: { en: 'Request performative', fr: 'Performatif de requête', ar: 'الإنشاء الطلبي' }, link: null },
+                    { id: 'lesson2', name: { en: 'Non-request performative', fr: 'Performatif non-requête', ar: 'الإنشاء غير الطلبي' }, link: null }
                   ] }
               ] },
             { id: 'module3',
@@ -249,20 +249,20 @@ window.CURRICULUM = {
                 { id: 'subSimile',
                   name: { en: 'Simile', fr: 'Comparaison', ar: 'التشبيه' },
                   lessons: [
-                    { id: 'lesson1', name: { en: 'Pillars of simile', fr: 'Piliers de la comparaison', ar: 'أركان التشبيه' }, link: '/arabic/AH_1SY_rhetoric_module3_section1_lesson1.html' },
-                    { id: 'lesson2', name: { en: 'Types of simile', fr: 'Types de comparaison', ar: 'أنواع التشبيه' }, link: '/arabic/AH_1SY_rhetoric_module3_section1_lesson2.html' }
+                    { id: 'lesson1', name: { en: 'Pillars of simile', fr: 'Piliers de la comparaison', ar: 'أركان التشبيه' }, link: null },
+                    { id: 'lesson2', name: { en: 'Types of simile', fr: 'Types de comparaison', ar: 'أنواع التشبيه' }, link: null }
                   ] },
                 { id: 'subMetaphor',
                   name: { en: 'Metaphor', fr: 'Métaphore', ar: 'الاستعارة' },
                   lessons: [
-                    { id: 'lesson1', name: { en: 'Pillars of metaphor', fr: 'Piliers de la métaphore', ar: 'أركان الاستعارة' }, link: '/arabic/AH_1SY_rhetoric_module3_section2_lesson1.html' },
-                    { id: 'lesson2', name: { en: 'Types of metaphor', fr: 'Types de métaphore', ar: 'أنواع الاستعارة' }, link: '/arabic/AH_1SY_rhetoric_module3_section2_lesson2.html' }
+                    { id: 'lesson1', name: { en: 'Pillars of metaphor', fr: 'Piliers de la métaphore', ar: 'أركان الاستعارة' }, link: null },
+                    { id: 'lesson2', name: { en: 'Types of metaphor', fr: 'Types de métaphore', ar: 'أنواع الاستعارة' }, link: null }
                   ] },
                 { id: 'subMetonymy',
                   name: { en: 'Metonymy', fr: 'Métonymie', ar: 'الكناية' },
                   lessons: [
-                    { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_rhetoric_module3_section3_lesson1.html' },
-                    { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_rhetoric_module3_section3_lesson2.html' }
+                    { id: 'lesson1', name: TXT(1), link: null },
+                    { id: 'lesson2', name: TXT(2), link: null }
                   ] }
               ] }
           ]
@@ -274,14 +274,14 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'Essay writing', fr: 'Rédaction d’un essai', ar: 'إنتاج المقال' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_writing_module1_section1_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_writing_module1_section1_lesson2.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null }
               ] },
             { id: 'module2',
               name: { en: 'Literary text analysis', fr: 'Analyse de texte littéraire', ar: 'تحليل النص الأدبي' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: '/arabic/AH_1SY_writing_module1_section2_lesson1.html' },
-                { id: 'lesson2', name: TXT(2), link: '/arabic/AH_1SY_writing_module1_section2_lesson2.html' }
+                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson2', name: TXT(2), link: null }
               ] }
           ]
         }
@@ -442,12 +442,15 @@ window.CURRICULUM = {
   // (All lessons, including the first published ones, use this naming.)
   const SLUG = { catLiterature: 'literature', catCommunication: 'communication', catLanguage: 'language',
                  catTransliteration: 'transliteration', catProduction: 'writing', catReading: 'reading' };
+  // No Year 3 Letters pages exist yet, so these lessons keep link: null ("Coming soon") until this is set to true
+  // and the pages have been generated by tools/lesson-generator.html.
+  const LETTERS_PAGES_READY = true;
   const num = (id) => (String(id).match(/(\d+)$/) || [])[1];
   [literature, communication, language, transliteration, production, reading].forEach((cat) => {
     cat.modules.forEach((m) => {
       const base = (sub) => `AH_3SY_secLit_${SLUG[cat.id]}_module${num(m.id)}${sub ? `_section${num(sub.id)}` : ''}`;
       const fix = (list, sub) => list.forEach((l) => {
-        if (!l.link) l.link = `/arabic/y3s/letters/${cat.id}/${m.id}/${base(sub)}_lesson${num(l.id)}.html`;
+        if (!l.link && LETTERS_PAGES_READY) l.link = `/arabic/y3s/letters/${cat.id}/${m.id}/${base(sub)}_lesson${num(l.id)}.html`;
       });
       if (m.subsections) m.subsections.forEach((s) => fix(s.lessons, s)); else fix(m.lessons, null);
     });
