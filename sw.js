@@ -1,5 +1,5 @@
 /* Edu Dash — single service worker, scope "/". */
-const VERSION = 'v16a';
+const VERSION = 'v16c';
 const CACHE   = `edu-dash-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;   // network-first: after this, answer from cache if there is a copy
 const MAX_ENTRIES = 400;           // cap for the cache; oldest non-shell entries are purged first
