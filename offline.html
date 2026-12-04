@@ -23,7 +23,7 @@
       'offline.p2':    { en: 'Pages you already opened are available offline.',
                           fr: 'Les pages déjà ouvertes sont disponibles hors ligne.',
                           ar: 'الصفحات التي فتحتها سابقاً متاحة دون اتصال.' },
-      'offline.home':  { en: 'Back to apps',         fr: 'Retour aux apps',         ar: 'العودة إلى التطبيقات' }
+      'offline.back':  { en: '← Back to Edu Dash', fr: '← Retour à Edu Dash', ar: 'العودة إلى إديو داش →' }
     };
   </script>
 </head>
@@ -32,7 +32,7 @@
     <h1 data-i18n="offline.title">You're offline</h1>
     <p  data-i18n="offline.p1">This page hasn't been saved on this device yet.</p>
     <p  data-i18n="offline.p2">Pages you already opened are available offline.</p>
-    <p><a href="/" data-i18n="offline.home">Back to apps</a></p>
+    <p><a href="/" data-back data-i18n="offline.home">← Back to Edu Dash</a></p>
   </main>
   <script src="/register-sw.js" defer></script>
   <script type="module">

@@ -20,7 +20,7 @@ import { ensureUiCss } from './dom.js';
 const REQUIRED_KEY = 'official_registered';          // key in the session user object
 const REQUIRE_OFFICIAL = CONFIG.requireOfficialToPrint !== false;
 const DEVELOPER = 'Mejri Ziad';
-const FALLBACK_VERSION = '0.0.44';
+const FALLBACK_VERSION = '0.0.45';
 
 const T = {
   en: { pdf: 'Download PDF', share: 'Share', tools: 'Lesson tools', needLogin: 'PDF download is reserved for registered members. Please sign in.',

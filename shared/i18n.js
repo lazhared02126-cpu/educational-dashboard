@@ -4,6 +4,7 @@ import { CONFIG } from './config.js';
 // Strings used by shared partials (footers) so every page gets them without
 // having to declare them in its own window.I18N. A page's own entry wins.
 const SHARED_STRINGS = {
+  'back.prev':        { en: '← Back', fr: '← Retour', ar: 'رجوع →' },   // contact / legal / profile "back" link when it returns to the page you came from
   'footer.visitAlso': { en: 'Visit also:', fr: 'Visitez aussi :', ar: 'زوروا أيضًا:' },
   'footer.philo':     { en: 'Philo Edu ↗',  fr: 'Philo Édu ↗',    ar: 'تعليم الفلسفة ↗' },
   'footer.arabic':    { en: 'Arabic Edu ↗', fr: 'Éduc. Arabe ↗',  ar: 'تعليم العربية ↗' }

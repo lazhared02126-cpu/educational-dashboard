@@ -202,7 +202,7 @@ const TESTS = [];
 const DEEP = new Set(['Curriculum links (every app, every level)']);
 const LATEST = new Set(['Deployment fingerprint (are the Batch 1 files live?)', 'Version (footer, log, fallbacks)', 'Service worker and caches',
   'Registry (apps.json is the only list of apps)', 'Manifests (start_url, icons, shortcuts)', 'Curriculum links, quick sample',
-  'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Browser state and errors']);
+  'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Back link (contact, legal, profile)', 'Browser state and errors']);
 function test(batch, name, fn) { TESTS.push({ batch, name, fn, deep: DEEP.has(name), latest: LATEST.has(name) }); }
 
 /* ── Batch 1 ── */
@@ -440,6 +440,18 @@ test(1, 'Curriculum links, quick sample', async () => {
     if (stopTest) { warn(`${app}: sample stopped`); continue; }
     check(!miss.length, `${app}: sample of ${pick.length} of ${all.length} real lesson links all exist (run "Link scan only" for all of them)`, `${app}: ${miss.length} of ${pick.length} sampled links are missing:\n  ${listFirst(miss, 15)}`);
   }
+});
+
+// The "← Back" link of contact / privacy / terms / profile returns to the page you came from.
+test(2, 'Back link (contact, legal, profile)', async () => {
+  const ui = await getText('/shared/ui.js');
+  check(/export function initBackLink/.test(ui) && /initBackLink\(\);/.test(ui), 'ui.js has initBackLink() and initHeader() calls it', 'ui.js lacks initBackLink()');
+  check(/'back\.prev'/.test(await getText('/shared/i18n.js')), 'i18n.js has the "← Back" text (back.prev)', 'i18n.js lacks back.prev');
+  for (const p of ['/contact.html', '/privacyPolicy.html', '/termsOfUse.html', '/profile.html']) {
+    const t = await getText(p);
+    check(/<a [^>]*href="\/"[^>]*data-back|<a [^>]*data-back[^>]*href="\/"/.test(t), `${p}: back link is marked data-back`, `${p}: back link has no data-back (it always goes to the launcher)`);
+  }
+  info('Manual: open a lesson, click "Contact" in the footer, then the back link: you should land on the same lesson.');
 });
 
 test(1, 'Headers and cache policy', async () => {

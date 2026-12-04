@@ -181,6 +181,30 @@ export function externalAppLink(appId) {
   }
 }
 
+// ─── "Back" link of contact / privacy / terms / profile ───────
+// The link goes back to the page the person came from (a lesson, an app, the launcher), not always to the launcher.
+// The page they came from is remembered for this tab, so hopping contact → privacy → back still returns to the origin.
+// Opened with no known origin (new tab, bookmark): it keeps going to the launcher "/".
+const STANDALONE = /^\/(contact|privacyPolicy|termsOfUse|profile|offline)(\.html)?\/?$/;
+export function initBackLink() {
+  const links = document.querySelectorAll('a[data-back]');
+  if (!links.length) return;
+  const KEY = 'edu:return';
+  let target = '';
+  try {
+    if (document.referrer) {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin && !STANDALONE.test(u.pathname) && u.pathname !== location.pathname) target = u.pathname + u.search + u.hash;
+    }
+  } catch { /* odd referrer: ignore */ }
+  try { if (target) sessionStorage.setItem(KEY, target); else target = sessionStorage.getItem(KEY) || ''; } catch { /* storage blocked */ }
+  if (!target || !target.startsWith('/') || target.startsWith('//')) return;   // keep href="/"
+  links.forEach((a) => {
+    a.setAttribute('href', target);
+    if (target !== '/' && target !== '/index.html') { a.setAttribute('data-i18n', 'back.prev'); applyI18n(a); }   // "← Back" instead of "← Back to Edu Dash"
+  });
+}
+
 // ─── One-shot init ────────────────────────────────────────────
 export function initHeader() {
   const go = () => {
@@ -190,6 +214,7 @@ export function initHeader() {
     initWelcome();
     initConnectionStatus();
     initPageA11y();
+    initBackLink();
   };
   if (window.__partialsLoaded) { go(); return; }
   (window.partialsReady || Promise.resolve()).then(go);

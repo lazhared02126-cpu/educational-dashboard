@@ -495,3 +495,12 @@
   - Kept separate on purpose: avatar.js (auth.js needs its helpers; merging would make the data layer import the dialog), profile.js (only profile.html).
   - shared/debug.html: new account.js checks, warns when an old file is still published; innerHTML list updated.
   - FALLBACK_VERSION 0.0.44.
+
+0.0.45  Back link of contact / privacy / terms / profile returns to where you came from  — 2026-12-04
+  - Before: the "← Back to Edu Dash" link on these pages always went to the launcher "/".
+  - Now ui.js (initBackLink, called by initHeader) points it to the page you came from (a lesson, an app page, the launcher),
+    remembered for the tab so contact -> privacy -> back still returns to the origin. No known origin (new tab, bookmark): launcher.
+    When it returns to another page the label is "← Back" (new text back.prev in i18n.js); to the launcher it stays "← Back to Edu Dash".
+  - The four pages got data-back on their back link. offline.html is not changed yet (not in the project copy I work from).
+  - debug.html: new test "Back link (contact, legal, profile)" (part of "Latest changes").
+  - sw.js v23 (ui.js, i18n.js, profile.html changed). FALLBACK_VERSION 0.0.45.
