@@ -11,24 +11,15 @@
 //   { bodyEl, titleEl, t, auth, close, setMode, showError, focusFirst }
 //   and fills bodyEl / titleEl. See renderSignOut / renderForm below.
 //
-// Related files: auth-modal.css (look), auth-modal.i18n.js (texts), auth.js (backend).
+// Related files: ui.css (look), auth-modal.i18n.js (texts), auth.js (backend).
 import { prefs } from './store.js';
 import { auth }  from './auth.js';
 import { AUTH_STRINGS } from './auth-modal.i18n.js';
-import { html, mount } from './dom.js';
+import { html, mount, ensureUiCss } from './dom.js';
 
 // ── helpers ───────────────────────────────────────────────────
 const currentLang = () => prefs.get().lang || document.documentElement.lang || 'en';
 const t = (key) => AUTH_STRINGS[key]?.[currentLang()] ?? AUTH_STRINGS[key]?.en ?? key;
-
-function ensureStyles() {
-  if (document.getElementById('edu-auth-styles')) return;
-  const link = document.createElement('link');
-  link.id = 'edu-auth-styles';
-  link.rel = 'stylesheet';
-  link.href = new URL('./auth-modal.css', import.meta.url).href;
-  document.head.appendChild(link);
-}
 
 // ── state ─────────────────────────────────────────────────────
 let rootEl = null;
@@ -37,11 +28,16 @@ let lastFocused = null;
 const modes = new Map();
 
 export function registerAuthMode(name, render) { modes.set(name, render); }
+/** Text for an error thrown by auth.js (its message is a code such as ACCOUNT_EXISTS), in the current language. */
+export function authError(err) {
+  const k = 'err.' + (err && err.message);
+  return AUTH_STRINGS[k] ? t(k) : t('err.generic');
+}
 export function isAuthModalOpen() { return !!rootEl && !rootEl.hidden; }
 
 // ── dialog shell (created once) ───────────────────────────────
 function ensureModal() {
-  ensureStyles();
+  ensureUiCss();
   if (rootEl) return rootEl;
   const root = document.createElement('div');
   root.className = 'edu-auth-backdrop';
@@ -70,7 +66,7 @@ function ensureModal() {
 }
 
 function trapTab(e) {
-  const f = [...rootEl.querySelectorAll('button, input, a[href]')]
+  const f = [...rootEl.querySelectorAll('button, input, select, a[href]')]
     .filter((el) => !el.disabled && !el.closest('[hidden]'));
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1];
@@ -142,7 +138,7 @@ function renderSignOut({ bodyEl, titleEl, t, auth, close, showError }) {
       await auth.signOut();
       close();
     } catch (err) {
-      showError(bodyEl, err.message || 'Sign out failed');
+      showError(bodyEl, authError(err));
       btn.disabled = false;
     }
   };
@@ -207,7 +203,7 @@ function renderForm(ctx, isUp) {
       else      await auth.signIn(email, password);
       close();
     } catch (err) {
-      errorEl.textContent = err.message || 'Authentication failed';
+      errorEl.textContent = authError(err);
       errorEl.hidden = false;
       form.email.setAttribute('aria-invalid', 'true');
       form.password.setAttribute('aria-invalid', 'true');

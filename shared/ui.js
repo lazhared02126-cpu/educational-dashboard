@@ -3,6 +3,8 @@ import { prefs } from './store.js';
 import { auth }  from './auth.js';
 import { applyI18n } from './i18n.js';
 import { openAuthModal, isAuthModalOpen, refreshAuthModal } from './auth-modal.js';
+import './auth-signup.js';                 // side effect: two-step sign-up (questions + avatar)
+import { initWelcome } from './welcome.js';
 
 function currentLang() { return prefs.get().lang || document.documentElement.lang || 'en'; }
 
@@ -95,12 +97,30 @@ export function initLang(selectEl) {
 // ─── Auth modal lives in ./auth-modal.js (+ .css, .i18n.js) ───
 
 // ─── User chip ────────────────────────────────────────────────
+const PROFILE = { en: 'Profile', fr: 'Profil', ar: 'الملف الشخصي' };
+
 export function initUserChip() {
   const chip = document.getElementById('user-chip');
   if (!chip || inited.has(chip)) return;
   inited.add(chip);
 
+  // "Profile" link (opens /profile.html), shown only while signed in. Created here so every page and app gets it.
+  let plink = null;
+  const syncProfileLink = (user) => {
+    if (!user) { if (plink) { plink.remove(); plink = null; } return; }
+    if (!plink) {
+      plink = document.createElement('a');
+      plink.id = 'profile-link';
+      plink.className = 'header-btn';
+      plink.href = '/profile.html';
+      chip.before(plink);
+    }
+    plink.textContent = PROFILE[currentLang()] || PROFILE.en;
+    if (location.pathname === '/profile.html') plink.setAttribute('aria-current', 'page');
+  };
+
   auth.onChange((user) => {
+    syncProfileLink(user);
     if (user) {
       chip.textContent = user.name || user.email || 'You';
       chip.removeAttribute('data-i18n');
@@ -119,6 +139,7 @@ export function initUserChip() {
 
   window.addEventListener('edu:lang-changed', () => {
     if (!auth.getUser()) applyI18n(chip);
+    syncProfileLink(auth.getUser());
     if (isAuthModalOpen()) refreshAuthModal();
   });
 }
@@ -168,6 +189,7 @@ export function initHeader() {
     initTheme();
     initLang();
     initUserChip();
+    initWelcome();
     initConnectionStatus();
     initPageA11y();
   };

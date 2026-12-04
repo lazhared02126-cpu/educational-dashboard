@@ -1,0 +1,187 @@
+/**
+ * MODULE STYLES  -  /arabic/y1s/catLiterature/module1
+ * Loaded by every lesson page of this folder, AFTER /arabic/assets/css/styles.css.
+ *
+ * LITERATURE LESSON KIT (Year 1 secondary).
+ * Blocks: .lit-box (intro / author), .lit-card (a section), .lit-poem (verse, sadr | ajz),
+ * .lit-table (vocabulary, prosody), .lit-rule (rule / lexical note), .lit-q + .lit-answer-btn + .lit-answer
+ * (question with show/hide answer, behaviour in module.js).
+ * To reuse: copy this file as module.css into every other catLiterature module of the SAME year.
+ * All selectors start with [data-module^="catLiterature/"], so the same file works in each module folder.
+ * Another category/year: change the scope prefix and the colour variables below, keep the rest.
+ *
+ * Rules kept: scoped selectors, no !important, both themes, WCAG AA contrast (checked),
+ * logical properties (RTL/LTR), no external fonts, visible focus (--focus), print = answers shown.
+ */
+
+/* ── Scope + colours (only the Literature accent lives here) ───────────── */
+[data-module^="catLiterature/"] {
+  --lesson-accent: #6a4c93;        /* 6.9:1 on --card */
+  --lesson-on-accent: #ffffff;     /* text on a filled accent button, 6.9:1 */
+  --lesson-tint: #f4effb;          /* quiet panel background */
+  --lesson-tint-strong: #e9e0f6;   /* answer / table-header background */
+  --lesson-line: #cfc3e3;
+  --lesson-mark: #8a4a00;          /* highlighted notes, 6.1:1 on tint */
+}
+html[data-mode="dark"] [data-module^="catLiterature/"] {
+  --lesson-accent: #cbb9f0;        /* 8.5:1 on --card */
+  --lesson-on-accent: #1d1633;     /* 9.7:1 on accent */
+  --lesson-tint: #2a2536;
+  --lesson-tint-strong: #332c44;
+  --lesson-line: #4a4260;
+  --lesson-mark: #f0b968;
+}
+
+/* ── Page frame: lessons need more width than the 720px default ───────── */
+[data-module^="catLiterature/"] main { max-width: 60rem; padding-inline: 1rem; }
+[data-module^="catLiterature/"] .lit-lead { color: var(--muted); margin: 0 0 1rem; font-size: 1.05rem; }
+[data-module^="catLiterature/"] .lit-lesson { line-height: 1.9; }
+[data-module^="catLiterature/"] .lit-lesson p { margin: 0 0 .85rem; }
+[data-module^="catLiterature/"] .lit-lesson ul,
+[data-module^="catLiterature/"] .lit-lesson ol { margin: 0 0 .85rem; padding-inline-start: 1.5rem; }
+[data-module^="catLiterature/"] .lit-lesson li { margin-block: .25rem; }
+[data-module^="catLiterature/"] .lit-lesson strong { color: var(--lesson-accent); }
+
+/* ── Sections ──────────────────────────────────────────────────────────── */
+[data-module^="catLiterature/"] .lit-card,
+[data-module^="catLiterature/"] .lit-box {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+  margin-block: 1.25rem;
+}
+[data-module^="catLiterature/"] .lit-box {
+  background: var(--lesson-tint);
+  border-color: var(--lesson-line);
+  border-inline-start: 5px solid var(--lesson-accent);
+}
+[data-module^="catLiterature/"] .lit-box--note { border-inline-start-color: var(--lesson-mark); }
+[data-module^="catLiterature/"] .lit-card--analysis { border-top: 4px solid var(--lesson-accent); }
+
+[data-module^="catLiterature/"] .lit-title {
+  margin: 0 0 .85rem;
+  padding-bottom: .5rem;
+  font-size: 1.25rem;
+  color: var(--lesson-accent);
+  border-bottom: 2px solid var(--lesson-line);
+}
+[data-module^="catLiterature/"] .lit-subhead { margin: 0 0 .6rem; font-size: 1.1rem; color: var(--lesson-accent); }
+[data-module^="catLiterature/"] .lit-subhead--minor { margin-top: 1.25rem; font-size: 1.05rem; }
+[data-module^="catLiterature/"] .lit-hint { color: var(--lesson-mark); font-weight: 600; }
+[data-module^="catLiterature/"] .lit-source { text-align: center; color: var(--muted); font-style: italic; margin: .75rem 0 0; }
+
+/* Rule / lexical note */
+[data-module^="catLiterature/"] .lit-rule {
+  background: var(--lesson-tint);
+  border: 1px solid var(--lesson-line);
+  border-inline-start: 5px solid var(--lesson-accent);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin-block: 1rem;
+}
+
+/* ── Poem: sadr | ajz, stacks on narrow screens ────────────────────────── */
+[data-module^="catLiterature/"] .lit-poem {
+  background: var(--lesson-tint);
+  border-inline-start: 4px solid var(--lesson-accent);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-block: .75rem;
+  font-family: "Traditional Arabic", "Amiri", "Noto Naskh Arabic", var(--font-stack);
+  font-size: 1.35rem;
+  line-height: 2.1;
+  text-align: center;
+}
+[data-module^="catLiterature/"] .lit-poem__line {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  column-gap: .75rem;
+  margin-block-end: .9rem;
+}
+[data-module^="catLiterature/"] .lit-poem__sadr { text-align: end; font-weight: 600; color: var(--lesson-accent); }
+[data-module^="catLiterature/"] .lit-poem__ajz  { text-align: start; }
+[data-module^="catLiterature/"] .lit-poem__sep  { color: var(--lesson-accent); opacity: .7; }
+[data-module^="catLiterature/"] .lit-poem__gap  { width: 60%; margin: 1.1rem auto; border-bottom: 2px dashed var(--lesson-line); }
+
+/* ── Tables ────────────────────────────────────────────────────────────── */
+[data-module^="catLiterature/"] .lit-table-wrap { overflow-x: auto; margin-block: .75rem; }
+[data-module^="catLiterature/"] .lit-table-wrap:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[data-module^="catLiterature/"] .lit-table { width: 100%; border-collapse: collapse; }
+[data-module^="catLiterature/"] .lit-table th,
+[data-module^="catLiterature/"] .lit-table td { padding: .6rem .75rem; border: 1px solid var(--lesson-line); text-align: start; vertical-align: top; }
+[data-module^="catLiterature/"] .lit-table thead th { background: var(--lesson-accent); color: var(--lesson-on-accent); text-align: center; }
+[data-module^="catLiterature/"] .lit-table tbody th { background: var(--lesson-tint); font-weight: 700; white-space: nowrap; }
+[data-module^="catLiterature/"] .lit-table tbody tr:nth-child(even) td { background: var(--lesson-tint); }
+[data-module^="catLiterature/"] .lit-table--center td { text-align: center; }
+[data-module^="catLiterature/"] .lit-table--center tbody th { white-space: normal; }
+
+/* ── Question + show / hide answer ─────────────────────────────────────── */
+[data-module^="catLiterature/"] .lit-q {
+  background: var(--lesson-tint);
+  border-inline-start: 4px solid var(--lesson-accent);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin-block: 1rem;
+}
+[data-module^="catLiterature/"] .lit-q__title { margin: 0 0 .6rem; font-size: 1.05rem; line-height: 1.7; color: var(--lesson-accent); }
+[data-module^="catLiterature/"] .lit-answer-btn {
+  min-height: 44px;
+  padding: .5rem 1.1rem;
+  font: inherit;
+  cursor: pointer;
+  color: var(--lesson-on-accent);
+  background: var(--lesson-accent);
+  border: 0;
+  border-radius: 8px;
+}
+[data-module^="catLiterature/"] .lit-answer-btn:hover { filter: brightness(1.08); }
+[data-module^="catLiterature/"] .lit-answer-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[data-module^="catLiterature/"] .lit-answer {
+  margin-top: .85rem;
+  padding: .85rem 1rem;
+  background: var(--lesson-tint-strong);
+  border-inline-start: 3px solid var(--lesson-accent);
+  border-radius: 10px;
+}
+[data-module^="catLiterature/"] .lit-answer[hidden] { display: none; }
+[data-module^="catLiterature/"] .lit-answer > :last-child { margin-bottom: 0; }
+
+/* ── Lesson navigation ─────────────────────────────────────────────────── */
+[data-module^="catLiterature/"] .lit-nav { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-block: 1.5rem; }
+[data-module^="catLiterature/"] .lit-nav__link {
+  min-height: 44px; display: inline-flex; align-items: center; padding: .5rem 1.1rem;
+  color: var(--lesson-on-accent); background: var(--lesson-accent); border-radius: 8px; text-decoration: none;
+}
+[data-module^="catLiterature/"] .lit-nav__link:hover { filter: brightness(1.08); }
+[data-module^="catLiterature/"] .lit-nav__link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ── Small screens ─────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  [data-module^="catLiterature/"] .lit-card,
+  [data-module^="catLiterature/"] .lit-box { padding: .9rem; }
+  [data-module^="catLiterature/"] .lit-poem { font-size: 1.15rem; padding: .85rem; }
+  [data-module^="catLiterature/"] .lit-poem__line { grid-template-columns: 1fr; margin-block-end: 1rem; }
+  [data-module^="catLiterature/"] .lit-poem__sadr,
+  [data-module^="catLiterature/"] .lit-poem__ajz { text-align: center; }
+  [data-module^="catLiterature/"] .lit-poem__sep { display: none; }
+  [data-module^="catLiterature/"] .lit-nav { flex-direction: column; }
+}
+
+/* ── Print / PDF: show every answer, drop the controls ─────────────────── */
+@media print {
+  [data-module^="catLiterature/"] .lit-answer-btn,
+  [data-module^="catLiterature/"] .lit-nav { display: none; }
+  [data-module^="catLiterature/"] .lit-answer[hidden] { display: block; }
+  [data-module^="catLiterature/"] .lit-card,
+  [data-module^="catLiterature/"] .lit-box,
+  [data-module^="catLiterature/"] .lit-q,
+  [data-module^="catLiterature/"] .lit-rule,
+  [data-module^="catLiterature/"] .lit-poem { break-inside: avoid; border-color: #bbb; background: #fff; }
+  [data-module^="catLiterature/"] .lit-lesson strong,
+  [data-module^="catLiterature/"] .lit-title,
+  [data-module^="catLiterature/"] .lit-subhead,
+  [data-module^="catLiterature/"] .lit-q__title { color: #000; }
+  [data-module^="catLiterature/"] .lit-table thead th { background: #eee; color: #000; }
+}

@@ -1,0 +1,253 @@
+/* shared/ui.css — ONE stylesheet for the shared interface pieces (0.0.40). It replaces four files:
+     1. sign in / sign up / sign out dialog + avatar picker   (was auth-modal.css)
+     2. avatar circle + welcome bar                           (was avatar.css)
+     3. lesson toolbar (screen) + PDF layout (print)          (was lesson-tools.css)
+     4. search box of the app home pages                      (was search.css)
+   Theme through the CSS variables of the app stylesheet (--card --fg --muted --line --accent --accent-soft
+   --accent-strong --link --focus --control-border ...). Every class here has its own prefix (edu-, lt-, site-search)
+   and does not touch the lesson/module styles. Loaded by <link> on the home pages and generated lessons;
+   other pages get it from ensureUiCss() in shared/dom.js (it adds the link only when it is missing). */
+
+/* ═══════════════ 1. Sign in / sign up dialog (was auth-modal.css) ═══════════════ */
+/* IMPORTANT: these rules set `display`, which beats the browser's default
+   [hidden]{display:none}. Without the rules below the dialog could never be
+   closed with `el.hidden = true`. */
+.edu-auth-backdrop[hidden],
+.edu-auth-field[hidden],
+.edu-auth-error[hidden] { display: none !important; }
+
+.edu-auth-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9500;
+  padding: 1rem;
+  animation: eduAuthFadeIn 0.18s ease;
+}
+@keyframes eduAuthFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.edu-auth-modal {
+  background: var(--card, #fff);
+  color: var(--fg, #1e293b);
+  border-radius: 16px;
+  width: 100%; max-width: 400px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  border-top: 4px solid var(--accent, #4a7fd9);
+  font-family: var(--font-stack, system-ui, sans-serif);
+  animation: eduAuthSlideIn 0.22s ease;
+}
+@keyframes eduAuthSlideIn {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+.edu-auth-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 1.5rem 0.75rem;
+  border-bottom: 1px solid var(--line, #e2dcd4);
+}
+.edu-auth-title { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.edu-auth-close {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--line, #e2dcd4);
+  background: transparent; cursor: pointer;
+  color: var(--muted, #5a6c7d);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: inherit;
+}
+.edu-auth-close:hover { color: var(--accent, #4a7fd9); border-color: var(--accent, #4a7fd9); }
+.edu-auth-body { padding: 1.25rem 1.5rem; }
+.edu-auth-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
+.edu-auth-field > span { font-size: 0.8rem; font-weight: 600; color: var(--muted, #5a6c7d); }
+.edu-auth-field > input,
+.edu-auth-field > select {
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid var(--control-border, #77838f);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  color: var(--fg, #1e293b);
+  font-family: inherit; font-size: 0.9rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.edu-auth-field > input:focus,
+.edu-auth-field > select:focus {
+  outline: 3px solid var(--focus, #1d4ed8);
+  outline-offset: 1px;
+  border-color: var(--accent, #4a7fd9);
+}
+.edu-auth-error {
+  color: #b00020;
+  font-size: 0.85rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  background: #fdeaea;
+  border-radius: 8px;
+}
+html[data-mode="dark"] .edu-auth-error { background: #3d1c1c; color: #ff8080; }
+.edu-auth-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.edu-auth-btn {
+  padding: 0.55rem 1rem; border-radius: 22px; border: none;
+  font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  font-family: inherit; transition: all 0.2s; flex: 1;
+}
+.edu-auth-btn--primary { background: var(--accent-strong, #2f63bf); color: var(--on-accent, #fff); }
+.edu-auth-btn--primary:hover { filter: brightness(0.92); }
+.edu-auth-btn--primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.edu-auth-btn--ghost {
+  background: transparent;
+  border: 1.5px solid var(--line, #e2dcd4);
+  color: var(--fg, #1e293b);
+}
+.edu-auth-btn--ghost:hover { border-color: var(--accent, #4a7fd9); color: var(--accent, #4a7fd9); }
+.edu-auth-switch {
+  text-align: center; font-size: 0.85rem; color: var(--muted, #5a6c7d);
+  margin: 1rem 0 0;
+}
+.edu-auth-switch button {
+  background: none; border: none;
+  color: var(--link, #2f63bf);
+  font-weight: 600; cursor: pointer;
+  font-family: inherit; font-size: 0.85rem;
+  text-decoration: underline; padding: 0;
+}
+.edu-auth-signout p {
+  margin: 0 0 1rem; font-size: 0.95rem; color: var(--fg, #1e293b);
+}
+
+/* sign-up: steps, avatar picker */
+.edu-auth-step { margin: 0 0 0.9rem; font-size: 0.8rem; font-weight: 600; color: var(--muted, #5a6c7d); }
+.edu-auth-note { margin: 0 0 0.9rem; font-size: 0.85rem; color: var(--muted, #5a6c7d); }
+.edu-auth-check { display: flex; align-items: center; gap: 0.5rem; margin: -0.35rem 0 0.85rem; font-size: 0.85rem; }
+.edu-auth-group { border: 0; margin: 0 0 0.9rem; padding: 0; min-inline-size: 0; }
+.edu-auth-group > legend { padding: 0; margin-block-end: 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--muted, #5a6c7d); }
+.edu-avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.edu-avatar-opt { position: relative; display: block; cursor: pointer; }
+.edu-avatar-opt__face {
+  display: grid; place-items: center; min-block-size: 48px; font-size: 1.7rem; line-height: 1;
+  border: 2px solid var(--line, #e2dcd4); border-radius: 12px; background: var(--card, #fff);
+}
+.edu-avatar-opt:hover .edu-avatar-opt__face { border-color: var(--accent, #4a7fd9); }
+.edu-avatar-opt input:checked + .edu-avatar-opt__face { border-color: var(--accent, #4a7fd9); background: var(--accent-soft, #f0f5fc); }
+.edu-avatar-opt input:focus-visible + .edu-avatar-opt__face { outline: 3px solid var(--focus, #1d4ed8); outline-offset: 2px; }
+.edu-avatar-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-block-start: 0.7rem; }
+.edu-avatar-tools .edu-auth-btn { flex: none; padding-block: 0.4rem; font-size: 0.85rem; }
+.edu-avatar-upload:focus-within { outline: 3px solid var(--focus, #1d4ed8); outline-offset: 2px; }
+.edu-avatar-hint { margin: 0.5rem 0 0; font-size: 0.8rem; color: var(--muted, #5a6c7d); }
+
+@media (prefers-reduced-motion: reduce) {
+  .edu-auth-backdrop, .edu-auth-modal { animation: none; }
+}
+
+/* ═══════════════ 2. Avatar and welcome bar (was avatar.css) ═══════════════ */
+.edu-avatar {
+  flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
+  inline-size: 44px; block-size: 44px; border-radius: 50%; overflow: hidden;
+  background: var(--accent-soft, #f0f5fc); color: var(--fg, #1e293b);
+  border: 2px solid var(--accent, #4a7fd9);
+  font-size: 1.5rem; font-weight: 700; line-height: 1; object-fit: cover;
+}
+.edu-avatar--lg { inline-size: 72px; block-size: 72px; font-size: 2.2rem; }
+
+.edu-welcome {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: var(--accent-soft, #f0f5fc); color: var(--fg, #1e293b);
+  border-block-end: 1px solid var(--line, #e2dcd4);
+}
+.edu-welcome__text { flex: 1; min-inline-size: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.edu-welcome__close {
+  flex: none; inline-size: 32px; block-size: 32px; border-radius: 50%;
+  border: 1px solid var(--line, #e2dcd4); background: transparent; color: var(--muted, #5a6c7d);
+  cursor: pointer; font-family: inherit;
+}
+.edu-welcome__close:hover { color: var(--accent, #4a7fd9); border-color: var(--accent, #4a7fd9); }
+.edu-welcome__close:focus-visible { outline: 3px solid var(--focus, #1d4ed8); outline-offset: 2px; }
+
+@media print { .edu-welcome { display: none; } }
+
+/* ═══════════════ 3. Lesson toolbar and PDF layout (was lesson-tools.css) ═══════════════ */
+/* ── screen ── */
+.lesson-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 1rem; position: relative; }
+.lt-btn, .lt-link {
+  min-height: 44px; padding: .5rem 1rem; font: inherit; cursor: pointer;
+  color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+}
+.lt-btn:hover, .lt-link:hover { background: var(--card-hover, var(--card)); border-color: var(--line-hover, var(--line)); }
+.lt-btn:focus-visible, .lt-link:focus-visible, .lt-share-list a:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }
+.lt-status { color: var(--muted); font-size: .9rem; }
+.lt-share-list {
+  flex-basis: 100%; list-style: none; margin: 0; padding: .5rem; display: flex; flex-wrap: wrap; gap: .25rem .75rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+}
+.lt-share-list[hidden] { display: none; }
+.lt-share-list a, .lt-share-list .lt-link { color: var(--link, var(--fg)); display: inline-block; padding: .5rem .25rem; border: 0; background: none; text-decoration: underline; }
+.lt-print-header, .lt-print-footer { display: none; }
+
+/* ── print ──
+   Only for lesson pages: every print rule below is tied to html[data-print-ok], which lesson-tools.js sets.
+   :where() keeps the specificity of the old selectors, so a module's own print rules win exactly as before. */
+@page {
+  size: A4;
+  margin: 18mm 15mm 22mm;
+  @bottom-center { content: var(--lt-page-label, "") counter(page) " / " counter(pages); font: 9pt system-ui, sans-serif; color: #444; vertical-align: bottom; padding-bottom: 4mm; }
+}
+@media print {
+  html[data-print-ok], html[data-print-ok][data-mode="dark"] { --bg: #fff; --fg: #000; --card: #fff; --line: #bbb; --muted: #333; --link: #000; }
+  :where(html[data-print-ok]) body { background: #fff !important; color: #000 !important; }
+  :where(html[data-print-ok]) :is(.app-header, .app-footer, .lesson-tools, #install-btn, [data-include]) { display: none !important; }
+  :where(html[data-print-ok]) main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  :where(html[data-print-ok]) :is(h2, h3, figure, img, table, pre) { break-inside: avoid; }
+  :where(html[data-print-ok]) a { color: #000; text-decoration: none; }
+
+  /* header = first thing on the first page, footer = last thing on the last page (normal flow: reliable in every browser) */
+  :where(html[data-print-ok]) body { display: flex; flex-direction: column; }
+  :where(html[data-print-ok]) body > main { width: 100%; box-sizing: border-box; }
+  :where(html[data-print-ok]) :is(.skip-link, .sr-only, button, .lt-btn, .lt-status) { display: none !important; }
+  .lt-print-header {
+    display: block; position: static; order: -1; margin: 0 0 6mm; padding-bottom: 3mm;
+    border-bottom: 1.5px solid #000; color: #000; background: #fff; font-family: system-ui, "Noto Sans Arabic", sans-serif;
+  }
+  .lt-ph1 { display: flex; align-items: center; gap: 3mm; font-size: 13pt; font-weight: 700; }
+  .lt-ph1 img { width: 8mm; height: 8mm; }
+  .lt-ph2 { font-size: 9pt; color: #333; margin-top: 1.5mm; }
+  .lt-ph3 { font-size: 15pt; font-weight: 700; margin-top: 2mm; }
+  .lt-print-footer {
+    display: block; position: static; order: 99; margin-top: 10mm;
+    border-top: 1px solid #888; padding-top: 1.5mm; font-size: 8.5pt; color: #333; font-family: system-ui, "Noto Sans Arabic", sans-serif;
+  }
+
+  /* not an official registered member: print nothing but a notice */
+  html[data-print-ok="false"] body > * { display: none !important; }
+  html[data-print-ok="false"] body::before { content: var(--lt-print-msg, "Sign in to print."); display: block; padding: 20mm; font: 14pt system-ui, sans-serif; }
+}
+
+/* ═══════════════ 4. Search box (was search.css) ═══════════════ */
+.site-search { margin: 0 0 1.25rem; }
+.site-search__label { display: block; font-weight: 600; margin-block-end: .35rem; }
+.site-search__row { position: relative; }
+.site-search__input {
+  width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; color: var(--fg);
+  padding: .55rem 2.75rem .55rem .9rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+html[dir="rtl"] .site-search__input { padding: .55rem .9rem .55rem 2.75rem; }
+.site-search__input:focus-visible, .site-search__clear:focus-visible, .site-search__item a:focus-visible {
+  outline: 3px solid var(--accent, currentColor); outline-offset: 2px;
+}
+.site-search__clear {
+  position: absolute; inset-block: 0; inset-inline-end: 0; width: 44px; border: 0; background: none;
+  color: var(--muted); font-size: 1rem; cursor: pointer;
+}
+.site-search__clear[hidden] { display: none; }
+.site-search__status { min-height: 1.4em; margin: .5rem 0; color: var(--muted); font-size: .9rem; }
+.site-search__list { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: .5rem; }
+.site-search__item a {
+  display: block; padding: .7rem .95rem; text-decoration: none; color: var(--fg);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+.site-search__item a:hover { background: var(--card-hover, var(--card)); border-color: var(--accent, var(--line)); }
+.site-search__name { display: block; font-weight: 600; }
+.site-search__trail { display: block; margin-top: .15rem; color: var(--muted); font-size: .85rem; }
+/* the grid has display:grid, which would otherwise ignore the hidden attribute */
+.launcher-grid[hidden] { display: none; }
+@media print { .site-search { display: none; } }

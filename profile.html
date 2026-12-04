@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My profile — Edu Dash</title>
+  <meta name="description" content="Your Edu Dash profile.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4a7fd9">
+  <link rel="icon" href="/arabic/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">
+  <link rel="apple-touch-icon" href="/arabic/assets/icons/icon-192x192.png">
+  <link rel="stylesheet" href="/arabic/assets/css/styles.css">
+  <link rel="stylesheet" href="/shared/ui.css">
+
+  <!-- Pre-paint theme + lang so there is no flash -->
+  <script>
+    try {
+      const p = (JSON.parse(localStorage.getItem('edu:data') || 'null') || {}).prefs || {};
+      const m = p.mode || JSON.parse(localStorage.getItem('edu:mode') || '"light"');
+      const l = p.lang || JSON.parse(localStorage.getItem('edu:lang') || '"en"');
+      document.documentElement.dataset.mode = m;
+      document.documentElement.lang = l;
+      document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';
+    } catch {}
+  </script>
+
+  <script>
+    window.I18N = {
+      'app.title':         { en: 'Edu Dash',           fr: 'Edu Dash',              ar: 'إديو داش' },
+      'nav.signin':        { en: 'Sign in',            fr: 'Connexion',             ar: 'تسجيل الدخول' },
+      'nav.install':       { en: 'Install',            fr: 'Installer',             ar: 'تثبيت' },
+      'nav.addHome':       { en: 'Add to Home',        fr: 'Ajouter à l’accueil',   ar: 'أضف للشاشة' },
+      'nav.lang':          { en: 'Language',           fr: 'Langue',                ar: 'اللغة' },
+      'nav.theme':         { en: 'Toggle theme',       fr: 'Changer de thème',      ar: 'تبديل المظهر' },
+      'nav.statusOnline':  { en: 'Online',             fr: 'En ligne',              ar: 'متصل' },
+      'nav.statusOffline': { en: 'Offline',            fr: 'Hors ligne',            ar: 'غير متصل' },
+
+      'footer.version':         { en: 'Version',                  fr: 'Version',                  ar: 'الإصدار' },
+      'footer.copy':            { en: 'Edu Dash',                 fr: 'Edu Dash',                 ar: 'إديو داش' },
+      'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
+      'footer.terms':           { en: 'Terms of Use',             fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
+      'footer.contact':         { en: 'Contact',                  fr: 'Contact',                  ar: 'اتصل بنا' },
+      'footer.developer':       { en: 'Developed by: Mejri Ziad', fr: 'Développé par : Mejri Ziad', ar: 'طُوِّر بواسطة: ماجري زياد' },
+      'footer.hosted':          { en: 'Hosted on GitHub and Netlify', fr: 'Hébergé sur GitHub et Netlify', ar: 'مستضاف على GitHub وNetlify' },
+
+      'profile.back':      { en: '← Back to Edu Dash', fr: '← Retour à Edu Dash', ar: 'العودة إلى إديو داش →' }
+    };
+  </script>
+</head>
+<body data-page="profile">
+
+  <header class="app-header">
+    <div class="app-header__inner">
+      <h1 class="app-header__title">
+        <img src="/arabic/assets/icons/icon-96x96.png"
+             alt="" width="26" height="26"
+             class="app-header__icon">
+        <span data-i18n="app.title">Edu Dash</span>
+      </h1>
+
+      <div class="app-header__controls">
+        <span class="app-header__status" title="Online">
+          <span class="status-dot"></span>
+        </span>
+
+        <button id="install-btn" type="button" hidden
+                class="header-btn"
+                data-i18n="nav.install">Install</button>
+
+        <select id="lang-sel" class="lang-select"
+                aria-label="Language"
+                data-i18n-attr="aria-label:nav.lang">
+          <option value="en" lang="en">English</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="ar" lang="ar">العربية</option>
+        </select>
+
+        <button id="theme-btn" type="button"
+                class="theme-toggle"
+                aria-label="Toggle theme"
+                data-i18n-attr="aria-label:nav.theme">
+          <span class="icon-sun"  aria-hidden="true">☀</span>
+          <span class="icon-moon" aria-hidden="true">☽</span>
+        </button>
+
+        <button id="user-chip" type="button"
+                class="header-btn"
+                data-i18n="nav.signin">Sign in</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="profile-main">
+    <p class="profile-back"><a class="header-btn" href="/" data-i18n="profile.back">← Back to Edu Dash</a></p>
+    <div id="profileRoot"></div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer__grid">
+      <div class="app-footer__col">
+        <span data-i18n="footer.version">Version</span>
+        <span data-i18n="footer.copy">Edu Dash</span>
+      </div>
+
+      <div class="app-footer__col app-footer__col--links">
+        <a href="/privacyPolicy.html" data-i18n="footer.confidentiality">Confidentiality Policy</a>
+        <a href="/termsOfUse.html"    data-i18n="footer.terms">Terms of Use</a>
+        <a href="/contact.html"       data-i18n="footer.contact">Contact</a>
+      </div>
+
+      <div class="app-footer__col app-footer__col--dev">
+        <span data-i18n="footer.developer">Developed by: Mejri Ziad</span>
+        <span data-i18n="footer.hosted">Hosted on GitHub and Netlify</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/register-sw.js" defer></script>
+  <script type="module">
+    import { initHeader }        from '/shared/ui.js';
+    import { initInstallButton } from '/shared/install.js';
+    import '/shared/i18n.js';
+    import { initProfile }       from '/shared/profile.js';
+    initHeader(); initInstallButton();
+    initProfile();
+  </script>
+</body>
+</html>

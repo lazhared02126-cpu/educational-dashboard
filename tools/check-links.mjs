@@ -6,11 +6,11 @@
 //   node tools/check-links.mjs --list       print every missing link, not only the first 15
 //
 // Checks
-//   1. every `link` in arabic/ and philo/ data_curriculum.js points to a real file (exact letter case)
-//   2. apps.json, data_apps.js and shared/config.js describe the same apps; entry page, manifest, icons exist
+//   1. every `link` in each app's data_curriculum.js points to a real file (exact letter case)
+//   2. apps.json (the only list of apps) is complete: card text en/fr/ar, palettes, entry page, manifest, icons exist
 //   3. manifest start_url / shortcuts / icons exist
 //   4. every file in the sw.js SHELL list exists
-//   5. no leftover "year7" string inside arabic/ or philo/ (the folder is y7b)
+//   5. no leftover "year7" string inside the app folders (the folder is y7b)
 //   6. versions.log has entries, and lesson-tools.js FALLBACK_VERSION matches the latest one
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,11 @@ const ARGS = new Set(process.argv.slice(2));
 const STRICT = ARGS.has('--strict');
 const WARN_ONLY = ARGS.has('--warn-only');
 const LIST = ARGS.has('--list');
-const APP_DIRS = ['arabic', 'philo'];
+// The apps come from apps.json (nothing hardcoded). CURRICULUM_DIRS = the apps marked "curriculum": true.
+let APPS_LIST = [];
+try { APPS_LIST = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps.json'), 'utf8')).apps || []; } catch { /* reported by checkRegistry */ }
+const APP_DIRS = APPS_LIST.map((a) => a.id);
+const CURRICULUM_DIRS = APPS_LIST.filter((a) => a.curriculum).map((a) => a.id);
 
 const errors = [];
 const warnings = [];
@@ -123,30 +127,27 @@ function checkCurriculum(app) {
 function checkRegistry() {
   let list;
   try { list = JSON.parse(readText('apps.json')).apps || []; } catch (e) { err(`apps.json: ${e.message}`); return; }
-  let launcher = [];
-  let config = {};
-  try { launcher = runScript('data_apps.js').APPS || []; } catch (e) { err(`data_apps.js: ${e.message}`); }
-  try { config = runScript('shared/config.js', true).CONFIG || {}; } catch (e) { err(`shared/config.js: ${e.message}`); }
-  const byId = new Map(launcher.map((a) => [a.id, a]));
-  const cfgApps = config.apps || {};
-  const ids = new Set(list.map((a) => a.id));
-
+  if (!list.length) err('apps.json: no apps listed');
+  const seen = new Set();
   for (const a of list) {
     const w = `apps.json [${a.id}]`;
-    const d = byId.get(a.id);
-    if (!d) err(`${w}: missing in data_apps.js`);
-    else if (d.link !== a.path) err(`${w}: path ${a.path} differs from data_apps.js link ${d.link}`);
-    const c = cfgApps[a.id];
-    if (!c) err(`${w}: missing in shared/config.js apps`);
-    else if (c.url !== a.path) err(`${w}: path ${a.path} differs from shared/config.js url ${c.url}`);
+    if (seen.has(a.id)) err(`${w}: id appears twice`);
+    seen.add(a.id);
+    if (a.path !== `/${a.id}/`) err(`${w}: path ${a.path} should be /${a.id}/`);
+    for (const l of ['en', 'fr', 'ar']) {
+      if (!a[l] || !a[l].name || !a[l].description) err(`${w}: launcher card text missing for "${l}" (name + description)`);
+    }
+    for (const k of ['lightModePalette', 'darkModePalette']) {
+      if (!a[k] || !a[k].accent || !a[k].iconBg) err(`${w}: ${k} needs accent and iconBg`);
+    }
     if (!fileExists(a.path)) err(`${w}: entry page ${a.path} not found`);
     if (!fileExists(`/${a.id}/manifest.webmanifest`)) err(`${w}: /${a.id}/manifest.webmanifest not found`);
     if (a.icon && !fileExists(a.icon)) err(`${w}: icon ${a.icon} not found`);
-    if (d && d.icon && !fileExists(d.icon)) err(`data_apps.js [${a.id}]: icon ${d.icon} not found`);
+    if (a.curriculum && !fileExists(`/${a.id}/data_curriculum.js`)) err(`${w}: marked "curriculum": true but /${a.id}/data_curriculum.js not found`);
   }
-  for (const d of launcher) if (!ids.has(d.id)) err(`data_apps.js [${d.id}]: missing in apps.json (the service worker would not precache it)`);
-  for (const id of Object.keys(cfgApps)) if (!ids.has(id)) err(`shared/config.js [${id}]: missing in apps.json`);
-  info.push(`registry: ${list.length} app(s) in apps.json, ${launcher.length} in data_apps.js, ${Object.keys(cfgApps).length} in config.js`);
+  if (fileExists('/data_apps.js')) warn('data_apps.js still exists: apps.json replaced it, delete the file');
+  if (/\bapps\s*:\s*\{/.test(readText('shared/config.js'))) warn('shared/config.js still has an apps map: apps.json is the only list now');
+  info.push(`registry: ${list.length} app(s) in apps.json (${CURRICULUM_DIRS.length} with a curriculum)`);
 }
 
 // ── 3. manifests ─────────────────────────────────────────────────
@@ -230,7 +231,7 @@ function checkVersion() {
 function guard(name, fn) {
   try { fn(); } catch (e) { err(`internal error in ${name}: ${e && e.message ? e.message : e}`); }
 }
-APP_DIRS.forEach((a) => guard(`curriculum ${a}`, () => checkCurriculum(a)));
+CURRICULUM_DIRS.forEach((a) => guard(`curriculum ${a}`, () => checkCurriculum(a)));
 guard('registry', checkRegistry);
 APP_DIRS.forEach((a) => guard(`manifest ${a}`, () => checkManifest(a)));
 guard('service worker', checkServiceWorker);

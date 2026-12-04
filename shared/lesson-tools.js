@@ -12,14 +12,14 @@
 //     The preview image comes from the <meta property="og:image"> tags written by the generator.
 //
 // NOTE: the registered-user check is client-side (hides the feature, it is not security).
-import { CONFIG } from './config.js';
+import { CONFIG, loadApps } from './config.js';
 import { auth } from './auth.js';
 import { openAuthModal } from './auth-modal.js';
 
 const REQUIRED_KEY = 'official_registered';          // key in the session user object
 const REQUIRE_OFFICIAL = CONFIG.requireOfficialToPrint !== false;
 const DEVELOPER = 'Mejri Ziad';
-const FALLBACK_VERSION = '0.0.27';
+const FALLBACK_VERSION = '0.0.40';
 
 const T = {
   en: { pdf: 'Download PDF', share: 'Share', tools: 'Lesson tools', needLogin: 'PDF download is reserved for registered members. Please sign in.',
@@ -50,7 +50,8 @@ function syncGate() {
 // ── where is this lesson in the curriculum ──────────────────────
 async function loadCurriculum(app) {
   if (window.CURRICULUM) return window.CURRICULUM;
-  if (app !== 'arabic' && app !== 'philo') return null;
+  const entry = (await loadApps()).find((a) => a.id === app);
+  if (!entry || !entry.curriculum) return null;     // only apps marked "curriculum": true in apps.json have a data_curriculum.js
   await new Promise((res) => {
     const s = document.createElement('script');
     s.src = `/${app}/data_curriculum.js`; s.onload = res; s.onerror = res;
@@ -114,10 +115,12 @@ fetch('/versions.log').then((r) => r.ok ? r.text() : '').then((txt) => {
 
 // ── print-only header / footer ──────────────────────────────────
 const state = { trail: [], title: '', app: 'arabic' };
+let appsList = [];                                   // /apps.json (names, which apps have a curriculum)
+loadApps().then((l) => { appsList = l; });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function appName() {
   const i = (window.I18N || {})['app.title'];
-  return (i && (i[lang()] || i.en)) || (CONFIG.apps[state.app] && CONFIG.apps[state.app].name) || 'Edu Dash';
+  return (i && (i[lang()] || i.en)) || (appsList.find((a) => a.id === state.app) || {}).short_name || 'Edu Dash';
 }
 function buildPrintBlocks() {
   document.querySelectorAll('.lt-print-header, .lt-print-footer').forEach((n) => n.remove());

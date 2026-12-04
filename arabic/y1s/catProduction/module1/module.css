@@ -1,32 +1,191 @@
 /**
  * MODULE STYLES  -  /arabic/y1s/catProduction/module1
  * Loaded by every lesson page of this folder, AFTER /arabic/assets/css/styles.css.
- * Purpose: look & feel shared by the lessons of THIS module only
- * (images, a colour accent, a special block layout).
  *
- * DO
- *   - Start every selector with the scope below, so nothing leaks to other pages.
- *   - Change colours through the custom properties (--lesson-accent ...), not by
- *     re-styling every element.
- *   - Give BOTH themes a value: the default (light) and html[data-mode="dark"].
- *   - Keep text contrast at WCAG AA (4.5:1 normal text, 3:1 large text / UI).
- *   - Keep the visible focus outline (see --focus in the general styles).
- *   - Put module images in ./images/ (WebP, with alt text in the HTML).
- *   - Use logical properties (margin-inline-start ...) so RTL/LTR both work.
+ * PRODUCTION (WRITING) LESSON KIT (Year 1 secondary) - guided essay training: topic, stages, models.
+ * Blocks: .pr-meta (teacher / school line), .pr-box (intro, summary), .pr-card (one section or exercise) with .pr-rule
+ * (definition), .pr-ref (reference table), .pr-note (notes / instructions), .pr-work (the pupil's area), .pr-item (one text),
+ * .pr-verse (the studied text), .pr-table + .pr-input (answer grids), .pr-answer (hidden correction).
+ * Exercise method: the pupil types in the fields, then the button under the exercise shows / hides the answer (module.js).
+ * To reuse: copy module.css + module.js into every other catProduction module of the SAME year.
+ * Every selector starts with [data-module^="catProduction/"]. Another category/year: change the prefix and the colour variables.
  *
- * DO NOT
- *   - Use !important, or global selectors (body, h1, a, * ...) without the scope.
- *   - Edit or copy the header, footer, modal or button styles of the app.
- *   - Hard-code light-only colours (white text on light cards ...).
- *   - Import fonts / libraries from other sites (the app must work offline).
+ * Rules kept: scoped selectors, no !important, both themes, WCAG AA contrast (checked), logical properties,
+ * visible focus (--focus), tables scroll sideways on small screens, print shows the answers.
  */
 
-/* Module scope: <body data-module="catProduction/module1"> */
-[data-module="catProduction/module1"] {
-  /* --lesson-accent: #0a7d5a;
-     --lesson-bg: transparent; */
+[data-module^="catProduction/"] {
+  --lesson-accent: #2f6b3a;        /* 6.4:1 on --card */
+  --lesson-on-accent: #ffffff;
+  --lesson-tint: #edf6ee;
+  --lesson-line: #b7d7bb;
+  --answer-bg: #f1f8f2;
+  --target-bg: #fff1e0;
+  --target-fg: #8a3b00;            /* 7.0:1 on --target-bg */
+  --th-bg: #2f6b3a;
+  --th-fg: #ffffff;
+}
+html[data-mode="dark"] [data-module^="catProduction/"] {
+  --lesson-accent: #9bd6a3;        /* 9.0:1 on --card */
+  --lesson-on-accent: #0f2a14;
+  --lesson-tint: #1c2b1f;
+  --lesson-line: #3f6347;
+  --answer-bg: #1c2b1f;
+  --target-bg: #3a2a1c;
+  --target-fg: #ffb98a;            /* 8.2:1 on --target-bg */
+  --th-bg: #24402a;
+  --th-fg: #e2e4ea;
 }
 
-html[data-mode="dark"] [data-module="catProduction/module1"] {
-  /* dark-theme values of the same variables */
+[data-module^="catProduction/"] main { max-width: 56rem; padding-inline: 1rem; }
+[data-module^="catProduction/"] .pr-lead { color: var(--muted); margin: 0 0 1rem; font-size: 1.05rem; }
+[data-module^="catProduction/"] .pr-lesson { line-height: 1.9; font-size: 1.05rem; }
+[data-module^="catProduction/"] .pr-lesson p { margin: 0 0 .8rem; }
+[data-module^="catProduction/"] .pr-lesson strong { color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-orn { color: var(--lesson-accent); }
+
+/* ── Teacher / school line ─────────────────────────────────────────────── */
+[data-module^="catProduction/"] .pr-meta { text-align: center; margin-block: 1rem 1.5rem; color: var(--muted); font-size: .95rem; }
+[data-module^="catProduction/"] .pr-meta__teacher { font-weight: 700; color: var(--fg); }
+
+/* ── Intro + summary boxes ─────────────────────────────────────────────── */
+[data-module^="catProduction/"] .pr-box {
+  background: var(--lesson-tint);
+  border: 1px solid var(--lesson-line);
+  border-inline-start: 6px solid var(--lesson-accent);
+  border-radius: 14px;
+  padding: 1.1rem 1.4rem;
+  margin-block: 1.5rem;
 }
+[data-module^="catProduction/"] .pr-box__title { margin: 0 0 .7rem; font-size: 1.2rem; color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-defs { margin: 0; padding-inline-start: 1.4rem; }
+[data-module^="catProduction/"] .pr-defs li { margin-block: .4rem; }
+[data-module^="catProduction/"] .pr-closing { margin-top: 1rem; font-weight: 700; color: var(--lesson-accent); }
+
+/* ── Exercise card ─────────────────────────────────────────────────────── */
+[data-module^="catProduction/"] .pr-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1.25rem 1.4rem;
+  margin-block: 1.75rem;
+}
+[data-module^="catProduction/"] .pr-title {
+  margin: 0 0 1rem; padding-bottom: .6rem;
+  font-size: 1.3rem; color: var(--lesson-accent);
+  border-bottom: 2px dashed var(--lesson-line);
+}
+[data-module^="catProduction/"] .pr-rule {
+  background: var(--lesson-tint); border-radius: 12px; padding: .8rem 1.1rem; margin-bottom: 1rem;
+}
+[data-module^="catProduction/"] .pr-rule__title { margin: 0 0 .4rem; font-size: 1.05rem; color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-rule p { margin: 0; }
+[data-module^="catProduction/"] .pr-sub { margin: 1.2rem 0 .8rem; font-size: 1.1rem; color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-note__title { margin: 0 0 .3rem; font-size: 1rem; color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-note__body p { margin: 0; }
+
+[data-module^="catProduction/"] .pr-item {
+  border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem; margin-block: .9rem;
+}
+[data-module^="catProduction/"] .pr-item--spaced { margin-top: 1.25rem; }
+[data-module^="catProduction/"] .pr-verse-unused { margin-bottom: .6rem; font-size: 1.15rem; }
+[data-module^="catProduction/"] .pr-field { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+[data-module^="catProduction/"] .pr-field .pr-input { flex: 1 1 14rem; width: auto; }
+
+/* The text to analyse / the blank to fill */
+[data-module^="catProduction/"] .pr-target {
+  display: inline-block; margin-inline: 2px; padding: 2px 10px;
+  background: var(--target-bg); color: var(--target-fg);
+  border-block-end: 3px solid var(--target-fg); border-radius: 6px; font-weight: 700;
+}
+
+/* ── Tables + inputs ───────────────────────────────────────────────────── */
+[data-module^="catProduction/"] .pr-table-wrap { overflow-x: auto; margin-block: .6rem; }
+[data-module^="catProduction/"] .pr-table { width: 100%; min-width: 34rem; border-collapse: collapse; }
+[data-module^="catProduction/"] .pr-table th, [data-module^="catProduction/"] .pr-table td { border: 1px solid var(--line); padding: .5rem .6rem; vertical-align: top; text-align: start; }
+[data-module^="catProduction/"] .pr-table th { background: var(--th-bg); color: var(--th-fg); font-weight: 700; }
+[data-module^="catProduction/"] .pr-orig { font-weight: 700; color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-input {
+  display: block; width: 100%; min-height: 2.75rem; padding: .5rem .65rem;
+  font: inherit; color: var(--fg); background: var(--card);
+  border: 1px solid var(--lesson-line); border-radius: 8px; resize: vertical;
+}
+[data-module^="catProduction/"] .pr-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+[data-module^="catProduction/"] .pr-input::placeholder { color: var(--muted); opacity: 1; }
+
+/* ── Answer button + answer ────────────────────────────────────────────── */
+[data-module^="catProduction/"] .pr-answer-btn {
+  margin-top: 1rem; min-height: 44px; padding: .5rem 1.2rem; font: inherit; font-weight: 700; cursor: pointer;
+  color: var(--lesson-on-accent); background: var(--lesson-accent); border: 0; border-radius: 999px;
+}
+[data-module^="catProduction/"] .pr-answer-btn:hover { filter: brightness(1.08); }
+[data-module^="catProduction/"] .pr-answer-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[data-module^="catProduction/"] .pr-answer {
+  margin-top: 1rem; padding: 1rem 1.2rem; background: var(--answer-bg);
+  border-inline-start: 4px solid var(--lesson-accent); border-radius: 12px;
+}
+[data-module^="catProduction/"] .pr-answer[hidden] { display: none; }
+[data-module^="catProduction/"] .pr-answer .pr-item { background: var(--card); }
+
+/* ── Closing credit + navigation ───────────────────────────────────────── */
+[data-module^="catProduction/"] .pr-credit { text-align: center; margin-block: 2rem; }
+[data-module^="catProduction/"] .pr-credit p { margin: .3rem 0; }
+[data-module^="catProduction/"] .pr-credit__orn { font-size: 1.2rem; color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-credit__name { font-weight: 700; }
+[data-module^="catProduction/"] .pr-credit__place { color: var(--muted); }
+[data-module^="catProduction/"] .pr-nav { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-block: 1.5rem; }
+[data-module^="catProduction/"] .pr-nav__link {
+  min-height: 44px; display: inline-flex; align-items: center; padding: .5rem 1.1rem;
+  color: var(--lesson-on-accent); background: var(--lesson-accent); border-radius: 8px; text-decoration: none;
+}
+[data-module^="catProduction/"] .pr-nav__link:hover { filter: brightness(1.08); }
+[data-module^="catProduction/"] .pr-nav__link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  [data-module^="catProduction/"] .pr-card { padding: 1rem; }
+  [data-module^="catProduction/"] .pr-nav { flex-direction: column; }
+}
+
+/* ── Print / PDF: answers are shown, buttons and fields stay tidy ──────── */
+@media print {
+  [data-module^="catProduction/"] .pr-answer-btn, [data-module^="catProduction/"] .pr-nav { display: none; }
+  [data-module^="catProduction/"] .pr-answer, [data-module^="catProduction/"] .pr-answer[hidden] { display: block; }
+  [data-module^="catProduction/"] .pr-card, [data-module^="catProduction/"] .pr-item, [data-module^="catProduction/"] .pr-answer { break-inside: avoid; }
+  [data-module^="catProduction/"] .pr-table th { background: #eee; color: #000; }
+  [data-module^="catProduction/"] .pr-table-wrap { overflow: visible; }
+  [data-module^="catProduction/"] .pr-table { min-width: 0; }
+  [data-module^="catProduction/"] .pr-input { border-color: #888; }
+}
+
+/* ── Reference tables, studied text, lists inside cells ───────────────── */
+[data-module^="catProduction/"] .pr-orn { color: var(--lesson-accent); }
+[data-module^="catProduction/"] .pr-ref { width: 100%; min-width: 34rem; border-collapse: collapse; }
+[data-module^="catProduction/"] .pr-ref th, [data-module^="catProduction/"] .pr-ref td { border: 1px solid var(--line); padding: .5rem .7rem; vertical-align: top; text-align: start; }
+[data-module^="catProduction/"] .pr-ref th { background: var(--th-bg); color: var(--th-fg); }
+[data-module^="catProduction/"] .pr-ref tbody tr:nth-child(even) { background: var(--lesson-tint); }
+[data-module^="catProduction/"] .pr-table-wrap--spaced { margin-top: 1.25rem; }
+[data-module^="catProduction/"] .pr-verse {
+  margin: .6rem 0; padding: .9rem 1.2rem; background: var(--lesson-tint);
+  border-inline-start: 5px solid var(--lesson-accent); border-radius: 10px;
+  font-family: "Traditional Arabic", "Amiri", "Noto Naskh Arabic", var(--font-stack); font-size: 1.2rem; line-height: 2.1;
+}
+[data-module^="catProduction/"] .pr-table ul, [data-module^="catProduction/"] .pr-answer ul, [data-module^="catProduction/"] .pr-note ul, [data-module^="catProduction/"] .pr-note ol, [data-module^="catProduction/"] .pr-box ul, [data-module^="catProduction/"] .pr-box ol { margin: .3rem 0; padding-inline-start: 1.3rem; }
+[data-module^="catProduction/"] .pr-table td ul { margin: 0; }
+[data-module^="catProduction/"] .pr-note { background: var(--lesson-tint); border-inline-start: 5px solid var(--lesson-accent); border-radius: 12px; padding: .7rem 1.1rem; margin-block: 1rem; }
+@media print {
+  [data-module^="catProduction/"] .pr-ref { min-width: 0; }
+  [data-module^="catProduction/"] .pr-ref th { background: #eee; color: #000; }
+}
+
+/* ── Essay topic, stage number, long writing fields ───────────────────── */
+[data-module^="catProduction/"] .pr-topic {
+  margin-block: 1.5rem; padding: 1rem 1.4rem; background: var(--card);
+  border: 2px solid var(--lesson-accent); border-radius: 14px; font-size: 1.15rem;
+}
+[data-module^="catProduction/"] .pr-topic p:last-child { margin-bottom: 0; }
+[data-module^="catProduction/"] .pr-title { display: flex; align-items: center; gap: .7rem; }
+[data-module^="catProduction/"] .pr-step {
+  flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center;
+  border-radius: 50%; background: var(--lesson-accent); color: var(--lesson-on-accent); font-size: 1.05rem;
+}
+[data-module^="catProduction/"] .pr-work > .pr-input { min-height: 12rem; }

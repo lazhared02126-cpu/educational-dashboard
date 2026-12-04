@@ -313,3 +313,148 @@
   - netlify.toml: Content-Security-Policy-Report-Only (nothing blocked yet). register-sw.js logs violations (__edu_csp__).
   - siteUrl and generator SITE_ORIGIN are now https://educ-dash.netlify.app; resolve-og.mjs also fixes og:url and canonical at deploy.
   - sw.js v16.
+
+0.0.28  Batch 5: search, Philo print layout, to-do list  — 2026-12-02
+  - shared/search.js + search.css (new): search box above the year cards on the Arabic and Philo home pages; matches lesson/text and module names in en/fr/ar, ignores accents and Arabic diacritics; lessons without a page are only counted as "coming soon".
+  - philo/assets/css/styles.css: @media print block (serif text, justified French, Arabic line spacing, quotes, tables, links written out). Header, footer and page numbers still come from lesson-tools.css.
+  - docs/TODO.md (new): what exists now and what is planned. /docs/* is marked noindex in netlify.toml.
+  - Enforcing the Content-Security-Policy was postponed (needs the final lesson template); stays Report-Only.
+  - debug.html: Batch 5 tests. sw.js v17.
+  - 0.0.28b: print fix: skip link and buttons no longer printed; print header is now the first thing on page 1 and the footer the last thing on the last page (was misplaced). Margins 18/15/22 mm. sw.js v17b.
+
+0.0.29  Year 1 secondary lesson kits + documentation rewrite  — 2026-12-03
+  - Lesson conversion samples (Year 1 secondary, one per category; each page is the model for the other
+    lessons of the same category and year): Literature (catLiterature/module1, prefix lit-, purple),
+    Communication (cm-, teal, zoom viewer), Language (ln-, blue), Rhetoric (rh-, wine red),
+    Writing / Production (pr-, green). Each module folder gets its own module.css + module.js (init(ctx)),
+    selectors scoped to [data-module^="catX/"], light + dark, print rules, no inline styles or handlers.
+  - arabic/data_curriculum.js: the five sample lessons are linked; LESSON_NAMES entries added for
+    Communication, Literature and Writing. The "next lesson" link of the Literature and Communication
+    pages stays commented out until their lesson 2 exists.
+  - Communication lesson needs images/tahaddum_al_aasab.png next to the page (not supplied yet).
+  - road-plan.txt: section C1 (Add a new APP) rewritten step by step, new section "SHARED vs OWN" (exactly
+    what every app shares with the main site and what each app owns), new-app checklist, C8/C9 describe the
+    category kits, E6, G and H updated. Known gaps listed (hard-coded arabic/philo lists, outdated add-app templates).
+  - README.md: "Add an app", "Adding nested pages" and "Files at a glance" brought up to date.
+  - docs/TODO.md: status, lesson-conversion progress and follow-ups updated.
+  - No change to sw.js (VERSION stays v17b) and no code change in shared/.
+
+0.0.30  add-app.mjs rewritten; Windows guide  — 2026-12-03
+  - tools/add-app.mjs: generates pages in the current conventions (pre-paint reads edu:data, .app-header markup with the
+    four standard control ids, full shared I18N keys, lesson-tools on the sample lesson, launch_handler in the manifest);
+    styles.css is a copy of the Arabic look with the new colour (theme variables, dark mode, focus, a11y).
+  - It now also patches shared/i18n.js (footer.<id>), the "Visit also" link in every other app's footer, sw.js (SHELL +
+    VERSION), tools/check-links.mjs (APP_DIRS) and tools/resolve-og.mjs; each edit is skipped when already done and
+    anything it cannot find is listed under "Still to do by hand".
+  - New options: --dry-run (writes nothing), --help; clearer errors (reserved ids, lang/dir/theme checks, wrong folder).
+  - road-plan.txt C1 and the shared-vs-own section updated; README.md: "Add an app on Windows" for beginners.
+  - docs/TODO.md: add-app item done, remaining follow-up = app lists in generator / lesson-tools / debug.html.
+
+0.0.31  Offline admin page tools/add-app.html  — 2026-12-03
+  - tools/add-app.html (new): same job as tools/add-app.mjs in one offline HTML file (no Node, no terminal, nothing uploaded).
+    Choose the project folder, fill id / name / language / direction / colour, Preview (lists new and modified files,
+    each viewable), then Download ZIP (new + modified files, repo paths) or, in Chrome / Edge, write straight into the folder.
+  - Same checks, same registrations and patches as add-app.mjs (apps.json, data_apps.js, shared/config.js, shared/i18n.js,
+    other apps' footers, sw.js SHELL + VERSION, check-links, resolve-og) and the same "Still to do by hand" list.
+  - The two tools share the same templates: when one changes, change the other (noted in road-plan.txt C1 and docs/TODO.md).
+
+0.0.32  Contact page ported from the old app  — 2026-12-03
+  - contact.html, contact.css, contact.js, data_contact.js (new, site root; the footers already link to /contact.html).
+    Same content as the old page (profile photo or initials, name, title, bio, location, e-mail, phone, "Connect with me"
+    cards, back to the dashboard) in the current conventions: hub header/footer, shared theme + language, window.I18N
+    (en/fr/ar), shared/dom.js rendering (no innerHTML), no inline handlers, light + dark, AA contrast, RTL, print.
+  - Everything editable lives in data_contact.js. Social links were not in the files received: they are empty and hidden
+    until set. Only http(s), mailto, tel and site paths are accepted as links.
+  - Not ported on purpose: old admin monitor, analytics, encrypted backup, the per-page banners (shared/pwa-status.js does
+    that), the old card/translation engine. /privacyPolicy.html and /termsOfUse.html are still missing.
+
+0.0.33  Contact page: social links ported  — 2026-12-03
+  - data_contact.js: the 20 social links of the old data_general.js (LinkedIn, GitHub, X, Facebook, YouTube, Instagram, TikTok,
+    Medium, WhatsApp, Telegram, Discord, Stack Overflow, SoundCloud, Pinterest, Tumblr, 2 WordPress, Ahewar, Wesnoth, Upscrolled),
+    each with its own emoji icon (the old file reused one icon for many) and the two WordPress blogs named by blog.
+  - The old icon images (assets/contact/*.png) were not supplied; the page shows emoji icons.
+
+0.0.34  Contact page: images  — 2026-12-03
+  - contact.js / contact.css / data_contact.js: each social card shows its image (/assets/contact/<name>.png, 28x28) and the
+    profile shows /assets/contact/mejri-ziad.jpg. A missing image falls back to the emoji icon / initials (event listener, no
+    inline handler). The images are decorative (alt empty): the service name is the visible text.
+  - Images live in /assets/contact/ at the site root (the old app used the relative path assets/contact/).
+  - Project facts: Edu Dash is a Tunisian project (Tunis); Amine Bakrim handles publicity, Mejri Ziad everything else.
+
+0.0.35  Privacy policy page ported  — 2026-12-03
+  - privacyPolicy.html + legal.css (new, site root; footer link already points to /privacyPolicy.html). legal.css is shared with
+    the future /termsOfUse.html. Same six sections and en/fr/ar text as the old app, in current conventions (hub header/footer,
+    window.I18N, light/dark, RTL, print, no inline scripts).
+  - Section 4 rewritten to match what this app really does: no cookies, no analytics, preferences/progress/local account in the
+    browser's local storage (the old text spoke of "minimal cookies"). Wording to be reviewed by the owner.
+  - Still true only while accounts are local: when Supabase is switched on, sections 1, 2 and 5 (data collected, purpose, rights,
+    retention, who holds the data) must be rewritten. Terms of Use page is still missing.
+
+0.0.36  Terms of Use page ported  — 2026-12-03
+  - termsOfUse.html (new, site root; footer link already points to /termsOfUse.html). Same six sections and en/fr/ar text as the
+    old app, text unchanged; same layout and legal.css as the privacy page. All three footer pages now exist.
+  - Text still says "the developer" without a name and has no governing-law clause; to be reviewed by the owner (and by someone
+    qualified) before real accounts are opened.
+
+0.0.37  Sign-up questions, avatar / photo, welcome bar  — 2026-12-03
+  - Sign-up is now two steps (shared/auth-signup.js): 1) name, e-mail, password (min 8 characters, e-mail format checked,
+    "show password"), 2) optional questions: avatar (8 emoji or an uploaded photo), role (student / teacher / parent / other),
+    school level (only for students), preferred language, light/dark mode, how the person heard about Edu Dash.
+  - Photos are cropped to a square and shrunk to 160 px JPEG in the browser (shared/avatar.js); PNG / JPEG / WebP up to 8 MB.
+    Stored with the user's profile in "edu:data" (users.<id>.info). Nothing is uploaded: local mode only.
+  - Welcome bar (shared/welcome.js + avatar.css): "Welcome, <name>!" with the avatar right under the header on every page that
+    calls initHeader(), while signed in. A close button hides it for the current tab session.
+  - shared/auth.js: signUp(email, password, name, extra) stores the answers (whitelisted by cleanProfile); signIn keeps the
+    name chosen at sign-up instead of replacing it by the e-mail prefix. shared/data.js: getUserInfo().
+  - shared/auth-modal.js (Tab trap includes <select>), auth-modal.i18n.js (+40 strings en/fr/ar), auth-modal.css (picker styles),
+    shared/ui.js (loads the two new modules), sw.js (new files in SHELL, VERSION v17c).
+  - Not asked on purpose: birthday (not needed; minors). Photo of a person = personal data: when Supabase accounts go live,
+    decide storage (Supabase Storage), consent for minors and deletion, and update the privacy page.
+
+0.0.38  Profile page, birthday, duplicate e-mail, any photo format, lesson fixes  — 2026-12-03
+  - NEW /profile.html + shared/profile.js: "Profile" link in the header (added by shared/ui.js, only while signed in, every app).
+    The page edits name, avatar (emoji or photo), birthday, role, school level, how-you-heard, language and light/dark mode;
+    changes the password; and shows activity figures (first/last visit, active days, visits and lessons opened per app).
+    The e-mail is shown but is read-only (the account id is made from it).
+  - Birthday: new optional field in sign-up step 2 and on the profile (calendar input, real date between 1900 and today;
+    age shown on the profile). Stored as info.birthday (YYYY-MM-DD). Minors: consent + privacy-page update are still to do before Supabase.
+  - One account per e-mail: signUp refuses an existing e-mail (ACCOUNT_EXISTS; also checked on step 1). A salted password check
+    (PBKDF2-SHA256) is saved with the account (users.<id>.cred) and signIn verifies it (BAD_PASSWORD) or says NO_ACCOUNT.
+    Accounts made before 0.0.38 have no check yet: the password used at their first sign-in becomes their password.
+    Auth errors are now codes translated in en/fr/ar (authError() in auth-modal.js). Still local test mode, not real security.
+  - Photos: any image format the browser can open (JPG, PNG, WebP, GIF, BMP, AVIF, HEIC in Safari...), up to 20 MB; always saved
+    as a 160 px JPEG. HEIC elsewhere gives a clear "try JPG/PNG" message.
+  - Lesson pages: pre-paint script now reads edu:data prefs first (lessons made by the generator read only the removed
+    edu:mode / edu:lang keys, so they ignored the saved theme and language). Fixed in tools/lesson-generator.html and, for pages
+    already generated, by tools/resolve-og.mjs (runs at every deploy; run `node tools/resolve-og.mjs` once to fix the files in the repo).
+  - og:url / og:image / twitter:image / canonical: the old host educational-dashboard-general.netlify.app is replaced by siteUrl
+    (educ-dash.netlify.app) in every lesson page by tools/resolve-og.mjs, including pages without an og-asset-key.
+  - Files: shared/{auth,data,avatar,auth-modal,auth-modal.i18n,auth-signup,ui,profile}.js, shared/avatar.css, profile.html,
+    sw.js (VERSION v18, profile files in SHELL), tools/resolve-og.mjs, tools/lesson-generator.html, shared/debug.html, 2 sample lessons.
+
+0.0.39  One list of apps: apps.json is the only list, data_apps.js removed  — 2026-12-04
+  - apps.json is now the ONLY list of apps. Each entry also holds the launcher card (en/fr/ar name + description, light and
+    dark palette) and "curriculum": true for apps that have a data_curriculum.js. data_apps.js is DELETED and the "apps" map
+    is removed from shared/config.js, which now only holds settings plus loadApps() / getApp() (fetches /apps.json once, sets
+    window.APPS for shared/palette.js).
+  - index.html (launcher cards and /?goto=<id>), shared/lesson-tools.js (app name, loadCurriculum for any app with
+    "curriculum": true), shared/profile.js, tools/lesson-generator.html (app list, selectors, regexes, app name and default
+    language from apps.json), shared/debug.html, tools/check-links.mjs, tools/resolve-og.mjs all read apps.json.
+  - tools/add-app.mjs and tools/add-app.html now write only apps.json (+ footer link, footer.<id> string, sw.js SHELL).
+  - shared/debug.html: new registry test ("apps.json is the only list of apps"); the three-registries test is gone.
+  - sw.js VERSION v19. FALLBACK_VERSION 0.0.39. Docs: README, road-plan.txt, docs/SUPABASE.md, docs/TODO.md (item 8 done).
+  - Working files moved to _dev/ by the owner (step 0 of the plan).
+
+0.0.40  Shared CSS merged: ui.css (4 files) and pages.css (2 files)  — 2026-12-04
+  - NEW shared/ui.css = auth-modal.css + avatar.css + lesson-tools.css + search.css (same rules, same order of parts).
+    The lesson print rules are now tied to html[data-print-ok] (set by lesson-tools.js) with :where(), so they only act on
+    lesson pages and keep the specificity they had: module / lesson stylesheets are not affected.
+  - NEW pages.css = contact.css + legal.css (every rule already scoped by [data-page=...]).
+  - The old file names stay as one-line stubs (@import url('/shared/ui.css') or '/pages.css'); delete them later.
+  - New ensureUiCss() in shared/dom.js (adds the <link> only when the page does not have it). ensureStyles() (auth-modal.js),
+    ensureAvatarStyles() (avatar.js, auth-signup.js, welcome.js, profile.js) and the css injection in lesson-tools.js are gone.
+  - <link rel="stylesheet" href="/shared/ui.css"> added to index.html, arabic/index.html, philo/index.html (replaces search.css),
+    profile.html (replaces auth-modal.css + avatar.css) and to every page made by tools/lesson-generator.html (before module.css).
+    Lesson pages that already exist are NOT edited: they get ui.css from lesson-tools.js, as before.
+    contact.html, privacyPolicy.html, termsOfUse.html load /pages.css.
+  - sw.js VERSION v20 (SHELL: ui.css replaces the four old css files). shared/debug.html: new test "Shared stylesheets".

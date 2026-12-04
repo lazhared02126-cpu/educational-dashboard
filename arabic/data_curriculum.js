@@ -98,7 +98,8 @@ window.CURRICULUM = {
                   id: 'subJamil',
                   name: { en: 'Jamil B. Ma‘mar', fr: 'Jamil B. Ma‘mar', ar: 'جميل بن معمر' },
                   lessons: [
-                    { id: 'lesson1', name: TXT(1), link: null },
+                    { id: 'lesson1', name: TXT(1),
+                    link: '/arabic/y1s/catLiterature/module1/AH_1SY_literature_module1_section1_lesson1.html' },
                     { id: 'lesson2', name: TXT(2), link: null },
                     { id: 'lesson3', name: TXT(3), link: null }
                   ]
@@ -156,7 +157,8 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'Aspects of contemporary life', fr: 'Aspects de la vie contemporaine', ar: 'مظاهر من الحياة المعاصرة' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson1', name: TXT(1),
+                  link: '/arabic/y1s/catCommunication/module1/AH_1SY_communication_module1_lesson1.html' },
                 { id: 'lesson2', name: TXT(2), link: null }
               ] },
             { id: 'module2',
@@ -180,7 +182,8 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'The sentence — structure and order', fr: 'La phrase — structure et ordre', ar: 'الجملة وتركيبها ورتبتها' },
               lessons: [
-                { id: 'lesson1', name: { en: 'The concept of a sentence', fr: 'Le concept de phrase', ar: 'مفهوم الجملة' }, link: null },
+                { id: 'lesson1', name: { en: 'The concept of a sentence', fr: 'Le concept de phrase', ar: 'مفهوم الجملة' },
+                  link: '/arabic/y1s/catLanguage/module1/AH_1SY_language_module1_lesson1.html' },
                 { id: 'lesson2', name: { en: 'Sentence structure', fr: 'Structure de la phrase', ar: 'تركيب الجملة' }, link: null },
                 { id: 'lesson3', name: { en: 'Sentence order', fr: 'Ordre de la phrase', ar: 'رتبة الجملة' }, link: null },
                 { id: 'lesson4', name: { en: 'Connectors between sentences', fr: 'Connecteurs entre phrases', ar: 'أدوات الربط بين الجمل' }, link: null }
@@ -224,7 +227,8 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'Communication', fr: 'Communication', ar: 'التخاطب' },
               lessons: [
-                { id: 'lesson1', name: { en: 'The communication process', fr: 'Le processus de communication', ar: 'عملية التخاطب وأركانها' }, link: null },
+                { id: 'lesson1', name: { en: 'The communication process', fr: 'Le processus de communication', ar: 'عملية التخاطب وأركانها' },
+                    link: '/arabic/y1s/catRhetoric/module1/AH_1SY_rhetoric_module1_lesson1.html' },
                 { id: 'lesson2', name: { en: 'Applications', fr: 'Applications', ar: 'تطبيقات' }, link: null }
               ] },
             { id: 'module2',
@@ -274,7 +278,8 @@ window.CURRICULUM = {
             { id: 'module1',
               name: { en: 'Essay writing', fr: 'Rédaction d’un essai', ar: 'إنتاج المقال' },
               lessons: [
-                { id: 'lesson1', name: TXT(1), link: null },
+                { id: 'lesson1', name: TXT(1),
+                  link: '/arabic/y1s/catProduction/module1/AH_1SY_writing_module1_section1_lesson1.html' },
                 { id: 'lesson2', name: TXT(2), link: null }
               ] },
             { id: 'module2',
@@ -497,6 +502,9 @@ window.CURRICULUM = {
   // (lessons) or the file name without "_lessonN" (modules). Any of en / fr / ar
   // may be omitted; missing languages keep the generic name.
   const LESSON_NAMES = {
+    'AH_1SY_writing_module1_section1_lesson1': { en: 'Essay writing training', fr: 'Entraînement à la rédaction d’un essai', ar: 'التدريب على إنتاج المقال' },
+    'AH_1SY_communication_module1_lesson1': { en: 'Consequences of lifestyle development', fr: 'Conséquences de l’évolution du mode de vie', ar: 'من تبعات تطوّر نمط الحياة' },
+    'AH_1SY_literature_module1_section1_lesson1': { en: 'Poem “Are there people like me?”', fr: 'Poème « Y a-t-il des gens comme moi ? »', ar: 'قصيدة «أفي الناس أمثالي؟»' },
     // 'AH_1SY_language_module6_lesson2': { en: 'The nominal sentence', fr: 'La phrase nominale', ar: 'الجملة الاسمية' },
   };
   const MODULE_NAMES = {

@@ -1,32 +1,240 @@
 /**
  * MODULE STYLES  -  /arabic/y1s/catCommunication/module1
  * Loaded by every lesson page of this folder, AFTER /arabic/assets/css/styles.css.
- * Purpose: look & feel shared by the lessons of THIS module only
- * (images, a colour accent, a special block layout).
  *
- * DO
- *   - Start every selector with the scope below, so nothing leaks to other pages.
- *   - Change colours through the custom properties (--lesson-accent ...), not by
- *     re-styling every element.
- *   - Give BOTH themes a value: the default (light) and html[data-mode="dark"].
- *   - Keep text contrast at WCAG AA (4.5:1 normal text, 3:1 large text / UI).
- *   - Keep the visible focus outline (see --focus in the general styles).
- *   - Put module images in ./images/ (WebP, with alt text in the HTML).
- *   - Use logical properties (margin-inline-start ...) so RTL/LTR both work.
+ * COMMUNICATION LESSON KIT (Year 1 secondary) - oral-communication lessons.
+ * Blocks: .cm-hero (capacities + situation), .cm-reading (starting text), .cm-study + .cm-figure
+ * (image activity, click to zoom), .cm-questions, .cm-dialogue (bubbles), .cm-opinions,
+ * .cm-checks (conclusions), .cm-summary.
+ * To reuse: copy this file as module.css into every other catCommunication module of the SAME year.
+ * Every selector starts with [data-module^="catCommunication/"], so the same file works in each module folder.
+ * Another category/year: change the scope prefix and the colour variables, keep the rest.
  *
- * DO NOT
- *   - Use !important, or global selectors (body, h1, a, * ...) without the scope.
- *   - Edit or copy the header, footer, modal or button styles of the app.
- *   - Hard-code light-only colours (white text on light cards ...).
- *   - Import fonts / libraries from other sites (the app must work offline).
+ * Rules kept: scoped selectors, no !important, both themes, WCAG AA contrast (checked),
+ * logical properties (RTL/LTR), no external fonts, visible focus (--focus), reduced motion, print.
+ * The zoom viewer is built by module.js (a native <dialog>); its styles are at the end of this file.
  */
 
-/* Module scope: <body data-module="catCommunication/module1"> */
-[data-module="catCommunication/module1"] {
-  /* --lesson-accent: #0a7d5a;
-     --lesson-bg: transparent; */
+/* ── Scope + colours (only the Communication accent lives here) ────────── */
+[data-module^="catCommunication/"] {
+  --lesson-accent: #1d6b6b;        /* 6.2:1 on --card */
+  --lesson-on-accent: #ffffff;     /* text on a filled accent badge / button, 6.2:1 */
+  --lesson-tint: #e8f5f5;
+  --lesson-line: #b3dcdc;
+  --lesson-mark: #8a5a00;          /* highlighted notes, 5.3:1 on tint */
+  --hero-a: #1f6a6a;               /* white text on both ends >= 6.3:1 */
+  --hero-b: #174f4f;
+  --bubble-1: #e0f2f2;  --bubble-2: #fff4e0;  --bubble-3: #e8f0fb;  --bubble-4: #fce8ec;
+  --avatar-1: #c9e8e8;  --avatar-2: #ffe3b3;  --avatar-3: #cfdcf7;  --avatar-4: #f8cfd9;
+}
+html[data-mode="dark"] [data-module^="catCommunication/"] {
+  --lesson-accent: #7fd0d0;        /* 8.5:1 on --card */
+  --lesson-on-accent: #0f2a2a;
+  --lesson-tint: #1c2f30;
+  --lesson-line: #2f5456;
+  --lesson-mark: #f0b968;
+  --hero-a: #1f5f5f;
+  --hero-b: #143f3f;
+  --bubble-1: #1f3a3b;  --bubble-2: #3a3122;  --bubble-3: #232f45;  --bubble-4: #3d2a33;
+  --avatar-1: #2c5557;  --avatar-2: #5a4824;  --avatar-3: #35476b;  --avatar-4: #623b4a;
 }
 
-html[data-mode="dark"] [data-module="catCommunication/module1"] {
-  /* dark-theme values of the same variables */
+/* ── Page frame ────────────────────────────────────────────────────────── */
+[data-module^="catCommunication/"] main { max-width: 60rem; padding-inline: 1rem; }
+[data-module^="catCommunication/"] .cm-lead { color: var(--muted); margin: 0 0 1rem; font-size: 1.05rem; }
+[data-module^="catCommunication/"] .cm-lesson { line-height: 1.85; }
+[data-module^="catCommunication/"] .cm-lesson p { margin: 0 0 .8rem; }
+[data-module^="catCommunication/"] .cm-lesson strong { color: var(--lesson-accent); }
+[data-module^="catCommunication/"] .cm-ico { font-style: normal; }
+[data-module^="catCommunication/"] .cm-section { margin-block: 2rem; }
+[data-module^="catCommunication/"] .cm-title {
+  display: flex; align-items: center; gap: .6rem;
+  margin: 0 0 1rem; padding-bottom: .6rem;
+  font-size: 1.3rem; color: var(--lesson-accent);
+  border-bottom: 2px dashed var(--lesson-line);
+}
+[data-module^="catCommunication/"] .cm-title .cm-ico {
+  flex: none; width: 2.4rem; height: 2.4rem; display: grid; place-items: center;
+  background: var(--lesson-tint); border: 1px solid var(--lesson-line); border-radius: 50%; font-size: 1.2rem;
+}
+
+/* ── Hero: capacities + situation ──────────────────────────────────────── */
+[data-module^="catCommunication/"] .cm-hero {
+  background: linear-gradient(135deg, var(--hero-a), var(--hero-b));
+  color: #fff;
+  border-radius: 20px;
+  padding: 1.5rem 1.75rem;
+  margin-block: 1rem 2rem;
+}
+[data-module^="catCommunication/"] .cm-hero__title { display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; font-size: 1.3rem; color: #fff; }
+[data-module^="catCommunication/"] .cm-objectives {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  counter-reset: obj;
+}
+[data-module^="catCommunication/"] .cm-objectives li {
+  counter-increment: obj;
+  display: flex; align-items: flex-start; gap: .7rem;
+  background: var(--card); color: var(--fg);
+  border-inline-start: 5px solid var(--lesson-accent);
+  border-radius: 12px; padding: .8rem 1rem; line-height: 1.6;
+}
+[data-module^="catCommunication/"] .cm-objectives li::before {
+  content: counter(obj);
+  flex: none; width: 1.9rem; height: 1.9rem; display: grid; place-items: center;
+  border-radius: 50%; background: var(--lesson-accent); color: var(--lesson-on-accent); font-weight: 700; font-size: .9rem;
+}
+[data-module^="catCommunication/"] .cm-chips { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+[data-module^="catCommunication/"] .cm-chips li { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.4); border-radius: 999px; padding: .3rem .9rem; font-size: .92rem; }
+
+/* ── Starting text ─────────────────────────────────────────────────────── */
+[data-module^="catCommunication/"] .cm-reading {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--lesson-accent);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+}
+[data-module^="catCommunication/"] .cm-reading__src {
+  display: inline-block; margin: 0 0 .9rem; padding: .25rem .9rem;
+  background: var(--lesson-tint); color: var(--lesson-accent);
+  border-radius: 999px; font-weight: 600; font-size: .9rem;
+}
+[data-module^="catCommunication/"] .cm-reading__text {
+  font-family: "Traditional Arabic", "Amiri", "Noto Naskh Arabic", var(--font-stack);
+  font-size: 1.2rem; line-height: 2.1; text-align: justify;
+}
+
+/* ── Image activity + guide ────────────────────────────────────────────── */
+[data-module^="catCommunication/"] .cm-study { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem; align-items: start; }
+[data-module^="catCommunication/"] .cm-figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .9rem; }
+[data-module^="catCommunication/"] .cm-image-frame {
+  position: relative; display: grid; place-items: center; width: 100%; min-height: 14rem; padding: 0;
+  background: var(--lesson-tint); border: 0; border-radius: 10px; overflow: hidden; cursor: zoom-in; font: inherit; color: inherit;
+}
+[data-module^="catCommunication/"] .cm-image-frame:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[data-module^="catCommunication/"] .cm-image-frame img { display: block; width: 100%; height: auto; max-height: 28rem; object-fit: contain; }
+[data-module^="catCommunication/"] .cm-image-frame img[hidden] { display: none; }
+[data-module^="catCommunication/"] .cm-zoom-badge {
+  position: absolute; inset-block-start: .7rem; inset-inline-start: .7rem; z-index: 1;
+  background: var(--lesson-accent); color: var(--lesson-on-accent);
+  border-radius: 999px; padding: .25rem .7rem; font-size: .8rem; font-weight: 700; pointer-events: none;
+}
+[data-module^="catCommunication/"] .cm-image-missing { padding: 2rem 1rem; text-align: center; font-weight: 600; }
+[data-module^="catCommunication/"] .cm-image-missing[hidden] { display: none; }
+[data-module^="catCommunication/"] .cm-caption { margin: .7rem 0 .2rem; text-align: center; font-weight: 600; font-size: .95rem; }
+[data-module^="catCommunication/"] .cm-hint { margin: 0; text-align: center; font-size: .85rem; color: var(--muted); }
+[data-module^="catCommunication/"] .cm-hint kbd { padding: 0 .4rem; border: 1px solid var(--lesson-line); border-radius: 6px; background: var(--lesson-tint); font-size: .8rem; }
+[data-module^="catCommunication/"] .cm-guide {
+  background: var(--card); border: 1px solid var(--line); border-inline-start: 5px solid var(--lesson-mark);
+  border-radius: 14px; padding: 1.1rem 1.2rem;
+}
+[data-module^="catCommunication/"] .cm-guide__title { margin: 0 0 .8rem; font-size: 1.1rem; color: var(--lesson-accent); }
+[data-module^="catCommunication/"] .cm-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+[data-module^="catCommunication/"] .cm-step { display: flex; gap: .6rem; align-items: flex-start; background: var(--lesson-tint); border-radius: 10px; padding: .6rem .8rem; font-size: .95rem; line-height: 1.65; }
+[data-module^="catCommunication/"] .cm-step::before { content: "✍️"; flex: none; }
+[data-module^="catCommunication/"] .cm-step--look::before { content: "🔍"; }
+
+/* ── Proposed questions ────────────────────────────────────────────────── */
+[data-module^="catCommunication/"] .cm-questions { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; counter-reset: q; }
+[data-module^="catCommunication/"] .cm-questions li {
+  counter-increment: q;
+  display: flex; align-items: center; gap: .9rem;
+  background: var(--card); border: 1px solid var(--line); border-inline-start: 6px solid var(--lesson-accent);
+  border-radius: 14px; padding: .9rem 1.1rem;
+}
+[data-module^="catCommunication/"] .cm-questions li::before {
+  content: counter(q);
+  flex: none; width: 2.3rem; height: 2.3rem; display: grid; place-items: center;
+  border-radius: 10px; background: var(--lesson-accent); color: var(--lesson-on-accent); font-weight: 700;
+}
+
+/* ── Group dialogue (bubbles) ──────────────────────────────────────────── */
+[data-module^="catCommunication/"] .cm-dialogue { list-style: none; margin: 0; padding: 1.1rem; display: grid; gap: 1rem; background: var(--lesson-tint); border: 1px solid var(--lesson-line); border-radius: 16px; }
+[data-module^="catCommunication/"] .cm-bubble { display: flex; gap: .75rem; align-items: flex-start; }
+[data-module^="catCommunication/"] .cm-bubble--alt { flex-direction: row-reverse; }
+[data-module^="catCommunication/"] .cm-avatar { flex: none; width: 2.8rem; height: 2.8rem; display: grid; place-items: center; border-radius: 50%; font-size: 1.4rem; background: var(--avatar-1); }
+[data-module^="catCommunication/"] .cm-bubble__body { max-width: 88%; padding: .7rem 1rem; border: 1px solid var(--lesson-line); border-radius: 4px 16px 16px 16px; background: var(--bubble-1); }
+[data-module^="catCommunication/"] .cm-bubble--alt .cm-bubble__body { border-radius: 16px 4px 16px 16px; }
+[data-module^="catCommunication/"] .cm-bubble__who { display: block; margin-bottom: .2rem; font-size: .85rem; font-weight: 700; color: var(--lesson-accent); }
+[data-module^="catCommunication/"] .cm-bubble__body p { margin: 0; }
+[data-module^="catCommunication/"] .cm-bubble--2 .cm-avatar { background: var(--avatar-2); }
+[data-module^="catCommunication/"] .cm-bubble--2 .cm-bubble__body { background: var(--bubble-2); }
+[data-module^="catCommunication/"] .cm-bubble--3 .cm-avatar { background: var(--avatar-3); }
+[data-module^="catCommunication/"] .cm-bubble--3 .cm-bubble__body { background: var(--bubble-3); }
+[data-module^="catCommunication/"] .cm-bubble--4 .cm-avatar { background: var(--avatar-4); }
+[data-module^="catCommunication/"] .cm-bubble--4 .cm-bubble__body { background: var(--bubble-4); }
+
+/* ── Opinions, conclusions, summary ────────────────────────────────────── */
+[data-module^="catCommunication/"] .cm-opinions { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+[data-module^="catCommunication/"] .cm-opinion { position: relative; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 2rem 1.2rem 1rem; }
+[data-module^="catCommunication/"] .cm-opinion::before { content: "“"; position: absolute; inset-block-start: .1rem; inset-inline-end: .9rem; font: 3rem/1 Georgia, serif; color: var(--lesson-accent); opacity: .55; }
+[data-module^="catCommunication/"] .cm-opinion__by { display: block; margin-bottom: .4rem; font-size: .85rem; font-weight: 700; color: var(--lesson-accent); }
+[data-module^="catCommunication/"] .cm-opinion p { margin: 0; }
+
+[data-module^="catCommunication/"] .cm-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+[data-module^="catCommunication/"] .cm-checks li {
+  display: flex; gap: .8rem; align-items: flex-start;
+  background: var(--card); border: 1px solid var(--line); border-inline-start: 6px solid var(--lesson-accent);
+  border-radius: 14px; padding: .9rem 1.1rem;
+}
+[data-module^="catCommunication/"] .cm-checks li::before {
+  content: "✓"; flex: none; width: 1.8rem; height: 1.8rem; display: grid; place-items: center;
+  border-radius: 50%; background: var(--lesson-accent); color: var(--lesson-on-accent); font-weight: 700;
+}
+
+[data-module^="catCommunication/"] .cm-summary { background: linear-gradient(135deg, var(--hero-a), var(--hero-b)); color: #fff; border-radius: 18px; padding: 1.5rem 1.75rem; }
+[data-module^="catCommunication/"] .cm-summary h3 { margin: 0 0 .9rem; font-size: 1.2rem; color: #fff; }
+[data-module^="catCommunication/"] .cm-lesson .cm-summary strong { color: #fff; }
+[data-module^="catCommunication/"] .cm-summary ul { margin: .5rem 0 0; padding-inline-start: 1.4rem; line-height: 1.9; }
+[data-module^="catCommunication/"] .cm-summary__end { margin-top: 1rem; }
+
+/* ── Lesson navigation ─────────────────────────────────────────────────── */
+[data-module^="catCommunication/"] .cm-nav { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-block: 1.5rem; }
+[data-module^="catCommunication/"] .cm-nav__link {
+  min-height: 44px; display: inline-flex; align-items: center; padding: .5rem 1.1rem;
+  color: var(--lesson-on-accent); background: var(--lesson-accent); border-radius: 8px; text-decoration: none;
+}
+[data-module^="catCommunication/"] .cm-nav__link:hover { filter: brightness(1.08); }
+[data-module^="catCommunication/"] .cm-nav__link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ── Zoom viewer (<dialog class="cm-viewer">, created by module.js) ────── */
+.cm-viewer { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; overflow: visible; color: #fff; }
+.cm-viewer::backdrop { background: rgba(8, 24, 24, .94); }
+.cm-viewer__inner { display: grid; gap: .75rem; justify-items: center; }
+.cm-viewer__stage { width: min(90vw, 70rem); height: 70vh; overflow: hidden; border-radius: 12px; background: #111; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.cm-viewer__stage.is-dragging { cursor: grabbing; }
+.cm-viewer__img { max-width: 100%; max-height: 100%; user-select: none; -webkit-user-drag: none; transform-origin: center; }
+.cm-viewer__cap { max-width: 44rem; text-align: center; font-weight: 600; margin: 0; }
+.cm-viewer__bar { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
+.cm-viewer__btn {
+  min-height: 44px; min-width: 44px; padding: .4rem .9rem; font: inherit; font-weight: 600; cursor: pointer;
+  color: #fff; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.4); border-radius: 999px;
+}
+.cm-viewer__btn:hover { background: rgba(255,255,255,.3); }
+.cm-viewer__btn:focus-visible { outline: 3px solid #9cc2ff; outline-offset: 2px; }
+.cm-viewer__close { justify-self: end; }
+
+/* ── Small screens ─────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  [data-module^="catCommunication/"] .cm-study { grid-template-columns: 1fr; }
+  [data-module^="catCommunication/"] .cm-hero, [data-module^="catCommunication/"] .cm-summary { padding: 1.1rem; }
+  [data-module^="catCommunication/"] .cm-bubble__body { max-width: 85%; }
+  [data-module^="catCommunication/"] .cm-avatar { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; }
+  [data-module^="catCommunication/"] .cm-nav { flex-direction: column; }
+}
+
+/* ── Print / PDF ───────────────────────────────────────────────────────── */
+@media print {
+  [data-module^="catCommunication/"] .cm-nav, [data-module^="catCommunication/"] .cm-hint, [data-module^="catCommunication/"] .cm-zoom-badge { display: none; }
+  [data-module^="catCommunication/"] .cm-hero, [data-module^="catCommunication/"] .cm-summary { background: #fff; color: #000; border: 1px solid #999; }
+  [data-module^="catCommunication/"] .cm-hero__title, [data-module^="catCommunication/"] .cm-summary h3 { color: #000; }
+  [data-module^="catCommunication/"] .cm-lesson .cm-summary strong { color: #000; }
+  [data-module^="catCommunication/"] .cm-chips li { background: #fff; border-color: #999; }
+  [data-module^="catCommunication/"] .cm-section, [data-module^="catCommunication/"] .cm-bubble, [data-module^="catCommunication/"] .cm-opinion, [data-module^="catCommunication/"] .cm-checks li, [data-module^="catCommunication/"] .cm-questions li, [data-module^="catCommunication/"] .cm-figure { break-inside: avoid; }
+  [data-module^="catCommunication/"] .cm-dialogue { background: #fff; }
+  [data-module^="catCommunication/"] .cm-bubble__body, [data-module^="catCommunication/"] .cm-avatar { background: #fff; border-color: #bbb; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-viewer__img { transition: none; }
 }

@@ -8,7 +8,8 @@
 //   prefs: { mode, lang, profile },                 // device-wide look and language
 //   users: {
 //     "<userId>": {                                 // "guest" when nobody is signed in
-//       info:     { email, name },                  // filled at sign-in
+//       info:     { email, name, avatar, role, level, source, birthday }, // sign-up answers, editable on /profile.html (avatar: emoji or small photo; birthday: YYYY-MM-DD)
+//       cred:     { alg, salt, hash },                // password check (test mode, this device only; never the password itself)
 //       apps:     { "<appId>": { "<key>": value } },// counters, progress, drafts (same keys as before)
 //       activity: { firstSeen, lastSeen, total,     // timestamps in ms
 //                   byApp: { "<appId>": { visit, navOpen, lessonOpen, textOpen, progress } },
@@ -137,6 +138,25 @@ export function track(app, event, uid = currentUserId()) {
 }
 export function setUserInfo(uid, info) {
   const d = load(); const u = ensureUser(d, uid); u.info = { ...u.info, ...info }; return save(d);
+}
+/** Profile of a user: { email, name, avatar, role, level, source, birthday } (only what was filled in). */
+export function getUserInfo(uid = currentUserId()) {
+  const u = load().users[uid]; return (u && isObj(u.info)) ? u.info : {};
+}
+
+/** True when an account (a profile with an e-mail) already exists on this device. */
+export function hasAccount(uid) { const u = load().users[uid]; return !!(u && isObj(u.info) && u.info.email); }
+/** Create an account in ONE write (profile + password check) so it is never half saved. */
+export function createUser(uid, info, cred) {
+  const d = load(); const u = ensureUser(d, uid); u.info = info; u.cred = cred; return save(d);
+}
+/** Replace the whole profile (used by the profile page: a field left out is removed). */
+export function replaceUserInfo(uid, info) { const d = load(); ensureUser(d, uid).info = info; return save(d); }
+export function getCred(uid) { const u = load().users[uid]; return (u && isObj(u.cred)) ? u.cred : null; }
+export function setCred(uid, cred) { const d = load(); ensureUser(d, uid).cred = cred; return save(d); }
+/** Activity of a user: { firstSeen, lastSeen, total, byApp, days } (empty object when nothing yet). */
+export function getActivity(uid = currentUserId()) {
+  const u = load().users[uid]; return (u && isObj(u.activity)) ? u.activity : {};
 }
 
 // ── reading everything (admin / debug) ──────────────────────────

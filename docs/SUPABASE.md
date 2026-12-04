@@ -71,12 +71,8 @@ export const CONFIG = {
   backend: 'supabase',
   supabaseUrl:     'https://YOUR-PROJECT.supabase.co',
   supabaseAnonKey: 'eyJhbGciOi...',     // anon public key from step 1
-  defaultLang: 'en',
-  apps: {
-    arabic: { name: 'Arabic Edu', url: '/arabic/' },
-    philo:  { name: 'Philo Edu',  url: '/philo/'  }
-  }
-};
+  defaultLang: 'en'
+};   // the list of apps is not here: it lives only in /apps.json
 ```
 ---
 ## 4. `shared/store.js` — replace the `supabase` stub

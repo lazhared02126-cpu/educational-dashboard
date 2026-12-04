@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Edu Dash — Add an app (admin tool)</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f1eb; --fg:#1e293b; --card:#fff; --line:#cfc8bd; --muted:#4b5b6c; --accent:#1d4ed8; --ok:#14612f; --err:#a11919; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171a20; --fg:#e2e4ea; --card:#23262f; --line:#454952; --muted:#b0b5c2; --accent:#9cc2ff; --ok:#7bd88f; --err:#ff9b9b; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 1.25rem; }
+h1 { margin:.2rem 0 .3rem; font-size:1.5rem; } h2 { font-size:1.1rem; margin:0 0 .6rem; } h3 { font-size:1rem; margin:.8rem 0 .3rem; }
+.muted { color: var(--muted); }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.2rem; margin:1rem 0; }
+.grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap:.8rem 1rem; }
+label { display:block; font-weight:600; font-size:.9rem; margin-bottom:.2rem; }
+input[type=text], select { width:100%; padding:.5rem .6rem; border:1.5px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; }
+input[type=color] { width:3rem; height:2.4rem; padding:0; border:1.5px solid var(--line); border-radius:8px; background:var(--bg); }
+.row { display:flex; gap:.5rem; align-items:center; }
+.hint { font-size:.82rem; color:var(--muted); margin:.2rem 0 0; }
+button { font:inherit; font-weight:600; padding:.55rem 1rem; border-radius:8px; border:1.5px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+@media (prefers-color-scheme: dark) { button { color:#0b1220; } }
+button.secondary { background:transparent; color:var(--accent); }
+button[disabled] { opacity:.5; cursor:not-allowed; }
+button.link { background:none; border:none; color:var(--accent); padding:0; font-weight:500; text-decoration:underline; text-align:start; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.8rem; }
+.status { margin:.8rem 0 0; padding:.6rem .8rem; border-radius:8px; border:1px solid var(--line); min-height:2.4rem; }
+.status.ok { border-color: var(--ok); color: var(--ok); } .status.err { border-color: var(--err); color: var(--err); }
+ul, ol { margin:.2rem 0 .4rem; padding-inline-start:1.3rem; }
+pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:.8rem; overflow:auto; max-height:420px; font-size:.82rem; white-space:pre; }
+.skip { position:absolute; inset-inline-start:-999px; } .skip:focus { inset-inline-start:.5rem; top:.5rem; background:var(--card); padding:.4rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <h1>Add an app — admin tool</h1>
+  <p class="muted">Works offline: one file, no internet, nothing is uploaded. It does what <code>node tools/add-app.mjs</code> does, without the terminal.
+    Admin only: keep it on your computer, do not link it from the public site.</p>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">1. Project folder</h2>
+    <p class="muted">Choose the folder that contains <code>apps.json</code> (the repo root). Files are only read until you press a write/download button.</p>
+    <div class="actions"><button type="button" id="pick">Choose project folder…</button></div>
+    <input type="file" id="fallback" webkitdirectory multiple hidden>
+    <p class="hint" id="folder">No folder chosen yet.</p>
+    <p class="hint" id="mode"></p>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">2. The new app</h2>
+    <div class="grid">
+      <div><label for="id">App id</label><input type="text" id="id" placeholder="math" autocomplete="off" spellcheck="false">
+        <p class="hint">Lowercase letters, digits, hyphens. Becomes the folder and the URL (/math/).</p></div>
+      <div><label for="name">App name</label><input type="text" id="name" placeholder="Math Edu" autocomplete="off">
+        <p class="hint">Shown in the header, the launcher card and the install prompt.</p></div>
+      <div><label for="lang">Default language</label>
+        <select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></div>
+      <div><label for="dir">Direction</label>
+        <select id="dir"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></div>
+      <div><label for="hex">Colour</label>
+        <div class="row"><input type="color" id="color" value="#334155" aria-label="Pick the colour"><input type="text" id="hex" value="#334155" maxlength="7" autocomplete="off" spellcheck="false"></div>
+        <p class="hint">6-digit hex, for example #c0392b.</p></div>
+      <div><label for="dev">Footer credit (developer name)</label><input type="text" id="dev" value="Mejri Ziad" autocomplete="off">
+        <p class="hint">Same text as the other apps.</p></div>
+    </div>
+    <div class="actions"><button type="button" id="preview" disabled>Preview</button></div>
+    <div class="status" id="status" role="status" aria-live="polite">Choose the project folder first.</div>
+  </section>
+
+  <section id="out" aria-labelledby="s3" hidden>
+    <h2 id="s3">3. Result</h2>
+    <div id="summary"></div>
+    <div class="actions">
+      <button type="button" id="zip">Download ZIP (new + modified files)</button>
+      <button type="button" id="write" class="secondary" hidden>Write into the project folder</button>
+    </div>
+    <div id="viewerBox" hidden><h3 id="viewerTitle"></h3><pre id="viewer" tabindex="0"></pre></div>
+  </section>
+</main>
+<script>
+const DEVELOPER_DEFAULT = 'Mejri Ziad';
+
+async function build(P, io) {
+  const { id, name, lang, dir, theme } = P;
+  const short = name.replace(/\s+Dashboard$/i, '');
+  const created = new Map(), modified = new Map(), done = [], todo = [];
+  const rd = async (f) => io.read(f);
+  const fail = (m) => { const e = new Error(m); e.userMessage = true; throw e; };
+  if (!id || !name) fail('Fill in the id and the name.');
+  if (!/^[a-z0-9-]+$/.test(id)) fail('The id must be lowercase letters, digits and hyphens only (example: math).');
+  if (['shared', 'tools', 'docs', 'assets', 'node_modules', 'offline', 'index'].includes(id)) fail(`"${id}" is reserved, choose another id.`);
+  if (!/^#[0-9a-fA-F]{6}$/.test(theme)) fail('The colour must be a 6-digit hex value such as #334155.');
+  for (const f of ['apps.json']) {
+    if ((await rd(f)) === null) fail(`${f} not found. Choose the project root: the folder that contains apps.json.`);
+  }
+  if (await io.hasDir(id)) fail(`The folder ${id}/ already exists in this project.`);
+  const appsJson = JSON.parse(await rd('apps.json'));
+  const existingApps = appsJson.apps || [];
+  if (existingApps.some((a) => a.id === id)) fail(`apps.json already has an app with id ${id}.`);
+
+  const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+  const eolOf = (s) => (s.includes('\r\n') ? '\r\n' : '\n');
+  const withEol = (s, e) => s.replace(/\r?\n/g, e);
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v * (1 - t) + hex(b)[i] * t).toString(16).padStart(2, '0')).join('');
+  const DEVELOPER = P.developer || 'Mejri Ziad';
+
+  async function patch(file, label, fn) {
+    const src = await rd(file);
+    if (src === null) { todo.push(`${file}: not found, ${label} by hand`); return; }
+    const res = fn(src, eolOf(src));
+    if (res === null) { todo.push(`${file}: could not find the place to ${label}: do it by hand (road-plan.txt, C1)`); return; }
+    if (res === src) { done.push(`${file}: already up to date`); return; }
+    modified.set(file, res);
+    done.push(`${file}: ${label}`);
+  }
+// ── page pieces (same conventions as arabic/ and philo/) ───────────────
+const PREPAINT = `<script>
+    try {
+      const p = (JSON.parse(localStorage.getItem('edu:data') || 'null') || {}).prefs || {};
+      const m = p.mode || JSON.parse(localStorage.getItem('edu:mode') || '"light"');
+      const l = p.lang || JSON.parse(localStorage.getItem('edu:lang') || '"${lang}"');
+      document.documentElement.dataset.mode = m;
+      document.documentElement.lang = l;
+      document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';
+    } catch {}
+  <\/script>`;
+const COMMON_I18N = `'app.title':         { en: ${q(short)}, fr: ${q(short)}, ar: ${q(short)} },
+      'nav.signin':        { en: 'Sign in',              fr: 'Connexion',                 ar: 'تسجيل الدخول' },
+      'nav.install':       { en: 'Install',              fr: 'Installer',                 ar: 'تثبيت' },
+      'nav.addHome':       { en: 'Add to Home',          fr: 'Ajouter à l\u2019accueil',  ar: 'أضف للشاشة' },
+      'nav.lang':          { en: 'Language',             fr: 'Langue',                    ar: 'اللغة' },
+      'nav.theme':         { en: 'Toggle theme',         fr: 'Changer de thème',          ar: 'تبديل المظهر' },
+      'nav.statusOnline':  { en: 'Online',               fr: 'En ligne',                  ar: 'متصل' },
+      'nav.statusOffline': { en: 'Offline',              fr: 'Hors ligne',                ar: 'غير متصل' },
+      'footer.version':         { en: 'Version',                  fr: 'Version',                  ar: 'الإصدار' },
+      'footer.copy':            { en: ${q(short)}, fr: ${q(short)}, ar: ${q(short)} },
+      'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
+      'footer.terms':           { en: 'Terms of Use',             fr: 'Conditions d\u2019utilisation', ar: 'شروط الاستخدام' },
+      'footer.contact':         { en: 'Contact',                  fr: 'Contact',                  ar: 'اتصل بنا' },
+      'footer.developer':       { en: ${q('Developed by: ' + DEVELOPER)}, fr: ${q('Développé par : ' + DEVELOPER)}, ar: ${q('طُوِّر بواسطة: ' + DEVELOPER)} },
+      'footer.hosted':          { en: 'Hosted on GitHub and Netlify', fr: 'Hébergé sur GitHub et Netlify', ar: 'مستضاف على GitHub وNetlify' }`;
+const headHtml = (title, extraLinks, i18nExtra) => `<!doctype html>
+<html lang="${lang}" dir="${dir}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>${title}</title>
+  <meta name="theme-color" content="${theme}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="${short}">
+  <link rel="manifest" href="/${id}/manifest.webmanifest">
+  <link rel="icon" href="/${id}/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">
+  <link rel="apple-touch-icon" href="/${id}/assets/icons/icon-192x192.png">
+  <link rel="stylesheet" href="/${id}/assets/css/styles.css">${extraLinks}
+
+  ${PREPAINT}
+
+  <script>
+    window.I18N = {
+      ${COMMON_I18N},
+${i18nExtra}
+    };
+  <\/script>
+</head>`;
+const indexHtml = `${headHtml(name, '', `
+      'app.welcome': { en: 'Welcome', fr: 'Bienvenue', ar: 'مرحباً' },
+      'app.sample':  { en: 'Open the sample module', fr: 'Ouvrir le module d\\u2019exemple', ar: 'افتح الوحدة التجريبية' }`)}
+<body>
+  <div data-include="/${id}/header.html"></div>
+
+  <main>
+    <h1 data-i18n="app.welcome">Welcome</h1>
+    <p><a href="/${id}/sample-module/lesson1.html" data-i18n="app.sample">Open the sample module</a></p>
+  </main>
+
+  <div data-include="/${id}/footer.html"></div>
+
+  <script src="/shared/include.js"><\/script>
+  <script src="/register-sw.js" defer><\/script>
+  <script type="module">
+    import { initHeader }        from '/shared/ui.js';
+    import { initInstallButton } from '/shared/install.js';
+    import '/shared/i18n.js';
+    import { trackVisit }        from '/${id}/assets/js/app.js';
+    initHeader(); initInstallButton(); trackVisit();
+  <\/script>
+</body>
+</html>
+`;
+const langOpts = [lang, ...['ar', 'fr', 'en'].filter((l) => l !== lang)]
+  .map((l) => `        <option value="${l}" lang="${l}">${{ ar: 'العربية', fr: 'Français', en: 'English' }[l]}</option>`).join('\n');
+const headerHtml = `<header class="app-header">
+  <div class="app-header__inner">
+    <h1 class="app-header__title">
+      <img src="/${id}/assets/icons/icon-96x96.png"
+           alt="" width="26" height="26"
+           class="app-header__icon">
+      <span data-i18n="app.title">${short}</span>
+    </h1>
+
+    <div class="app-header__controls">
+      <span class="app-header__status" title="Online">
+        <span class="status-dot"></span>
+      </span>
+
+      <button id="install-btn" type="button" hidden
+              class="header-btn"
+              data-i18n="nav.install">Install</button>
+
+      <select id="lang-sel" class="lang-select"
+              aria-label="Language"
+              data-i18n-attr="aria-label:nav.lang">
+${langOpts}
+      </select>
+
+      <button id="theme-btn" type="button"
+              class="theme-toggle"
+              aria-label="Toggle theme"
+              data-i18n-attr="aria-label:nav.theme">
+        <span class="icon-sun"  aria-hidden="true">☀</span>
+        <span class="icon-moon" aria-hidden="true">☽</span>
+      </button>
+
+      <button id="user-chip" type="button"
+              class="header-btn"
+              data-i18n="nav.signin">Sign in</button>
+    </div>
+  </div>
+</header>
+`;
+const visitLink = (appId, appName) => `    <a data-app-link="${appId}" href="/${appId}/" target="_blank" rel="noopener noreferrer"
+       data-i18n="footer.${appId}">${appName} ↗</a>`;
+const footerHtml = `<footer class="app-footer">
+  <nav class="app-visit" aria-labelledby="visit-also-label">
+    <span id="visit-also-label" data-i18n="footer.visitAlso">Visit also:</span>
+${existingApps.map((a) => visitLink(a.id, a.short_name || a.name)).join('\n')}
+  </nav>
+  <div class="app-footer__grid">
+    <div class="app-footer__col">
+      <span data-i18n="footer.version">Version</span>
+      <span data-i18n="footer.copy">${short}</span>
+    </div>
+
+    <div class="app-footer__col app-footer__col--links">
+      <a href="/privacyPolicy.html" data-i18n="footer.confidentiality">Confidentiality Policy</a>
+      <a href="/termsOfUse.html"    data-i18n="footer.terms">Terms of Use</a>
+      <a href="/contact.html"       data-i18n="footer.contact">Contact</a>
+    </div>
+
+    <div class="app-footer__col app-footer__col--dev">
+      <span data-i18n="footer.developer">Developed by: ${DEVELOPER}</span>
+      <span data-i18n="footer.hosted">Hosted on GitHub and Netlify</span>
+    </div>
+  </div>
+</footer>
+`;
+const manifest = {
+  id: `/${id}/`, name, short_name: short, lang, dir,
+  start_url: `/${id}/`, scope: `/${id}/`,
+  display: 'standalone', orientation: 'any',
+  launch_handler: { client_mode: 'navigate-existing' },
+  theme_color: theme, background_color: '#f5f1eb',
+  categories: ['education'],
+  icons: [96, 144, 192, 512].map((s) => ({
+    src: `/${id}/assets/icons/icon-${s}x${s}.png`,
+    sizes: `${s}x${s}`, type: 'image/png', purpose: 'any'
+  })),
+  shortcuts: [
+    { name: 'Sample module', short_name: 'Sample',
+      url: `/${id}/sample-module/lesson1.html`,
+      icons: [{ src: `/${id}/assets/icons/icon-96x96.png`, sizes: '96x96' }] }
+  ]
+};
+
+
+  // styles.css: copy of an existing app's look with this app's colour
+  let appCss = null;
+  for (const src of ['arabic', ...existingApps.map((a) => a.id)]) {
+    const t = await rd(`${src}/assets/css/styles.css`);
+    if (t !== null) {
+      appCss = t
+        .replace(/--brand:\s*#[0-9a-fA-F]{6};/, `--brand: ${theme};`)
+        .replace(/--brand-rgb:\s*[\d,\s]+;/, `--brand-rgb: ${hex(theme).join(', ')};`)
+        .replace(/^\/\*[^\n]*\*\//, `/* ${id} — app-level styles (copied from ${src}/, colour ${theme}). Module-level styles live in the module folder. */`);
+      break;
+    }
+  }
+  if (!appCss) {
+    todo.push(`${id}/assets/css/styles.css: no existing app stylesheet found to copy, only a minimal one was written. Copy arabic/assets/css/styles.css over it.`);
+    appCss = `/* ${id} — minimal fallback. Needs the shared theme variables (see road-plan.txt, C1). */
+:root { --brand: ${theme}; --brand-rgb: ${hex(theme).join(', ')}; --bg:#f5f1eb; --fg:#1e293b; --card:#fff; --line:#e2dcd4; --muted:#526479;
+  --accent:#4a7fd9; --focus:#1d4ed8; --link:#2f63bf; --font-stack: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", sans-serif; }
+html[data-mode="dark"] { --bg:#171a20; --fg:#e2e4ea; --card:#23262f; --line:#32353e; --muted:#b0b5c2; --focus:#9cc2ff; --link:#7aafff; }
+* { box-sizing: border-box; }
+body { margin:0; min-height:100dvh; background:var(--bg); color:var(--fg); font-family:var(--font-stack); }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main { max-width: 720px; margin: 0 auto; padding: 1.25rem; }
+`;
+  }
+const appJs = `// ${id}/assets/js/app.js — app entry helpers.
+// Storage goes only through shared/store.js. Never touch localStorage directly.
+import { appData, activity } from '/shared/store.js';
+const APP = '${id}';
+/** Increment and return the per-device visit counter for this app. */
+export async function trackVisit() {
+  const n = ((await appData.get(APP, 'visits', 0)) || 0) + 1;
+  await appData.set(APP, 'visits', n);
+  activity.track(APP, 'visit');
+  return n;
+}
+/** Read the progress object of a module (e.g. 'sample-module'). */
+export async function getProgress(moduleId) {
+  return (await appData.get(APP, \`progress:\${moduleId}\`, {})) || {};
+}
+/** Merge a patch into the module's progress object and save it. */
+export async function setProgress(moduleId, patch) {
+  const next = { ...(await getProgress(moduleId)), ...patch };
+  await appData.set(APP, \`progress:\${moduleId}\`, next);
+  activity.track(APP, 'progress');
+  return next;
+}
+`;
+const moduleHeader = `<nav class="mod-hdr">
+  <a href="/${id}/">← <span data-i18n="mod.back">Back to ${short}</span></a>
+</nav>
+`;
+const moduleFooter = `<div class="mod-ftr">
+  <small data-i18n="mod.copy">${short} · sample module</small>
+</div>
+`;
+const moduleCss = `/* Sample module styles. Scope everything to this module so other pages are not affected. */
+[data-module="sample-module"] .mod-hdr { padding: .75rem 1.25rem; border-bottom: 1px solid var(--line); }
+[data-module="sample-module"] .mod-hdr a { text-decoration: none; }
+[data-module="sample-module"] .mod-ftr { margin-top: 1.5rem; padding-inline: 1.25rem; color: var(--muted); }
+[data-module="sample-module"] canvas {
+  display: block; width: 100%; height: 320px; max-width: 100%;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+}
+`;
+const moduleJs = `// Sample module JS (canvas drawing). Import it only on pages that need it.
+export function attachCanvas(canvas) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width  = Math.round(rect.width  * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.scale(dpr, dpr);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() || '#000';
+  let drawing = false;
+  const pos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    drawing = true;
+    ctx.beginPath();
+    ctx.moveTo(...pos(e));
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    ctx.lineTo(...pos(e));
+    ctx.stroke();
+  });
+  const end = () => { drawing = false; };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+}
+`;
+const lessonHtml = `${headHtml('Lesson 1 — ' + name, `
+  <link rel="stylesheet" href="/${id}/sample-module/styles.css">`, `
+      'page.title':  { en: 'Lesson 1 — Drawing', fr: 'Leçon 1 — Dessin', ar: 'الدرس الأول — الرسم' },
+      'lesson.hint': { en: 'Draw with the pointer.', fr: 'Dessinez avec le pointeur.', ar: 'ارسم بمؤشر الفأرة أو الإصبع.' },
+      'lesson.clear':{ en: 'Clear', fr: 'Effacer', ar: 'مسح' },
+      'mod.back':    { en: ${q('Back to ' + short)}, fr: ${q('Retour à ' + short)}, ar: ${q('العودة إلى ' + short)} },
+      'mod.copy':    { en: ${q(short + ' · sample module')}, fr: ${q(short + ' · module exemple')}, ar: ${q(short + ' · وحدة تجريبية')} }`)}
+<body data-lesson="sample-module-lesson1" data-module="sample-module">
+  <div data-include="/${id}/header.html"></div>
+  <div data-include="/${id}/sample-module/header.html"></div>
+
+  <main>
+    <h1 data-i18n="page.title">Lesson 1 — Drawing</h1>
+    <p data-i18n="lesson.hint">Draw with the pointer.</p>
+    <canvas id="board" aria-label="Drawing board"></canvas>
+    <p><button id="clear" class="btn" data-i18n="lesson.clear" type="button">Clear</button></p>
+  </main>
+
+  <div data-include="/${id}/sample-module/footer.html"></div>
+  <div data-include="/${id}/footer.html"></div>
+
+  <script src="/shared/include.js"><\/script>
+  <script src="/register-sw.js" defer><\/script>
+  <script type="module">
+    import { initHeader }        from '/shared/ui.js';
+    import { initInstallButton } from '/shared/install.js';
+    import '/shared/i18n.js';
+    import { attachCanvas }      from '/${id}/sample-module/draw.js';
+    initHeader(); initInstallButton();
+    import('/shared/lesson-tools.js');          // PDF + Share buttons and print header/footer
+    const canvas = document.getElementById('board');
+    attachCanvas(canvas);
+    document.getElementById('clear').addEventListener('click', () => {
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    });
+  <\/script>
+</body>
+</html>
+`;
+
+
+  const files = {
+    'index.html': indexHtml, 'header.html': headerHtml, 'footer.html': footerHtml,
+    'manifest.webmanifest': JSON.stringify(manifest, null, 2) + '\n',
+    'assets/css/styles.css': appCss, 'assets/js/app.js': appJs,
+    'sample-module/header.html': moduleHeader, 'sample-module/footer.html': moduleFooter,
+    'sample-module/styles.css': moduleCss, 'sample-module/draw.js': moduleJs, 'sample-module/lesson1.html': lessonHtml
+  };
+  for (const [f, c] of Object.entries(files)) created.set(`${id}/${f}`, c);
+  done.push(`${id}/ created (${Object.keys(files).length} files; add the icons yourself in ${id}/assets/icons/)`);
+
+  { // apps.json (keeps the file's own line endings)
+    const src = await rd('apps.json');
+    const data = JSON.parse(src);
+    data.apps.push({
+          id, name, short_name: short, path: `/${id}/`, lang, dir, theme_color: theme, icon: `/${id}/assets/icons/icon-192x192.png`,
+          lightModePalette: { accent: theme, iconBg: mix(theme, '#ffffff', 0.9) },
+          darkModePalette:  { accent: mix(theme, '#ffffff', 0.45), iconBg: mix(theme, '#0f1216', 0.85) },
+          en: { name, description: 'Lessons and activities for ' + name + '.' },   // launcher card: write the real texts later
+          fr: { name, description: 'Leçons et activités pour ' + name + '.' },
+          ar: { name, description: 'دروس وأنشطة لـ ' + name + '.' }
+        });
+    data.apps.sort((a, b) => a.id.localeCompare(b.id));
+    modified.set('apps.json', withEol(JSON.stringify(data, null, 2) + '\n', eolOf(src)));
+    done.push('apps.json: app added');
+  }
+  await patch('shared/i18n.js', `add the footer.${id} string`, (s, e) => {
+    if (s.includes(`'footer.${id}'`)) return s;
+    const a = s.indexOf('const SHARED_STRINGS');
+    const open = a < 0 ? -1 : s.indexOf('{', a);
+    if (open < 0) return null;
+    const m = /\r?\n\};/.exec(s.slice(open));
+    if (!m) return null;
+    const body = s.slice(open, open + m.index).replace(/\s+$/, '');
+    const t = short + ' ↗';
+    return s.slice(0, open) + body + ',' + e + `  'footer.${id}': { en: ${q(t)}, fr: ${q(t)}, ar: ${q(t)} }` + s.slice(open + m.index);
+  });
+  for (const a of existingApps) {
+    await patch(`${a.id}/footer.html`, `add the "Visit also" link to ${id}`, (s, e) => {
+      if (s.includes(`data-app-link="${id}"`)) return s;
+      const nav = s.indexOf('app-visit');
+      const close = nav < 0 ? -1 : s.indexOf('</nav>', nav);
+      if (close < 0) return null;
+      const lineStart = s.lastIndexOf('\n', close) + 1;
+      return s.slice(0, lineStart) + withEol(visitLink(id, short), e) + e + s.slice(lineStart);
+    });
+  }
+  await patch('sw.js', 'add the shell files and raise VERSION', (s, e) => {
+    const m = /const SHELL = \[([\s\S]*?)\r?\n\];/.exec(s);
+    if (!m) return null;
+    const want = [`/${id}/header.html`, `/${id}/footer.html`, `/${id}/assets/css/styles.css`, `/${id}/assets/js/app.js`];
+    const add = want.filter((f) => !m[1].includes(`'${f}'`));
+    if (!add.length) return s;
+    const line = '  ' + add.map((f) => `'${f}'`).join(', ');
+    let res = s.slice(0, m.index) + `const SHELL = [${m[1].replace(/\s+$/, '')},${e}${line}${e}];` + s.slice(m.index + m[0].length);
+    const v = /const VERSION = 'v(\d+)([a-z]*)'/.exec(res);
+    if (v) res = res.replace(v[0], `const VERSION = 'v${Number(v[1]) + 1}'`);
+    else todo.push('sw.js: VERSION not recognised, raise it by hand');
+    return res;
+  });
+  const left = [
+    `Put 4 square PNG icons in ${id}/assets/icons/ : icon-96x96.png, icon-144x144.png, icon-192x192.png, icon-512x512.png`,
+    `Edit the launcher card text (en/fr/ar) in apps.json and the footer.${id} strings in shared/i18n.js (they only repeat the name for now)`,
+    'Add an entry to versions.log (append-only) and update docs/TODO.md',
+    `If the app gets a data_curriculum.js and generated lessons: add "curriculum": true to its entry in apps.json (the lesson generator, lesson-tools, check-links and debug.html then include it by themselves) and add its files to the sw.js SHELL list`,
+    'Test: node tools/check-links.mjs, then open /shared/debug.html and press "Run all"',
+    ...todo
+  ];
+  return { created, modified, done, left };
+}
+
+// ───────── file access (project folder) ─────────
+const $ = (i) => document.getElementById(i);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let io = null, result = null;
+
+function handleIO(root) {
+  const dirOf = async (parts, create) => { let d = root; for (const p of parts) d = await d.getDirectoryHandle(p, { create }); return d; };
+  return {
+    canWrite: true, label: root.name,
+    async read(p) { try { const parts = p.split('/'); const f = parts.pop(); const d = await dirOf(parts, false); return await (await (await d.getFileHandle(f)).getFile()).text(); } catch (e) { return null; } },
+    async hasDir(p) { try { await root.getDirectoryHandle(p); return true; } catch (e) { return false; } },
+    async write(p, text) { const parts = p.split('/'); const f = parts.pop(); const d = await dirOf(parts, true); const w = await (await d.getFileHandle(f, { create: true })).createWritable(); await w.write(text); await w.close(); }
+  };
+}
+function listIO(list) {
+  const m = new Map();
+  for (const f of list) { const rp = f.webkitRelativePath || f.name; m.set(rp.slice(rp.indexOf('/') + 1), f); }
+  if (!m.has('apps.json')) {   // the user chose a parent folder: find apps.json one or two levels down
+    const hit = [...m.keys()].filter((k) => k.endsWith('/apps.json')).sort((a, b) => a.split('/').length - b.split('/').length)[0];
+    if (hit) { const pre = hit.slice(0, hit.length - 'apps.json'.length); const n = new Map(); for (const [k, v] of m) if (k.startsWith(pre)) n.set(k.slice(pre.length), v); m.clear(); n.forEach((v, k) => m.set(k, v)); }
+  }
+  return {
+    canWrite: false, label: (list[0] && list[0].webkitRelativePath ? list[0].webkitRelativePath.split('/')[0] : 'folder'),
+    async read(p) { const f = m.get(p); return f ? await f.text() : null; },
+    async hasDir(p) { for (const k of m.keys()) if (k.startsWith(p + '/')) return true; return false; },
+    async write() { throw new Error('Read-only mode: use Download ZIP.'); }
+  };
+}
+
+// ───────── ZIP (store method, no compression) ─────────
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function makeZip(entries) {
+  const enc = new TextEncoder(), chunks = [], central = [];
+  let off = 0;
+  const d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of entries) {
+    const nm = enc.encode(e.name), data = enc.encode(e.text), crc = crc32(data), len = data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true); lh.setUint32(18, len, true);
+    lh.setUint32(22, len, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(lh.buffer), nm, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, len, true); ch.setUint32(24, len, true);
+    ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + len;
+  }
+  const csize = central.reduce((a, c) => a + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+
+// ───────── UI ─────────
+function status(msg, kind) { const s = $('status'); s.textContent = msg; s.className = 'status ' + (kind || ''); }
+function params() {
+  return { id: $('id').value.trim(), name: $('name').value.trim(), lang: $('lang').value, dir: $('dir').value, theme: $('hex').value.trim(), developer: $('dev').value.trim() };
+}
+function setReady(on) { $('preview').disabled = !on; }
+async function onFolder(newIo) {
+  io = newIo; result = null; $('out').hidden = true;
+  const ok = (await io.read('apps.json')) !== null;
+  if (!ok) { io = null; setReady(false); status('apps.json not found in that folder. Choose the project root (the folder that contains apps.json).', 'err'); return; }
+  const apps = (JSON.parse(await io.read('apps.json')).apps || []).map((a) => a.id);
+  $('folder').textContent = `Folder: ${io.label} · apps found: ${apps.join(', ') || 'none'} · ${io.canWrite ? 'can write directly' : 'read-only (ZIP download)'}`;
+  setReady(true);
+  status('Folder loaded. Fill in the form and press Preview.', 'ok');
+}
+$('pick').addEventListener('click', async () => {
+  if (window.showDirectoryPicker) {
+    try { await onFolder(handleIO(await window.showDirectoryPicker({ mode: 'readwrite' }))); }
+    catch (e) { if (e.name !== 'AbortError') status('Could not open the folder: ' + e.message, 'err'); }
+  } else $('fallback').click();
+});
+$('fallback').addEventListener('change', async (ev) => { if (ev.target.files.length) await onFolder(listIO([...ev.target.files])); });
+$('color').addEventListener('input', () => { $('hex').value = $('color').value; });
+$('hex').addEventListener('input', () => { if (/^#[0-9a-fA-F]{6}$/.test($('hex').value.trim())) $('color').value = $('hex').value.trim(); });
+$('lang').addEventListener('change', () => { $('dir').value = $('lang').value === 'ar' ? 'rtl' : 'ltr'; });
+
+function showFile(path, text) { $('viewerTitle').textContent = path; $('viewer').textContent = text; $('viewerBox').hidden = false; }
+function fileList(title, map, cls) {
+  const box = el('div', 'files');
+  box.appendChild(el('h3', null, `${title} (${map.size})`));
+  const ul = el('ul');
+  for (const [p, t] of map) {
+    const li = el('li'); const b = el('button', 'link', p); b.type = 'button';
+    b.addEventListener('click', () => showFile(p, t));
+    li.appendChild(b); ul.appendChild(li);
+  }
+  box.appendChild(ul); return box;
+}
+$('preview').addEventListener('click', async () => {
+  $('out').hidden = true; $('viewerBox').hidden = true;
+  try {
+    status('Working…');
+    result = await build(params(), io);
+    const out = $('summary'); out.textContent = '';
+    out.appendChild(fileList('New files', result.created));
+    out.appendChild(fileList('Modified files (already contain your changes)', result.modified));
+    const d = el('div', 'files'); d.appendChild(el('h3', null, 'Done'));
+    const ul1 = el('ul'); result.done.forEach((x) => ul1.appendChild(el('li', null, '✓ ' + x))); d.appendChild(ul1);
+    d.appendChild(el('h3', null, 'Still to do by hand'));
+    const ol = el('ol'); result.left.forEach((x) => ol.appendChild(el('li', null, x))); d.appendChild(ol);
+    out.appendChild(d);
+    $('write').hidden = !io.canWrite;
+    $('out').hidden = false;
+    status('Preview ready. Nothing has been written yet. Download the ZIP' + (io.canWrite ? ' or write into the folder.' : '.'), 'ok');
+  } catch (e) {
+    result = null;
+    status(e.userMessage ? e.message : 'Unexpected error: ' + e.message, 'err');
+  }
+});
+function allEntries() {
+  const list = [];
+  for (const [name, text] of result.created) list.push({ name, text });
+  for (const [name, text] of result.modified) list.push({ name, text });
+  return list;
+}
+$('zip').addEventListener('click', () => {
+  if (!result) return;
+  const id = params().id;
+  const blob = makeZip(allEntries());
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `new-app-${id}.zip`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  status(`new-app-${id}.zip downloaded. Unzip it in the project root and let it overwrite the existing files.`, 'ok');
+});
+$('write').addEventListener('click', async () => {
+  if (!result || !io.canWrite) return;
+  try {
+    const list = allEntries();
+    for (const e of list) await io.write(e.name, e.text);
+    status(`Written: ${list.length} files in the project folder. Now add the icons and follow the "Still to do" list.`, 'ok');
+    $('write').disabled = true;
+  } catch (e) { status('Write failed: ' + e.message + ' (use Download ZIP instead).', 'err'); }
+});
+setReady(false);
+if (!window.showDirectoryPicker) $('mode').textContent = 'This browser cannot write into folders: the tool will give you a ZIP to unzip. (Chrome or Edge can write directly.)';
+
+</script>
+</body>
+</html>

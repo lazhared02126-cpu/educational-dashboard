@@ -11,6 +11,7 @@
   <link rel="icon" href="/arabic/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">
   <link rel="apple-touch-icon" href="/arabic/assets/icons/icon-192x192.png">
   <link rel="stylesheet" href="/arabic/assets/css/styles.css">
+  <link rel="stylesheet" href="/shared/ui.css">
 
   <script>
     try {
@@ -34,7 +35,7 @@
       'nav.statusOnline':  { en: 'Online',               fr: 'En ligne',                  ar: 'متصل' },
       'nav.statusOffline': { en: 'Offline',              fr: 'Hors ligne',                ar: 'غير متصل' },
 
-      'footer.version':         { en: 'Version 0.0.27',            fr: 'Version 0.0.27',            ar: 'الإصدار 0.0.27' },
+      'footer.version':         { en: 'Version 0.0.28',            fr: 'Version 0.0.28',            ar: 'الإصدار 0.0.28' },
       'footer.copy':            { en: 'Arabic Edu',               fr: 'Éduc. Arabe',              ar: 'تعليم العربية' },
       'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
       'footer.terms':           { en: 'Terms of Use',             fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
@@ -397,6 +398,7 @@
     import { applyI18n }         from '/shared/i18n.js';
     import { prefs }             from '/shared/store.js';
     import { mount, raw }         from '/shared/dom.js';   // the only way HTML reaches the page
+    import { initSearch }         from '/shared/search.js';
     import { trackVisit }        from '/arabic/assets/js/app.js';
     import { readSync, bumpSync, fmt, keys } from '/arabic/assets/js/counters.js';
     import '/shared/i18n.js';
@@ -791,6 +793,7 @@
     });
 
     renderYearCards();
+    initSearch({ curriculum: window.CURRICULUM, grid });   // search box above the year cards
     applyI18n();
   </script>
 </body>

@@ -1,5 +1,6 @@
 EDU DASH — ROAD PLAN
 How to modify, add or delete things in the project.
+Last updated: 2026-12-03 (version 0.0.37).
 =====================================================================
 
 GOLDEN RULES (read first)
@@ -22,7 +23,7 @@ GOLDEN RULES (read first)
 ---------------------------------------------------------------------
 A. THE HIERARCHY AND WHERE EACH LEVEL LIVES
 ---------------------------------------------------------------------
-  App ............ data_apps.js + apps.json + shared/config.js + app folder
+  App ............ apps.json (the only list) + app folder
   Year ........... window.CURRICULUM.years = [ {id:'y3s', ...}, ... ]
   Section ........ year.sections = [ {id:'letters', name:{...}} ]   (Years 2,3,4 secondary)
   Category ....... year.categories  OR  year.categoriesBySection.<sectionId>
@@ -64,20 +65,86 @@ B. AUTO-FILL ("placeholder fill") — important to understand
 C. ADD
 ---------------------------------------------------------------------
   C1. Add a new APP (a new educational app in the collection)
-      1. Scaffold:   node tools/add-app.mjs <id> "<Name>" ...
-         (creates the folder with index.html, header.html, footer.html,
-         manifest.webmanifest, assets/). If you do it by hand, copy the philo/
-         folder and rename.
-      2. Register it in ALL of these (they must stay in sync):
-           - apps.json            (service worker pre-caching)
-           - data_apps.js         (cards on the main launcher: names en/fr/ar,
-                                   icon, link '/<id>/', palettes)
-           - shared/config.js     (apps: { <id>: { name, url } })
-      3. Put icons in <id>/assets/icons/ (192x192 at least) and screenshots.
-      4. "Visit also" links: add a link to the new app in the footers
-         (arabic/footer.html, philo/footer.html ...). Strings: shared/i18n.js
-         (SHARED_STRINGS: footer.visitAlso, footer.philo ...).
-      5. Raise VERSION in sw.js. Add a versions.log entry.
+      Example below: id "math", name "Math Edu", English, left-to-right, colour #c0392b.
+      Read "WHAT IS SHARED vs WHAT IS OWN" (below) first: it lists what the new app reuses from
+      the main site and what it brings itself. Windows beginners: see README.md, "Add an app on Windows".
+
+      STEP 1 - Run the script (from the repo root, the folder that contains apps.json)
+          node tools/add-app.mjs math "Math Edu" en ltr "#c0392b"
+        Arguments: <id> "<Name>" [lang en|fr|ar] [dir ltr|rtl] [theme 6-digit hex]. Keep the quotes.
+        Id = lowercase letters, digits, hyphens (folder, URL /math/, storage key). Reserved: shared, tools,
+        docs, assets, node_modules, offline, index.
+        Add --dry-run to see what would happen without writing anything:
+          node tools/add-app.mjs math "Math Edu" en ltr "#c0392b" --dry-run
+        The script refuses to run when the folder or the id already exists.
+
+        It CREATES math/ :
+          index.html, header.html, footer.html, manifest.webmanifest,
+          assets/css/styles.css  (copy of the Arabic app look with your colour: header, footer, buttons,
+                                  theme toggle, dark mode, focus ring, skip link, reduced motion)
+          assets/js/app.js       (trackVisit, getProgress, setProgress through shared/store.js)
+          assets/icons/          (empty: you add the icons)
+          sample-module/         (header.html, footer.html, styles.css, draw.js, lesson1.html)
+        The pages already follow the current conventions: pre-paint script reading edu:data, the standard
+        header ids (#install-btn #lang-sel #theme-btn #user-chip + status dot), window.I18N with the shared
+        keys (nav.*, footer.*), shared/include.js, register-sw.js, initHeader / initInstallButton,
+        lesson-tools on the sample lesson, a footer with "Visit also" links to every existing app.
+
+        It REGISTERS the app (each edit is skipped when already done):
+          apps.json            id, name, short_name, path, lang, dir, theme_color, icon, light + dark palette,
+                               en/fr/ar name + description (launcher card)  [the ONLY list of apps]
+        It PATCHES the files that still name apps:
+          shared/i18n.js           'footer.math' in SHARED_STRINGS
+          arabic/footer.html, philo/footer.html (every app in apps.json)   "Visit also" link to math
+          sw.js                    SHELL gets /math/header.html, footer.html, assets/css/styles.css,
+                                   assets/js/app.js ; VERSION raised ('v17b' -> 'v18')
+        If a file is missing or its text changed shape, the script does not guess: it lists the file under
+        "Still to do by hand". At the end it prints the remaining to-do list.
+
+      STEP 2 - Icons (you provide)
+        math/assets/icons/icon-96x96.png, icon-144x144.png, icon-192x192.png, icon-512x512.png (square PNG).
+        Until they exist, tools/check-links.mjs reports missing icons and the install prompt does not appear.
+        Optional: assets/screenshots/ and a preview image math/assets/math.png (see resolve-og.mjs).
+
+      STEP 3 - Texts (you write)
+        - apps.json: the card description is generic ("Lessons and activities for ..."): write en/fr/ar.
+        - shared/i18n.js: 'footer.math' repeats the name in 3 languages: translate it.
+        - math/index.html: replace the welcome <main> with the real home page. Use shared/dom.js (no innerHTML),
+          data-i18n for every text, and appData / activity from shared/store.js for data (appId "math").
+
+      STEP 4 - Only if the app has lessons from a curriculum (data_curriculum.js)
+        - Create math/data_curriculum.js (window.CURRICULUM) like arabic/ or philo/.
+        - apps.json: add "curriculum": true to the math entry. The lesson generator, shared/lesson-tools.js
+          (breadcrumb in the PDF header), check-links and debug.html then include math by themselves.
+        - sw.js SHELL: add '/math/data_curriculum.js' (and counters.js if you add one).
+        - shared/search.js needs nothing: pass the app's curriculum to initSearch().
+        - Set "curriculum": true only once math/data_curriculum.js exists (the tests load it).
+
+      STEP 5 - Close the change
+        - versions.log entry (append-only) and docs/TODO.md.
+        - node tools/check-links.mjs  (expect no error once icons exist)
+        - npx serve .  then open /math/, /shared/debug.html -> "Run all".
+        - Deploy, open /math/ on its own, press Install: it must open inside /math/ only.
+        - Hub (index.html) and offline.html: nothing to edit (cards come from apps.json). They load
+          /arabic/assets/css/styles.css and an Arabic icon: do not delete those files.
+
+      NO TERMINAL? Open tools/add-app.html (double-click, works offline, admin only). Choose the project
+      folder, fill the form, Preview, then "Download ZIP" (unzip in the repo root, overwrite) or, in Chrome / Edge,
+      "Write into the project folder". Same checks, same edits, same "Still to do" list as the script.
+      The templates exist twice (add-app.mjs and add-app.html): when you change one, change the other.
+
+      WITHOUT THE SCRIPT: copy arabic/ to math/, replace the id everywhere, then do all registrations
+      and patches above by hand.
+
+      NEW-APP CHECKLIST
+        [ ] script ran without "Still to do" items you did not understand
+        [ ] 4 icons present (96, 144, 192, 512)
+        [ ] apps.json has the id, path, colours and card text in en/fr/ar
+        [ ] manifest: id, start_url, scope = /math/ ; shortcuts and icons inside /math/
+        [ ] footer.math string translated ; "Visit also" links in every app, and from math to the others
+        [ ] sw.js SHELL contains the app files and VERSION was raised
+        [ ] card text (en/fr/ar) written ; welcome page replaced
+        [ ] versions.log + docs/TODO.md updated ; check-links clean ; debug.html "Run all" green
 
   C2. Add a YEAR
       In arabic/data_curriculum.js, inside years: [ ... ], add an object:
@@ -132,6 +199,7 @@ C. ADD
         a model for richer lessons.
       - Keep the footer include: <div data-include="/arabic/footer.html">
         (it carries the "Visit also" link and legal links).
+      - Converted lessons (Year 1 secondary, from the oldest app): see C9b.
 
   C9. Optional CSS / JS per module and per lesson
       - The generator creates module.css + module.js in each module folder (empty,
@@ -143,12 +211,32 @@ C. ADD
       - Order: general styles.css < module.css < lesson css. Scope with
         [data-lesson] / [data-module]; change colours via --lesson-accent / --lesson-bg.
 
+  C9b. Convert a lesson from the oldest app (ArabicH-* classes, own header/footer, inline styles/scripts)
+      Each category of a year has ONE converted sample lesson; it is the model for all its siblings.
+        Literature  catLiterature/module1  prefix lit-  purple   exercises: table + show-answer buttons
+        Communication catCommunication/module1 cm-     teal     image viewer (zoom dialog)
+        Language    catLanguage/module1    ln-  blue
+        Rhetoric    catRhetoric/module1    rh-  wine red
+        Writing     catProduction/module1  pr-  green   (file slug "writing")
+      Conventions of a converted page:
+        <body data-lesson="<file name without .html>" data-module="catX/moduleN">
+        shared header/footer through data-include; window.I18N + data-i18n for every interface text;
+        import('/shared/lesson-tools.js'); module.css + module.js next to the page (module.js exports
+        init(ctx)); selectors scoped to [data-module^="catX/"]; no !important, no inline style/onclick;
+        light + dark through html[data-mode="dark"]; AA contrast; logical properties; --focus; print rules.
+        Answer buttons use aria-expanded / aria-controls. Arabic lesson text keeps lang="ar" dir="rtl".
+      To convert another lesson of the same category and year: reuse the sample's module.css/module.js
+      (copy them into the new module folder), keep the prefix, replace only the content.
+      For another category or year: copy the kit, change the prefix, the accent colours and the data-module value.
+      NEVER edit the Arabic wording while converting; report typos instead.
+      Register the lesson: link in arabic/data_curriculum.js, optional entry in LESSON_NAMES, preview image key.
+
   C10. PDF + Share buttons, preview images
       - Every lesson page that imports /shared/lesson-tools.js gets both buttons
         (generated pages do automatically; hand-made pages: add
         import('/shared/lesson-tools.js'); to the module script).
       - PDF header/footer texts: shared/lesson-tools.js (DEVELOPER, strings T) and
-        the print block in shared/lesson-tools.css. Version = last "0.0.N" in versions.log.
+        the print block in shared/ui.css (section 3). Version = last "0.0.N" in versions.log.
       - Who may print: session user key official_registered === true (shared/auth.js,
         later set by the backend). Switch off the rule: requireOfficialToPrint:false in shared/config.js.
       - Preview image: put it in arabic/assets/<year>/.../lessonN.png (see
@@ -166,7 +254,7 @@ D. MODIFY
   - Reorder: the order in the arrays IS the display order (years, sections,
     modules, lessons). Categories show in the object key order.
   - Change colours / look of everything: arabic/assets/css/styles.css
-    (and philo/assets/css/styles.css). Sign-in dialog: shared/auth-modal.css.
+    (and philo/assets/css/styles.css). Sign-in dialog: shared/ui.css (section 1).
   - Change texts of the sign-in dialog: shared/auth-modal.i18n.js.
   - Change footer / header: arabic/footer.html, arabic/header.html
     (every page includes them, so one edit updates all pages).
@@ -194,9 +282,11 @@ E. DELETE
   E5. Delete a YEAR: remove the whole year object from years, remove its entries
       in YEAR_CODE/YEAR_DIR, delete the folder /arabic/<yearFolder>/ and any
       flat AH_<code>_*.html files.
-  E6. Delete an APP: remove its folder; remove it from apps.json, data_apps.js,
-      shared/config.js; remove the "Visit also" links to it in other apps'
-      footers; raise sw.js VERSION (old cache is dropped on activate).
+  E6. Delete an APP: remove its folder; remove its entry from apps.json; remove the "Visit also" links to it in other apps'
+      footers and its footer.<id> string in shared/i18n.js; remove its files from the
+      sw.js SHELL list; (the tools read apps.json, nothing else to edit);
+      raise sw.js VERSION (old cache is dropped on activate). Data already saved on devices
+      (edu:data ... apps.<id>) stays there; it is harmless.
   Always finish with: versions.log entry + deploy + hard refresh.
 
 ---------------------------------------------------------------------
@@ -240,12 +330,14 @@ G. CHECKLIST AFTER ANY CHANGE
       did not intend)
   [ ] sw.js VERSION raised if you added/removed shared files or want a clean cache
   [ ] versions.log entry added (append-only) and diff saved in docs/changes/
+  [ ] node tools/check-links.mjs reports nothing new; /shared/debug.html "Run all" is green
+  [ ] New app: the NEW-APP CHECKLIST at the end of C1 is complete
   [ ] Hard refresh / clear site data to see the change
 
 ---------------------------------------------------------------------
 H. FILE MAP (quick reference)
 ---------------------------------------------------------------------
-  index.html, data_apps.js, apps.json ........ main launcher + app list
+  index.html, apps.json ........ main launcher + the app list
   sw.js, register-sw.js ...................... offline/PWA (bump VERSION)
   shared/config.js ........................... app list + backend switch
   shared/ui.js, auth-modal.* ................. header controls, sign-in dialog
@@ -255,8 +347,87 @@ H. FILE MAP (quick reference)
   arabic/header.html, footer.html ............ shared by all Arabic pages
   arabic/assets/css/styles.css ............... Arabic look
   tools/lesson-generator.html ................ makes lesson pages
-  tools/add-app.mjs .......................... scaffolds a new app
+  tools/add-app.mjs / add-app.html ........... creates + registers a new app (terminal / offline page, see C1)
+  tools/check-links.mjs, resolve-og.mjs ...... deploy checks, preview images (app lists inside)
+  shared/data.js, store.js ................... the single edu:data storage and its API
+  shared/lesson-tools.js/.css ................ PDF, Share, print header/footer
+  shared/search.js, palette.js, dom.js ....... search box, card colours, safe rendering
+  shared/version.js, pwa-status.js, net.js ... footer version, banners, offline guard
+  <app>/<year>/<cat>/<module>/module.css|js .. category kit of the converted lessons (C9b)
   versions.log, docs/changes/ ................ changelog archive
+
+---------------------------------------------------------------------
+WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
+---------------------------------------------------------------------
+  Everything runs on ONE origin (educ-dash.netlify.app) with ONE service worker (scope "/").
+  So a new app does not copy infrastructure: it plugs into it.
+
+  1. MUST BE SHARED (never copy these into the app folder; load them from /shared or the root)
+     File / piece                    What the app gets from it
+     ------------------------------  ---------------------------------------------------------
+     sw.js (root, scope "/")          one service worker: offline, network-first (4 s), cache cap 400
+     register-sw.js                   registers the SW, error log, CSP report log, loads version.js,
+                                      pwa-status.js, net.js. Every page of the app loads it.
+     apps.json                        THE app list: launcher cards, SW precache, tools, lesson generator
+     index.html (hub) + offline.html  main launcher, /?goto=<id>, offline fallback
+     netlify.toml                     headers (manifest, partial caching, CSP Report-Only), build checks
+     versions.log                     one version for the whole site; footers show its last entry
+     shared/config.js                 siteUrl, backend (local|supabase), defaultLang, apps map
+     shared/data.js + store.js        ONE storage object "edu:data" = { prefs, users:{ <userId>:
+                                      { info, apps:{ <appId>:... }, activity } } }. The app writes only
+                                      under its own appId (appSet/appGet/bumpCount/activity.track).
+                                      edu:session (sign-in) and __edu_errors__ stay separate.
+     shared/auth.js + auth-modal.*    one account for all apps; #user-chip opens the dialog
+     shared/i18n.js                   data-i18n engine + SHARED_STRINGS (footer strings)
+     shared/include.js                data-include partials, fires "partials:ready"
+     shared/ui.js                     initHeader: theme (#theme-btn), language (#lang-sel), user chip,
+                                      skip link, cross-app links
+     shared/install.js                install button (#install-btn), one prompt per app
+     shared/pwa-status.js, net.js     offline / "new version" banners, offline guard for the backend
+     shared/palette.js                card colours (class app-card, data-card-id)
+     shared/dom.js                    html`` + render(): the only way to put HTML on a page
+     shared/search.js + ui.css (section 4)    search box (optional, needs the app's curriculum)
+     shared/lesson-tools.js + css     PDF + Share + print header/footer on lesson pages
+     shared/version.js                footer version
+     shared/debug.html                self-tests and error log
+     tools/*                          check-links, resolve-og, lesson-generator, add-app
+     PREFERENCES shared by every app: theme (light/dark), language, signed-in user, install state.
+     Changing the theme or language in one app changes it in all (same edu:data prefs).
+
+  2. OWN TO EACH APP (lives in <id>/ ; the app must provide it)
+     <id>/index.html                  entry page (pre-paint script, window.I18N, partial includes)
+     <id>/manifest.webmanifest        its OWN id, name, start_url "/<id>/", scope "/<id>/",
+                                      icons, shortcuts (all inside the scope), theme_color
+     <id>/header.html, footer.html    app title/logo, "Visit also" links to the OTHER apps
+     <id>/assets/css/styles.css       the look of the app; theme variables + dark mode
+     <id>/assets/js/app.js            the app's own logic (+ counters.js for visit counts)
+     <id>/assets/icons/               icon-96x96, 144x144, 192x192, 512x512 .png
+     <id>/data_curriculum.js          its menu / lesson list (only if it has lessons)
+     <id>/<module folders>/           module.css + module.js + lesson pages (category kits)
+     <id>/assets/<year>/...png        preview images (optional; fallback <id>/assets/<id>.png,
+                                      then icon-512x512.png)
+     Its own strings in window.I18N of each page (en/fr/ar).
+
+  3. SHARED BUT LISTS THE APP BY NAME (add-app.mjs edits them; see C1)
+     apps.json ........................................ automatic
+     shared/i18n.js (footer.<id>), other apps' footers  automatic
+     sw.js SHELL + VERSION ............................ automatic
+     tools/*, shared/lesson-tools.js, shared/debug.html  read apps.json (nothing to edit); for an app with a
+                                                       data_curriculum.js add "curriculum": true in apps.json
+
+  4. RULES THAT KEEP APPS APART
+     - Storage: namespaced by appId inside edu:data; never write another app's keys.
+     - Scope: manifest scope, start_url and shortcuts stay inside /<id>/.
+     - Cross-app links: target="_blank" rel="noopener noreferrer" (data-app-link="<id>").
+     - CSS: do not edit another app's styles.css; scope module CSS with [data-module^="..."].
+     - A change in /shared/ affects ALL apps: test Arabic and Philo too (debug.html -> Run all).
+
+  5. KNOWN GAPS
+     - (fixed in 0.0.39: the app lists of the generator, lesson-tools and debug.html now come from apps.json.)
+     - The hub (index.html, offline.html) depends on /arabic/assets/css/styles.css and the Arabic icon.
+     - A new app's styles.css is a copy of the Arabic one at creation time; later changes to the Arabic
+       stylesheet are not propagated.
+     - The footer credit ("Developed by") is the constant DEVELOPER at the top of tools/add-app.mjs.
 
 PHILO STRUCTURE (v0.0.21)
 -------------------------
@@ -284,7 +455,10 @@ PWA POLISH (v0.0.22)
 - shared/palette.js is the single card-colour implementation; reuse it for any new card grid (class app-card, data-card-id).
 - /?goto=<appId> on the hub; per-app manifest shortcuts must stay inside that app's scope.
 - Periodic sync only runs in Chromium for installed PWAs; elsewhere it is simply skipped.
-- Still to port from the old dashboard (not done): external-link cards (31), contact/privacy/terms pages, animation creator.
+- Still to port from the old dashboard (not done): external-link cards (31), animation creator.
+  Terms page: done in 0.0.36 (termsOfUse.html, old text unchanged).
+  Privacy page: done in 0.0.35 (privacyPolicy.html + pages.css; rewrite sections 1/2/5 when Supabase accounts go live).
+  Contact page: done in 0.0.32 (contact.html + data_contact.js; edit the profile, e-mail, phone and social links in data_contact.js).
 
 ---------------------------------------------------------------------
 CHECKS (tools/check-links.mjs, no dependencies)
@@ -293,5 +467,5 @@ CHECKS (tools/check-links.mjs, no dependencies)
   node tools/check-links.mjs --warn-only  report only (what the Netlify build uses)
   node tools/check-links.mjs --strict     also fail on missing lessons flagged placeholder:true
   node tools/check-links.mjs --list       print every missing link
-  It checks: curriculum links vs real files (exact case), apps.json vs data_apps.js vs shared/config.js,
+  It checks: curriculum links vs real files (exact case), apps.json completeness (card text, palettes, entry page, manifest),
   manifest start_url / shortcuts / icons, the SW SHELL list, legacy "year7" strings, versions.log.

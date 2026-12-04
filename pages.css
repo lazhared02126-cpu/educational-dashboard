@@ -1,0 +1,88 @@
+/* pages.css — styles of the two stand-alone page types (0.0.40). It replaces contact.css and legal.css.
+   Each rule is scoped with [data-page="contact"] or [data-page="legal"], so the two parts never affect each other.
+   Theme variables come from the app stylesheet (--card --line --muted --fg --accent --accent-soft --link --focus --brand-rgb). */
+
+/* ═══════════════ Contact page (/contact.html) — was contact.css ═══════════════ */
+[data-page="contact"] .contact-main { max-width: 900px; padding-block: 1.5rem 2.5rem; }
+[data-page="contact"] .contact-back { margin: 0 0 1.25rem; }
+[data-page="contact"] .contact-back a { text-decoration: none; }
+
+[data-page="contact"] .contact-profile {
+  display: flex; align-items: center; gap: 2rem; margin-block-end: 2rem; padding: 2rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(var(--header-shadow-rgb, 60, 50, 40), 0.07);
+}
+[data-page="contact"] .contact-profile__photo { flex: none; }
+[data-page="contact"] .contact-profile__img {
+  display: block; width: 130px; height: 130px; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--accent);
+}
+[data-page="contact"] .contact-profile__initials {
+  display: grid; place-items: center; width: 130px; height: 130px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--fg); border: 3px solid var(--accent);
+  font-size: 2.6rem; font-weight: 700;
+}
+[data-page="contact"] .contact-profile__info { flex: 1; min-width: 0; }
+[data-page="contact"] .contact-profile__name { margin: 0 0 .3rem; font-size: 2rem; font-weight: 700; }
+[data-page="contact"] .contact-profile__title { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 600; color: var(--link); }
+[data-page="contact"] .contact-profile__bio { margin: 0 0 .8rem; color: var(--muted); line-height: 1.6; }
+[data-page="contact"] .contact-profile__details {
+  display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; padding: 0; list-style: none;
+  color: var(--muted); font-size: .95rem;
+}
+
+[data-page="contact"] .contact-section-title {
+  margin: 0 0 1rem; padding-block-end: .5rem; font-size: 1.4rem; font-weight: 700;
+  border-block-end: 1px solid var(--line);
+}
+[data-page="contact"] .contact-social__grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .8rem;
+  margin: 0; padding: 0; list-style: none;
+}
+[data-page="contact"] .contact-social__card {
+  display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .8rem 1rem;
+  background: var(--card); color: var(--fg); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 12px;
+  transition: transform .2s, background .2s, border-color .2s;
+}
+[data-page="contact"] a.contact-social__card:hover { background: var(--accent-soft); border-color: var(--accent); transform: translateY(-2px); }
+[data-page="contact"] .contact-social__card.is-disabled { opacity: .65; cursor: default; }
+[data-page="contact"] .contact-social__img { flex: none; width: 28px; height: 28px; object-fit: contain; }
+[data-page="contact"] .contact-social__icon { flex: none; width: 28px; text-align: center; font-size: 1.5rem; line-height: 1; }
+
+@media (max-width: 640px) {
+  [data-page="contact"] .contact-profile { flex-direction: column; text-align: center; padding: 1.5rem; }
+  [data-page="contact"] .contact-profile__details { justify-content: center; }
+  [data-page="contact"] .contact-social__grid { grid-template-columns: 1fr 1fr; }
+  [data-page="contact"] .contact-back a { display: flex; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page="contact"] .contact-social__card { transition: none; }
+  [data-page="contact"] a.contact-social__card:hover { transform: none; }
+}
+@media print {
+  [data-page="contact"] .contact-back { display: none; }
+  [data-page="contact"] .contact-profile { box-shadow: none; }
+}
+
+/* ═══════════════ Legal pages (/privacyPolicy.html, /termsOfUse.html) — was legal.css ═══════════════ */
+[data-page="legal"] .legal-main { max-width: 800px; padding-block: 1.5rem 2.5rem; }
+[data-page="legal"] .legal-back { margin: 0 0 1.25rem; }
+[data-page="legal"] .legal-back a { text-decoration: none; }
+[data-page="legal"] .legal-content {
+  padding: 2rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+}
+[data-page="legal"] .legal-content .legal-title { margin: 0 0 .75rem; font-size: 2rem; }
+[data-page="legal"] .legal-content h2:not(.legal-title) { margin: 1.75rem 0 .5rem; font-size: 1.25rem; }
+[data-page="legal"] .legal-content p { margin: 0 0 .75rem; line-height: 1.7; }
+[data-page="legal"] .legal-intro { color: var(--muted); }
+[data-page="legal"] .legal-more { margin-block-start: 1.75rem; }
+[data-page="legal"] .legal-more a { color: var(--link); }
+@media (max-width: 640px) {
+  [data-page="legal"] .legal-content { padding: 1.25rem; }
+  [data-page="legal"] .legal-back a { display: flex; justify-content: center; }
+}
+@media print {
+  [data-page="legal"] .legal-back { display: none; }
+  [data-page="legal"] .legal-content { border: 0; padding: 0; }
+}

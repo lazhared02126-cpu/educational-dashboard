@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy Policy — Edu Dash</title>
+  <meta name="description" content="How Edu Dash handles your data.">
+  <meta name="theme-color" content="#4a7fd9">
+  <link rel="icon" href="/arabic/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">
+  <link rel="apple-touch-icon" href="/arabic/assets/icons/icon-192x192.png">
+  <link rel="stylesheet" href="/arabic/assets/css/styles.css">
+  <link rel="stylesheet" href="/pages.css">
+
+  <!-- Pre-paint theme + lang so there is no flash -->
+  <script>
+    try {
+      const p = (JSON.parse(localStorage.getItem('edu:data') || 'null') || {}).prefs || {};
+      const m = p.mode || JSON.parse(localStorage.getItem('edu:mode') || '"light"');
+      const l = p.lang || JSON.parse(localStorage.getItem('edu:lang') || '"en"');
+      document.documentElement.dataset.mode = m;
+      document.documentElement.lang = l;
+      document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';
+    } catch {}
+  </script>
+
+  <script>
+    window.I18N = {
+      'app.title':         { en: 'Edu Dash',           fr: 'Edu Dash',              ar: 'إديو داش' },
+      'nav.signin':        { en: 'Sign in',            fr: 'Connexion',             ar: 'تسجيل الدخول' },
+      'nav.install':       { en: 'Install',            fr: 'Installer',             ar: 'تثبيت' },
+      'nav.addHome':       { en: 'Add to Home',        fr: 'Ajouter à l’accueil',   ar: 'أضف للشاشة' },
+      'nav.lang':          { en: 'Language',           fr: 'Langue',                ar: 'اللغة' },
+      'nav.theme':         { en: 'Toggle theme',       fr: 'Changer de thème',      ar: 'تبديل المظهر' },
+      'nav.statusOnline':  { en: 'Online',             fr: 'En ligne',              ar: 'متصل' },
+      'nav.statusOffline': { en: 'Offline',            fr: 'Hors ligne',            ar: 'غير متصل' },
+
+      'footer.version':         { en: 'Version',                  fr: 'Version',                  ar: 'الإصدار' },
+      'footer.copy':            { en: 'Edu Dash',                 fr: 'Edu Dash',                 ar: 'إديو داش' },
+      'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
+      'footer.terms':           { en: 'Terms of Use',             fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
+      'footer.contact':         { en: 'Contact',                  fr: 'Contact',                  ar: 'اتصل بنا' },
+      'footer.developer':       { en: 'Developed by: Mejri Ziad', fr: 'Développé par : Mejri Ziad', ar: 'طُوِّر بواسطة: ماجري زياد' },
+      'footer.hosted':          { en: 'Hosted on GitHub and Netlify', fr: 'Hébergé sur GitHub et Netlify', ar: 'مستضاف على GitHub وNetlify' },
+
+      'legal.back':  { en: '← Back to Edu Dash', fr: '← Retour à Edu Dash', ar: 'العودة إلى إديو داش →' },
+      'legal.contact': { en: 'Questions? Contact us', fr: 'Une question ? Contactez-nous', ar: 'أسئلة؟ تواصل معنا' },
+      'privacy.title': { en: 'Privacy Policy',
+        fr: 'Politique de confidentialité',
+        ar: 'سياسة الخصوصية' },
+      'privacy.intro': { en: 'Your privacy is important to us. This policy explains how we handle your data.',
+        fr: 'Votre vie privée est importante pour nous. Cette politique explique comment nous traitons vos données.',
+        ar: 'خصوصيتك مهمة بالنسبة لنا. تشرح هذه السياسة كيفية تعاملنا مع بياناتك.' },
+      'privacy.section1_title': { en: '1. Information We Collect',
+        fr: '1. Informations collectées',
+        ar: '1. المعلومات التي نجمعها' },
+      'privacy.section1_text': { en: 'We may collect non-personal information such as usage data to improve our services. We do not collect personal data unless explicitly provided by you, for example, when contacting us.',
+        fr: 'Nous pouvons collecter des informations non personnelles telles que des données d\'utilisation pour améliorer nos services. Nous ne collectons pas de données personnelles sauf si vous les fournissez explicitement, par exemple en nous contactant.',
+        ar: 'قد نجمع معلومات غير شخصية مثل بيانات الاستخدام لتحسين خدماتنا. لا نجمع بيانات شخصية إلا إذا قدمتها صراحة، على سبيل المثال عند الاتصال بنا.' },
+      'privacy.section2_title': { en: '2. How We Use Information',
+        fr: '2. Utilisation des informations',
+        ar: '2. كيفية استخدام المعلومات' },
+      'privacy.section2_text': { en: 'Any information collected is used solely for improving user experience, providing support, or responding to inquiries.',
+        fr: 'Toute information collectée est utilisée uniquement pour améliorer l\'expérience utilisateur, fournir un support ou répondre aux demandes.',
+        ar: 'تُستخدم أي معلومات يتم جمعها فقط لتحسين تجربة المستخدم أو تقديم الدعم أو الرد على الاستفسارات.' },
+      'privacy.section3_title': { en: '3. Third-Party Services',
+        fr: '3. Services tiers',
+        ar: '3. خدمات الطرف الثالث' },
+      'privacy.section3_text': { en: 'Our site may link to external platforms. We are not responsible for their privacy practices.',
+        fr: 'Notre site peut contenir des liens vers des plateformes externes. Nous ne sommes pas responsables de leurs pratiques de confidentialité.',
+        ar: 'قد يحتوي موقعنا على روابط لمنصات خارجية. نحن لسنا مسؤولين عن ممارسات الخصوصية الخاصة بهم.' },
+      'privacy.section4_title': { en: '4. Cookies and local storage',
+        fr: '4. Cookies et stockage local',
+        ar: '4. ملفات تعريف الارتباط والتخزين المحلي' },
+      'privacy.section4_text': { en: 'We do not use cookies and we do not use tracking or analytics tools. Your theme, language, progress and, if you create one, your local account are kept in your browser’s local storage on your own device. Clearing your browser data removes them.',
+        fr: 'Nous n’utilisons pas de cookies ni d’outils de suivi ou d’analyse. Votre thème, votre langue, votre progression et, si vous en créez un, votre compte local sont conservés dans le stockage local de votre navigateur, sur votre appareil. Effacer les données du navigateur les supprime.',
+        ar: 'لا نستخدم ملفات تعريف الارتباط ولا أدوات التتبع أو التحليل. يتم حفظ المظهر واللغة والتقدّم، وحسابك المحلي إن أنشأته، في التخزين المحلي لمتصفحك على جهازك. يؤدي مسح بيانات المتصفح إلى حذفها.' },
+      'privacy.section5_title': { en: '5. Your Rights',
+        fr: '5. Vos droits',
+        ar: '5. حقوقك' },
+      'privacy.section5_text': { en: 'You can disable cookies or clear your browser data at any time. For any concerns, contact us via the contact page.',
+        fr: 'Vous pouvez désactiver les cookies ou effacer les données de votre navigateur à tout moment. Pour toute question, contactez-nous via la page de contact.',
+        ar: 'يمكنك تعطيل ملفات تعريف الارتباط أو مسح بيانات المتصفح في أي وقت. لأي استفسارات، اتصل بنا عبر صفحة الاتصال.' },
+      'privacy.section6_title': { en: '6. Changes to This Policy',
+        fr: '6. Modifications de cette politique',
+        ar: '6. التغييرات على هذه السياسة' },
+      'privacy.section6_text': { en: 'We may update this policy. Changes will be posted on this page.',
+        fr: 'Nous pouvons mettre à jour cette politique. Les modifications seront publiées sur cette page.',
+        ar: 'قد نقوم بتحديث هذه السياسة. سيتم نشر التغييرات على هذه الصفحة.' }
+    };
+  </script>
+</head>
+<body data-page="legal">
+
+  <header class="app-header">
+    <div class="app-header__inner">
+      <h1 class="app-header__title">
+        <img src="/arabic/assets/icons/icon-96x96.png"
+             alt="" width="26" height="26"
+             class="app-header__icon">
+        <span data-i18n="app.title">Edu Dash</span>
+      </h1>
+
+      <div class="app-header__controls">
+        <span class="app-header__status" title="Online">
+          <span class="status-dot"></span>
+        </span>
+
+        <button id="install-btn" type="button" hidden
+                class="header-btn"
+                data-i18n="nav.install">Install</button>
+
+        <select id="lang-sel" class="lang-select"
+                aria-label="Language"
+                data-i18n-attr="aria-label:nav.lang">
+          <option value="en" lang="en">English</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="ar" lang="ar">العربية</option>
+        </select>
+
+        <button id="theme-btn" type="button"
+                class="theme-toggle"
+                aria-label="Toggle theme"
+                data-i18n-attr="aria-label:nav.theme">
+          <span class="icon-sun"  aria-hidden="true">☀</span>
+          <span class="icon-moon" aria-hidden="true">☽</span>
+        </button>
+
+        <button id="user-chip" type="button"
+                class="header-btn"
+                data-i18n="nav.signin">Sign in</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <p class="legal-back"><a class="header-btn" href="/" data-i18n="legal.back">← Back to Edu Dash</a></p>
+    <article class="legal-content">
+      <h2 class="legal-title" data-i18n="privacy.title">Privacy Policy</h2>
+      <p class="legal-intro" data-i18n="privacy.intro">Your privacy is important to us. This policy explains how we handle your data.</p>
+      <h2 data-i18n="privacy.section1_title">1. Information We Collect</h2>
+      <p data-i18n="privacy.section1_text">We may collect non-personal information such as usage data to improve our services. We do not collect personal data unless explicitly provided by you, for example, when contacting us.</p>
+      <h2 data-i18n="privacy.section2_title">2. How We Use Information</h2>
+      <p data-i18n="privacy.section2_text">Any information collected is used solely for improving user experience, providing support, or responding to inquiries.</p>
+      <h2 data-i18n="privacy.section3_title">3. Third-Party Services</h2>
+      <p data-i18n="privacy.section3_text">Our site may link to external platforms. We are not responsible for their privacy practices.</p>
+      <h2 data-i18n="privacy.section4_title">4. Cookies and local storage</h2>
+      <p data-i18n="privacy.section4_text">We do not use cookies and we do not use tracking or analytics tools. Your theme, language, progress and, if you create one, your local account are kept in your browser’s local storage on your own device. Clearing your browser data removes them.</p>
+      <h2 data-i18n="privacy.section5_title">5. Your Rights</h2>
+      <p data-i18n="privacy.section5_text">You can disable cookies or clear your browser data at any time. For any concerns, contact us via the contact page.</p>
+      <h2 data-i18n="privacy.section6_title">6. Changes to This Policy</h2>
+      <p data-i18n="privacy.section6_text">We may update this policy. Changes will be posted on this page.</p>
+      <p class="legal-more"><a href="/contact.html" data-i18n="legal.contact">Questions? Contact us</a></p>
+    </article>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer__grid">
+      <div class="app-footer__col">
+        <span data-i18n="footer.version">Version</span>
+        <span data-i18n="footer.copy">Edu Dash</span>
+      </div>
+
+      <div class="app-footer__col app-footer__col--links">
+        <a href="/privacyPolicy.html" data-i18n="footer.confidentiality">Confidentiality Policy</a>
+        <a href="/termsOfUse.html"    data-i18n="footer.terms">Terms of Use</a>
+        <a href="/contact.html"       data-i18n="footer.contact">Contact</a>
+      </div>
+
+      <div class="app-footer__col app-footer__col--dev">
+        <span data-i18n="footer.developer">Developed by: Mejri Ziad</span>
+        <span data-i18n="footer.hosted">Hosted on GitHub and Netlify</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/register-sw.js" defer></script>
+  <script type="module">
+    import { initHeader }        from '/shared/ui.js';
+    import { initInstallButton } from '/shared/install.js';
+    import '/shared/i18n.js';
+    initHeader(); initInstallButton();
+  </script>
+</body>
+</html>

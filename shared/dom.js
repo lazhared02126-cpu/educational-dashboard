@@ -39,3 +39,14 @@ export function mount(el, content) {
 }
 
 export const clear = (el) => el.replaceChildren();
+
+// ── shared stylesheet ─────────────────────────────────────────────
+// /shared/ui.css holds the dialog, avatar, lesson-toolbar and search styles. Home pages and generated lessons link it
+// in their <head>; every other page gets it from here. Safe to call many times: it adds the link only when missing.
+export function ensureUiCss() {
+  if (document.querySelector('link[rel="stylesheet"][href$="/shared/ui.css"], link[data-edu-ui]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet'; link.dataset.eduUi = '';
+  link.href = new URL('./ui.css', import.meta.url).href;
+  document.head.appendChild(link);
+}

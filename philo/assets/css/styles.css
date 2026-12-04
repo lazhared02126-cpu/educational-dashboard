@@ -563,3 +563,48 @@ html[data-mode="dark"] .status-dot.offline { background-color: #ef5350; box-shad
 .app-visit { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: center;
   padding: .5rem 1rem; font-size: .95rem; }
 .app-visit a { font-weight: 600; text-decoration: underline; min-height: 24px; display: inline-flex; align-items: center; }
+
+/* ── Print layout (Philo) ─────────────────────────────────────────────
+   Paper version of a lesson/text page: serif body, justified French, ragged-right Arabic, quotes and
+   notes that stay readable, no screen-only chrome. The page header/footer, A4 margins and page numbers come
+   from /shared/lesson-tools.css (loaded on lesson pages); this block only styles the content. */
+@media print {
+  html { font-size: 11.5pt; }
+  body {
+    font-family: Georgia, "Times New Roman", "Noto Naskh Arabic", "Noto Serif", serif;
+    line-height: 1.5; orphans: 3; widows: 3;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .app-visit, .launcher-reference, .modal-backdrop, .lesson-row__link, #appVisits { display: none !important; }
+
+  main h1 { font-size: 18pt; line-height: 1.25; margin: 0 0 .6em; break-after: avoid; }
+  main h2 { font-size: 14pt; margin: 1.2em 0 .4em; break-after: avoid; }
+  main h3, main h4 { font-size: 12pt; margin: 1em 0 .3em; break-after: avoid; }
+  main p, main li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  html[lang="ar"] main p, html[lang="ar"] main li { text-align: start; hyphens: none; line-height: 1.9; }
+  main p { margin: 0 0 .7em; }
+  main ul, main ol { margin: 0 0 .8em; padding-inline-start: 1.4em; }
+  main li { margin-bottom: .2em; }
+
+  /* quoted philosophical texts */
+  main blockquote, main .quote, main .text-extract {
+    margin: .8em 0 .8em 1em; padding: .1em 0 .1em .9em; border-inline-start: 2.5px solid #000;
+    font-style: italic; text-align: justify;
+  }
+  html[dir="rtl"] main blockquote, html[dir="rtl"] main .quote, html[dir="rtl"] main .text-extract { margin: .8em 1em .8em 0; font-style: normal; }
+  main blockquote cite, main .quote cite, main figcaption { display: block; margin-top: .3em; font-size: 10pt; font-style: normal; color: #333; }
+  main blockquote, main figure, main .note, main .definition { break-inside: avoid; }
+
+  /* tables and figures */
+  main table { width: 100%; border-collapse: collapse; margin: .8em 0; font-size: 10.5pt; }
+  main th, main td { border: 1px solid #777; padding: .3em .5em; text-align: start; vertical-align: top; }
+  main th { background: #eee !important; }
+  main thead { display: table-header-group; }
+  main tr { break-inside: avoid; }
+  main img, main svg { max-width: 100%; height: auto; }
+
+  /* links: black, and external addresses written out so they survive on paper */
+  main a { color: #000; text-decoration: underline; }
+  main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #333; word-break: break-all; }
+  main a[href^="/"]:not([href^="//"])[data-i18n="page.back"] { display: none; }
+}

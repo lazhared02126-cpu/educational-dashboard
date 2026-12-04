@@ -42,8 +42,8 @@
 <body>
 <main>
   <h1>Lesson files: scan, tree and generator</h1>
-  <p class="muted">Generator version 0.0.27</p>
-  <p class="muted">Upload your project folder (the one that contains <code>arabic/</code> and <code>philo/</code>). The page finds both apps by itself, reads their <code>data_curriculum.js</code>, shows which lesson pages exist and which are missing as a copyable tree, and builds "Coming soon" pages for the ones you select. Nothing is uploaded anywhere: files are read inside your browser.</p>
+  <p class="muted">Generator version 0.0.28</p>
+  <p class="muted">Upload your project folder (the one that contains <code>apps.json</code> and the app folders). The page reads <code>apps.json</code>, finds every app with a curriculum by itself, reads their <code>data_curriculum.js</code>, shows which lesson pages exist and which are missing as a copyable tree, and builds "Coming soon" pages for the ones you select. Nothing is uploaded anywhere: files are read inside your browser.</p>
 
   <section class="panel" aria-labelledby="h-up">
     <h2 id="h-up" style="margin-top:0">1. Upload your app folder</h2>
@@ -56,7 +56,7 @@
       <button type="button" id="clear" class="secondary">Clear</button>
       <input id="folder" type="file" webkitdirectory directory multiple hidden>
     </div>
-    <p class="muted">Pick the whole project folder, or pick <code>arabic</code> and <code>philo</code> one after the other with "Add another folder". Works in Chrome, Edge, Firefox and Safari on a computer (phones cannot pick folders).</p>
+    <p class="muted">Pick the whole project folder, or pick <code>apps.json</code> and the app folders one after the other with "Add another folder". Works in Chrome, Edge, Firefox and Safari on a computer (phones cannot pick folders).</p>
     <p><label><input type="checkbox" id="forceReady" checked> Scan as if every lesson page should exist (ignores the <code>PAGES_READY</code> / <code>LETTERS_PAGES_READY</code> switches, so pages you already have show as found and the rest as missing)</label></p>
     <div id="diag" role="status" aria-live="polite"></div>
   </section>
@@ -74,7 +74,7 @@
     <h2 id="h-tree" style="margin-top:0">3. File tree (copy it)</h2>
     <div class="row">
       <label for="tApp">Show:</label>
-      <select id="tApp"><option value="all">Arabic + Philo</option><option value="arabic">Arabic only</option><option value="philo">Philo only</option><option value="project">Whole project (every uploaded file)</option></select>
+      <select id="tApp"><option value="all">All apps</option><option value="project">Whole project (every uploaded file)</option></select>
       <label for="tView">View:</label>
       <select id="tView"><option value="lessons">Lesson pages: expected vs found</option><option value="uploaded">Everything uploaded</option></select>
       <label for="tDepth">Folder depth:</label>
@@ -99,7 +99,7 @@
     </div>
     <div class="row filters" role="search" aria-label="Filter the lesson list">
       <label for="fApp">App:</label>
-      <select id="fApp"><option value="">All</option><option value="arabic">Arabic</option><option value="philo">Philo</option></select>
+      <select id="fApp"><option value="">All</option></select>
       <label for="fText">Search:</label> <input id="fText" type="search" size="22" placeholder="title or path">
       <label for="fStatus">Status:</label>
       <select id="fStatus"><option value="missing" selected>Missing</option><option value="">All</option><option value="present">Found</option><option value="nolink">No link yet (link: null)</option><option value="invalid">Invalid path</option></select>
@@ -126,7 +126,7 @@
     </div>
     <p id="dlStatus" role="status" class="muted"></p>
     <pre id="previewBox" hidden tabindex="0" aria-label="Preview of the first generated file"></pre>
-    <p class="muted">Unzip the downloaded ZIP into the project root (the folder that contains <code>arabic/</code> and <code>philo/</code>), then upload the folder again here to see the result.</p>
+    <p class="muted">Unzip the downloaded ZIP into the project root (the folder that contains <code>apps.json</code>), then upload the folder again here to see the result.</p>
   </section>
 </main>
 
@@ -134,7 +134,8 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var APPS = ['arabic', 'philo'];
+  var APPS = ['arabic', 'philo'];   // replaced by the apps marked "curriculum": true in apps.json (see loadRegistry)
+  var REG = {};                     // app id -> its apps.json entry (short_name, lang ...)
   var MAX_ROWS = 400;
   var files = {};            // raw relative path (as the browser reports it) -> File
   var root = '';             // prefix to strip so that paths start with arabic/ or philo/
@@ -203,14 +204,41 @@
     return (k.length === 1 && APPS.indexOf(k[0]) < 0 && list.length) ? k[0] + '/' : '';
   }
 
+  // The apps come from apps.json (uploaded with the project, or the one on the website): nothing is hardcoded.
+  function loadRegistry(text) {
+    try {
+      var list = (JSON.parse(text).apps || []);
+      var ids = list.filter(function (a) { return a.curriculum; }).map(function (a) { return a.id; });
+      if (!ids.length) return false;
+      APPS = ids; REG = {}; list.forEach(function (a) { REG[a.id] = a; });
+      return true;
+    } catch (e) { return false; }
+  }
+  function fillAppSelects() {
+    var t = $('tApp'), f = $('fApp'), tv = t.value, fv = f.value;
+    t.innerHTML = '<option value="all">All apps</option>' + APPS.map(function (a) { return '<option value="' + a + '">' + esc((REG[a] && REG[a].short_name) || a) + ' only</option>'; }).join('') + '<option value="project">Whole project (every uploaded file)</option>';
+    f.innerHTML = '<option value="">All</option>' + APPS.map(function (a) { return '<option value="' + a + '">' + esc((REG[a] && REG[a].short_name) || a) + '</option>'; }).join('');
+    if (tv === 'all' || tv === 'project' || APPS.indexOf(tv) >= 0) t.value = tv;
+    if (fv === '' || APPS.indexOf(fv) >= 0) f.value = fv;
+  }
   function existingSet() { return paths; }
 
   async function refresh() {
     var raw = Object.keys(files);
+    // apps.json: the shortest path ending in apps.json in the upload, else the website's copy
+    var aj = raw.filter(function (p) { return p === 'apps.json' || p.slice(-10) === '/apps.json'; }).sort(function (a, b) { return a.length - b.length; })[0];
+    var regText = null;
+    if (aj) { try { regText = await files[aj].text(); } catch (e) { regText = null; } }
+    if (regText === null && location.protocol.indexOf('http') === 0) {
+      try { var rr = await fetch('../apps.json', { cache: 'no-store' }); if (rr.ok) regText = await rr.text(); } catch (e) { /* ignore */ }
+    }
+    var regOk = regText !== null && loadRegistry(regText);
+    fillAppSelects();
     root = detectRoot(raw);
     paths = {};
     raw.forEach(function (p) { if (p.indexOf(root) === 0) paths['/' + p.slice(root.length)] = true; });
     var diag = [];
+    diag.push(regOk ? '<p class="ok">✔ Apps read from <code>apps.json</code>: ' + APPS.map(esc).join(', ') + ' (marked "curriculum": true).</p>' : '<p class="bad">✘ <code>apps.json</code> not found or has no app with "curriculum": true: using the built-in list (' + APPS.join(', ') + ').</p>');
     diag.push('<p><strong>' + raw.length + '</strong> files received' + (raw.length ? '. Project root detected: <code>' + esc(root ? root : '(the folder you picked)') + '</code>' : '. Nothing uploaded yet.') + '</p>');
     cur = {}; curFrom = {};
     for (var i = 0; i < APPS.length; i++) {
@@ -252,7 +280,7 @@
   function findOrphans() {
     var known = {}; lessons.forEach(function (l) { if (!l.nolink) known[l.link] = 1; });
     orphans = Object.keys(paths).filter(function (p) {
-      return /^\/(arabic|philo)\/(y\d+[bs]|year\d+|general)\/.+\.html$/.test(p) && !known[p];
+      return new RegExp('^/(' + APPS.join('|') + ')/(y\\d+[bs]|year\\d+|general)/.+\\.html$').test(p) && !known[p];
     }).sort(nat);
   }
 
@@ -275,7 +303,7 @@
   var treeText = '';
   function treeEntries() {
     var app = $('tApp').value, v = $('tView').value, out = [];
-    var inApp = function (p) { return app === 'project' || app === 'all' ? (app === 'project' || /^\/(arabic|philo)\//.test(p)) : p.indexOf('/' + app + '/') === 0; };
+    var inApp = function (p) { return app === 'project' || app === 'all' ? (app === 'project' || new RegExp('^/(' + APPS.join('|') + ')/').test(p)) : p.indexOf('/' + app + '/') === 0; };
     if (v === 'uploaded') {
       Object.keys(paths).forEach(function (p) { if (inApp(p) && !SKIP.test(p)) out.push({ path: p, mark: 'file' }); });
     } else {
@@ -555,10 +583,11 @@
 
   function pageFor(l) {
     var m = l.link.match(/^\/([^\/]+)\//);
-    var app = m ? m[1] : 'arabic';                       // arabic | philo
-    var appName = app === 'philo' ? 'Philo Edu' : ($('appName').value.trim() || 'Arabic Edu');
+    var app = m ? m[1] : 'arabic';                       // an app id from apps.json
+    var reg = REG[app] || {};
+    var appName = app === 'arabic' ? ($('appName').value.trim() || reg.short_name || 'Arabic Edu') : (reg.short_name || app);
     var title = { en: l.name.en || l.id, fr: l.name.fr || l.name.en || l.id, ar: l.name.ar || l.name.en || l.id };
-    var defLang = app === 'philo' ? 'fr' : 'ar';
+    var defLang = reg.lang || (app === 'philo' ? 'fr' : 'ar');
     var i18n = {
       'app.title':   { en: appName, fr: appName, ar: appName },
       'nav.signin':  { en: 'Sign in', fr: 'Connexion', ar: 'تسجيل الدخول' },
@@ -570,7 +599,7 @@
       'nav.statusOffline': { en: 'Offline', fr: 'Hors ligne', ar: 'غير متصل' },
       'footer.copy':   { en: appName, fr: appName, ar: appName },
       'footer.rights': { en: 'All rights reserved', fr: 'Tous droits réservés', ar: 'كل الحقوق محفوظة' },
-      'footer.version': { en: 'Version 0.0.27', fr: 'Version 0.0.27', ar: 'الإصدار 0.0.27' },
+      'footer.version': { en: 'Version 0.0.28', fr: 'Version 0.0.28', ar: 'الإصدار 0.0.28' },
       'footer.confidentiality': { en: 'Confidentiality Policy', fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
       'footer.terms':   { en: 'Terms of Use', fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
       'footer.contact': { en: 'Contact', fr: 'Contact', ar: 'اتصل بنا' },
@@ -609,11 +638,13 @@
     L.push('  <link rel="icon" href="/' + app + '/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">');
     L.push('  <link rel="apple-touch-icon" href="/' + app + '/assets/icons/icon-192x192.png">');
     L.push('  <link rel="stylesheet" href="/' + app + '/assets/css/styles.css">');
+    L.push('  <link rel="stylesheet" href="/shared/ui.css">');   // toolbar + print layout; before module.css so the module can override
     L.push('  <!-- theme + lang pre-paint -->');
     L.push('  <script>');
     L.push('    try {');
-    L.push("      const m = JSON.parse(localStorage.getItem('edu:mode') || '\"light\"');");
-    L.push("      const l = JSON.parse(localStorage.getItem('edu:lang') || '\"" + defLang + "\"');");
+    L.push("      const p = (JSON.parse(localStorage.getItem('edu:data') || 'null') || {}).prefs || {};");
+    L.push("      const m = p.mode || JSON.parse(localStorage.getItem('edu:mode') || '\"light\"');");
+    L.push("      const l = p.lang || JSON.parse(localStorage.getItem('edu:lang') || '\"" + defLang + "\"');");
     L.push('      document.documentElement.dataset.mode = m;');
     L.push('      document.documentElement.lang = l;');
     L.push("      document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';");
@@ -805,7 +836,7 @@
     $('dlStatus').textContent = 'Downloaded missing-lessons.zip with ' + s.length + ' lesson pages. Unzip it into the project root.';
   });
 
-  refresh();   // on a website, reads ../arabic and ../philo data files until a folder is uploaded
+  refresh();   // on a website, reads ../apps.json and every app's data_curriculum.js until a folder is uploaded
 })();
 </script>
 </body>

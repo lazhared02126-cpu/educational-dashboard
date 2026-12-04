@@ -8,6 +8,7 @@
   <link rel="icon" href="/arabic/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">
   <link rel="apple-touch-icon" href="/arabic/assets/icons/icon-192x192.png">
   <link rel="stylesheet" href="/arabic/assets/css/styles.css">
+<link rel="stylesheet" href="/shared/ui.css">
 
   <!-- Pre-paint theme + lang so there's no flash -->
   <script>
@@ -36,8 +37,8 @@
       'nav.statusOffline': { en: 'Offline',            fr: 'Hors ligne',            ar: 'غير متصل' },
 
       // Footer
-      'footer.version':         { en: 'Version 0.0.27',            fr: 'Version 0.0.27',
-                                  ar: 'الإصدار 0.0.27' },
+      'footer.version':         { en: 'Version 0.0.28',            fr: 'Version 0.0.28',
+                                  ar: 'الإصدار 0.0.28' },
       'footer.copy':            { en: 'Edu Dash',                 fr: 'Edu Dash',
                                   ar: 'إديو داش' },
       'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité',
@@ -97,7 +98,7 @@
     /* ── Card ─────────────────────────────────────────────────── */
     /* All per-card variables (--card-accent-*, --card-shadow-*) are
        set inline by applyCardPalettes() below, derived from each
-       app's accent hue + luminance in data_apps.js. */
+       app's accent hue + luminance in apps.json. */
     .app-card {
       background: var(--card);
       border: 1px solid var(--line);
@@ -302,7 +303,7 @@
   <footer class="app-footer">
     <div class="app-footer__grid">
       <div class="app-footer__col">
-        <span data-i18n="footer.version">Version 0.0.27</span>
+        <span data-i18n="footer.version">Version 0.0.28</span>
         <span data-i18n="footer.copy">Edu Dash</span>
       </div>
 
@@ -320,13 +321,13 @@
   </footer>
 
   <!-- ── Scripts ──────────────────────────────────────────────── -->
-  <script src="/data_apps.js"></script>
   <script src="/register-sw.js" defer></script>
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
     import { initInstallButton } from '/shared/install.js';
     import { applyI18n }         from '/shared/i18n.js';
     import { prefs }             from '/shared/store.js';
+    import { loadApps }          from '/shared/config.js';   // the app list: /apps.json
     import { html, mount }        from '/shared/dom.js';   // html`` escapes every ${value}
     import '/shared/i18n.js';   // side-effect: applyI18n on DOMContentLoaded
     import { applyCardPalettes as applyPalettes } from '/shared/palette.js';
@@ -334,8 +335,10 @@
     // ?goto=<appId> opens that app directly (e.g. /?goto=philo). Same-origin app links only.
     const gotoId = new URLSearchParams(location.search).get('goto');
     if (gotoId) {
-      const hit = (window.APPS || []).find((a) => a.id === gotoId);
-      if (hit && /^\/[^/\\]/.test(hit.link)) location.replace(hit.link);
+      loadApps().then((list) => {
+        const hit = list.find((a) => a.id === gotoId);
+        if (hit && /^\/[^/\\]/.test(hit.path)) location.replace(hit.path);
+      });
     }
 
     // 1. Wire header controls (theme, lang, user, status dot)
@@ -373,7 +376,7 @@
             </div>
             <h2 class="app-card__name">${name}</h2>
             <p class="app-card__desc">${desc}</p>
-            <a href="${app.link}"
+            <a href="${app.path}"
                class="app-card__btn"
                aria-label="${t('launcher.visit')} ${name} ${t('launcher.newTab')}"
                target="_blank" rel="noopener noreferrer">
@@ -410,9 +413,8 @@
       if (c.lang) { renderCards(); applyI18n(); }
     });
 
-    // 5. Initial render
-    renderCards();
-    applyI18n();
+    // 5. Initial render (after /apps.json is loaded; window.APPS is set by loadApps)
+    loadApps().then(() => { renderCards(); applyI18n(); });
   </script>
 </body>
 </html>

@@ -37,6 +37,7 @@
     <button id="run-b2" type="button" class="alt">Batch 2 only</button>
     <button id="run-b3" type="button" class="alt">Batch 3 only</button>
     <button id="run-b4" type="button" class="alt">Batch 4 only</button>
+    <button id="run-b5" type="button" class="alt">Batch 5 only</button>
     <button id="copy" type="button" class="alt">Copy report</button>
   </div>
   <div>
@@ -101,7 +102,9 @@ document.getElementById('clear-csp').addEventListener('click', () => { localStor
 dump();
 
 /* ───────────── self-tests ───────────── */
-const APP_IDS = ['arabic', 'philo'];
+// The apps come from /apps.json (nothing is hardcoded). curriculumApps() = the apps marked "curriculum": true.
+const appList = async () => (await getJson('/apps.json')).apps || [];
+const curriculumApps = async () => (await appList()).filter((a) => a.curriculum).map((a) => a.id);
 const resultsEl = document.getElementById('results');
 const sumEl = document.getElementById('sum');
 let R = [];
@@ -260,11 +263,24 @@ test(1, 'Sign-in ids (changes your session, restores it after)', async () => {
     const { CONFIG } = await import('/shared/config.js');
     if (CONFIG.backend === 'supabase') return info('backend is supabase: local sign-in test skipped');
     const { auth } = await import('/shared/auth.js');
-    const a = await auth.signUp('Test.User@Example.com', 'x');
+    const a = await auth.signUp('Test.User@Example.com', 'password1');
     check(/^local-[0-9a-f]{16}$/.test(a.id), `id format ok: ${a.id}`, `unexpected id: ${a.id}`);
-    const b = await auth.signIn(' test.user@example.com ', 'x');
+    const rejects = async (p, code) => { try { await p; return false; } catch (e) { return e.message === code; } };
+    check(await rejects(auth.signUp(' test.user@example.com ', 'password2'), 'ACCOUNT_EXISTS'), 'second sign-up with the same e-mail is refused', 'a second sign-up with the same e-mail was accepted');
+    check(await auth.exists('TEST.user@example.com'), 'auth.exists() finds the account (case-insensitive)', 'auth.exists() missed the account');
+    check(await rejects(auth.signIn('test.user@example.com', 'wrong-password'), 'BAD_PASSWORD'), 'wrong password is refused', 'wrong password was accepted');
+    check(await rejects(auth.signIn('nobody@example.com', 'password1'), 'NO_ACCOUNT'), 'sign-in without an account is refused', 'sign-in created an account out of nothing');
+    const b = await auth.signIn(' test.user@example.com ', 'password1');
     check(a.id === b.id, 'same email (case/space) gives the same id', 'same email gave different ids');
-    const c = await auth.signIn('other.user@example.com', 'x');
+    await auth.updateProfile({ name: 'Edited', role: 'student', level: 'secondary', birthday: '2010-05-17' });
+    const ai = (await import('/shared/data.js')).getUserInfo(a.id);
+    check(ai.name === 'Edited' && ai.birthday === '2010-05-17' && ai.level === 'secondary' && ai.email === 'Test.User@Example.com', 'updateProfile saves the edited fields and keeps the e-mail', 'updateProfile lost or changed a field: ' + JSON.stringify(ai));
+    await auth.updateProfile({ name: 'Edited', birthday: '2999-01-01' });
+    check(!(await import('/shared/data.js')).getUserInfo(a.id).birthday, 'a future birthday is dropped', 'a future birthday was saved');
+    await auth.changePassword('password1', 'password3');
+    check(await rejects(auth.signIn('test.user@example.com', 'password1'), 'BAD_PASSWORD'), 'old password refused after change', 'old password still works after change');
+    await auth.signUp('other.user@example.com', 'password1');
+    const c = await auth.signIn('other.user@example.com', 'password1');
     check(a.id !== c.id, 'different email gives a different id', 'two different emails collide');
     check(auth.getUser()?.id === c.id, 'getUser() returns the current user', 'getUser() does not match the signed-in user');
     check(c.official_registered === true, 'official_registered is true for local accounts (expected for now)', 'official_registered missing', 'warn');
@@ -274,28 +290,32 @@ test(1, 'Sign-in ids (changes your session, restores it after)', async () => {
   finally { restore(); }
 });
 
-test(1, 'Registry (apps.json, data_apps.js, config.js)', async () => {
-  const list = (await getJson('/apps.json')).apps || [];
-  let launcher = [];
-  try { launcher = sandbox(await getText('/data_apps.js')).APPS || []; } catch (e) { fail('data_apps.js: ' + e.message); }
-  let cfg = {};
-  try { cfg = (await import('/shared/config.js')).CONFIG.apps || {}; } catch (e) { fail('config.js: ' + e.message); }
-  info(`apps.json ${list.length}, data_apps.js ${launcher.length}, config.js ${Object.keys(cfg).length}`);
-  const byId = new Map(launcher.map((a) => [a.id, a]));
-  const ids = new Set(list.map((a) => a.id));
+test(1, 'Registry (apps.json is the only list of apps)', async () => {
+  const list = await appList();
+  info(`apps.json: ${list.length} app(s)`);
+  check(list.length > 0, 'apps.json lists at least one app', 'apps.json has no apps');
+  const seen = new Set();
   for (const a of list) {
-    const d = byId.get(a.id), c = cfg[a.id];
-    check(!!d && d.link === a.path, `[${a.id}] data_apps.js matches`, `[${a.id}] ${d ? `link ${d.link} ≠ ${a.path}` : 'missing in data_apps.js'}`);
-    check(!!c && c.url === a.path, `[${a.id}] config.js matches`, `[${a.id}] ${c ? `url ${c.url} ≠ ${a.path}` : 'missing in config.js'}`);
+    check(!seen.has(a.id), `[${a.id}] id is unique`, `[${a.id}] id appears twice in apps.json`); seen.add(a.id);
+    check(a.path === `/${a.id}/`, `[${a.id}] path is /${a.id}/`, `[${a.id}] path ${a.path} is not /${a.id}/`);
+    const card = ['en', 'fr', 'ar'].every((l) => a[l] && a[l].name && a[l].description);
+    check(card, `[${a.id}] launcher card has name + description in en, fr, ar`, `[${a.id}] launcher card text is incomplete (en/fr/ar name + description)`);
+    check(!!(a.lightModePalette && a.lightModePalette.accent && a.darkModePalette && a.darkModePalette.accent), `[${a.id}] light and dark palette set`, `[${a.id}] lightModePalette / darkModePalette missing`);
     check(await exists(a.path), `[${a.id}] entry page exists`, `[${a.id}] entry page ${a.path} not found`);
     if (a.icon) check(await exists(a.icon), `[${a.id}] icon exists`, `[${a.id}] icon ${a.icon} not found`);
+    if (a.curriculum) check(await exists(`/${a.id}/data_curriculum.js`), `[${a.id}] data_curriculum.js exists`, `[${a.id}] is marked "curriculum": true but /${a.id}/data_curriculum.js is missing`);
   }
-  for (const d of launcher) if (!ids.has(d.id)) fail(`data_apps.js [${d.id}] is missing in apps.json (the SW would not precache it)`);
-  for (const id of Object.keys(cfg)) if (!ids.has(id)) fail(`config.js [${id}] is missing in apps.json`);
+  try {
+    const { CONFIG, loadApps } = await import('/shared/config.js');
+    check(!('apps' in CONFIG), 'config.js no longer carries its own app list', 'config.js still has an apps map: remove it, apps.json is the only list');
+    check((await loadApps()).length === list.length, 'loadApps() returns the apps.json list', 'loadApps() and apps.json differ');
+  } catch (e) { fail('config.js: ' + (e.message || e)); }
+  const gone = await fetch('/data_apps.js', { cache: 'no-store' });
+  check(!gone.ok, 'data_apps.js is gone (removed in 0.0.39)', 'data_apps.js is still published: delete it, apps.json replaced it', 'warn');
 });
 
 test(1, 'Manifests (start_url, icons, shortcuts)', async () => {
-  const ids = [...new Set([...APP_IDS, ...((await getJson('/apps.json')).apps || []).map((a) => a.id)])];
+  const ids = (await appList()).map((a) => a.id);
   for (const id of ids) {
     let m;
     try { m = await getJson(`/${id}/manifest.webmanifest`); } catch (e) { fail(String(e.message || e)); continue; }
@@ -325,7 +345,7 @@ test(1, 'Manifests (start_url, icons, shortcuts)', async () => {
 test(1, 'Curriculum links (every app, every level)', async () => {
   const strict = document.getElementById('opt-strict').checked;
   const scan = document.getElementById('opt-scan').checked;
-  for (const app of APP_IDS) {
+  for (const app of await curriculumApps()) {
     let cur;
     try { cur = sandbox(await getText(`/${app}/data_curriculum.js`)).CURRICULUM; } catch (e) { fail(`${app}/data_curriculum.js: ${e.message || e}`); continue; }
     if (!cur) { fail(`${app}: window.CURRICULUM is not defined`); continue; }
@@ -396,7 +416,7 @@ test(2, 'Deployment fingerprint (are the Batch 2 files live?)', async () => {
 });
 
 test(2, 'Curriculum data (no page = link: null)', async () => {
-  for (const app of APP_IDS) {
+  for (const app of await curriculumApps()) {
     let cur;
     try { cur = sandbox(await getText(`/${app}/data_curriculum.js`)).CURRICULUM; } catch (e) { fail(`${app}: ${e.message || e}`); continue; }
     const strings = [], nulls = [], seen = new Set();
@@ -408,7 +428,7 @@ test(2, 'Curriculum data (no page = link: null)', async () => {
       Object.values(n).forEach(walk);
     })(cur);
     info(`${app}: ${strings.length} lessons/texts with a link, ${nulls.length} with link: null`);
-    const flat = strings.filter((n) => /^\/(arabic|philo)\/[^/]+\.html$/.test(n.link));
+    const flat = strings.filter((n) => new RegExp('^/' + app + '/[^/]+\\.html$').test(n.link));
     check(!flat.length, `${app}: no flat links (every lesson link sits in year/category/module folders)`, `${app}: ${flat.length} links are not in a folder, e.g. ${flat.slice(0, 3).map((n) => n.link).join(', ')}`);
     const old = strings.filter((n) => /AH_1SY_(language|literature|communication)_module\d+_(lesson|section)/.test(n.link) && !/\/y1s\//.test(n.link));
     check(!old.length, `${app}: no hand-written Year 1 secondary links`, `${app}: ${old.length} hand-written Year 1 links remain, e.g. ${old.slice(0, 3).map((n) => n.link).join(', ')}`);
@@ -442,14 +462,35 @@ test(2, 'add-app tool and registry', async () => {
   let t;
   try { t = await getText('/tools/add-app.mjs'); } catch (e) { warn(`${e.message}: tools/ may not be published; check the file in the repo`); }
   if (t) {
-    check(/data_apps\.js/.test(t) && /shared\/config\.js/.test(t), 'add-app.mjs writes apps.json, data_apps.js and shared/config.js', 'add-app.mjs still writes only apps.json');
+    check(/lightModePalette/.test(t) && !/patch\('data_apps\.js'/.test(t), 'add-app.mjs writes the launcher card into apps.json only', 'add-app.mjs still writes data_apps.js / config.js');
     check(/\.catch|process\.exit|existsSync/.test(t), 'add-app.mjs refuses duplicates', 'no duplicate guard');
   }
   const apps = (await getJson('/apps.json')).apps.map((a) => a.id).sort();
-  const da = sandbox(await getText('/data_apps.js')).APPS.map((a) => a.id).sort();
-  const cfg = await getText('/shared/config.js');
-  const cids = [...((cfg.match(/apps:\s*\{([\s\S]*?)\n\s*\}/) || [])[1] || '').matchAll(/['"]?([a-z0-9-]+)['"]?\s*:\s*\{/g)].map((m) => m[1]).sort();
-  check(JSON.stringify(apps) === JSON.stringify(da) && JSON.stringify(apps) === JSON.stringify(cids), `the three registries list the same apps: ${apps.join(', ')}`, `registries differ: apps.json=[${apps}] data_apps.js=[${da}] config.js=[${cids}]`);
+  info(`apps in apps.json: ${apps.join(', ')}`);
+});
+
+test(2, 'Shared stylesheets (ui.css, pages.css) and old-name stubs', async () => {
+  const ui = await getText('/shared/ui.css');
+  for (const [cls, what] of [['.edu-auth-modal', 'sign-in dialog'], ['.edu-avatar', 'avatar'], ['.edu-welcome', 'welcome bar'], ['.lt-btn', 'lesson toolbar'], ['.lt-print-header', 'PDF header'], ['.site-search__input', 'search box']]) {
+    check(ui.includes(cls), `ui.css has the ${what} styles (${cls})`, `ui.css is missing the ${what} styles (${cls})`);
+  }
+  check(!/@media print\s*\{\s*html(\s|,)/.test(ui), 'ui.css print rules are tied to lesson pages (html[data-print-ok])', 'ui.css has a print rule on bare html: it would change the print of every page');
+  const pages = await getText('/pages.css');
+  check(/\[data-page="contact"\]/.test(pages) && /\[data-page="legal"\]/.test(pages), 'pages.css has the contact and legal styles', 'pages.css is missing the contact or legal styles');
+  for (const [old, now] of [['/shared/auth-modal.css', '/shared/ui.css'], ['/shared/avatar.css', '/shared/ui.css'], ['/shared/lesson-tools.css', '/shared/ui.css'], ['/shared/search.css', '/shared/ui.css'], ['/contact.css', '/pages.css'], ['/legal.css', '/pages.css']]) {
+    const r = await fetch(old, { cache: 'no-store' });
+    if (!r.ok) { info(`${old} is deleted (fine: nothing should link to it any more)`); continue; }
+    const t = await r.text();
+    check(t.includes('@import') && t.includes(now), `${old} is a stub that imports ${now}`, `${old} still has its own styles: it should only contain @import url('${now}');`);
+  }
+  for (const f of ['/shared/auth-modal.js', '/shared/avatar.js', '/shared/lesson-tools.js']) {
+    const t = await getText(f);
+    check(!/function ensureStyles|function ensureAvatarStyles|auth-modal\.css|avatar\.css|lesson-tools\.css/.test(t.replace(/\/\/.*$/gm, '')), `${f} no longer loads its own css file`, `${f} still loads an old css file or has ensureStyles()`);
+  }
+  const dom = await getText('/shared/dom.js');
+  check(/export function ensureUiCss/.test(dom), 'dom.js has ensureUiCss()', 'dom.js lacks ensureUiCss()');
+  for (const f of ['/contact.html', '/privacyPolicy.html', '/termsOfUse.html']) check(/\/pages\.css/.test(await getText(f)), `${f} loads pages.css`, `${f} does not load /pages.css`);
+  for (const f of ['/profile.html', '/index.html']) check(/\/shared\/ui\.css/.test(await getText(f)), `${f} loads ui.css`, `${f} does not load /shared/ui.css`);
 });
 
 /* ── runner ── */
@@ -578,10 +619,71 @@ test(4, 'Content-Security-Policy (report-only) and what it would block', async (
   }
 });
 
+/* ── Batch 5 ── */
+test(5, 'Deployment fingerprint (are the Batch 5 files live?)', async () => {
+  const sw = await swSource();
+  const v = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
+  check(parseInt((v || 'v0').slice(1), 10) >= 17, `sw.js is ${v}`, `sw.js is ${v}, expected v17 or newer: Batch 5 is not deployed (or the old copy is cached)`);
+  check(/\/shared\/search\.js/.test(sw) && /\/shared\/ui\.css/.test(sw), 'sw.js caches search.js and ui.css', 'sw.js does not list /shared/search.js and /shared/ui.css');
+  const log = await getText('/versions.log');
+  check(/^0\.0\.(2[8-9]|[3-9]\d)$/.test(latestVersion(log)), `versions.log latest entry ${latestVersion(log)}`, `versions.log latest entry is ${latestVersion(log)}, expected 0.0.28 or newer`);
+  const todo = await fetch('/docs/TODO.md', { cache: 'no-store' });
+  check(todo.ok, 'docs/TODO.md is published', 'docs/TODO.md is missing (HTTP ' + todo.status + ')', 'warn');
+});
+
+test(5, 'Search engine (shared/search.js)', async () => {
+  let m;
+  try { m = await import('/shared/search.js?t=' + Date.now()); } catch (e) { return fail('shared/search.js cannot be loaded: ' + (e.message || e)); }
+  check(m.norm('Éléphant ŒUVRE') === 'elephant oeuvre', 'accents are ignored', 'norm gave: ' + m.norm('Éléphant ŒUVRE'));
+  check(m.norm('أَحْمَد') === m.norm('احمد') && m.norm('مدرسة') === m.norm('مدرسه'), 'Arabic diacritics, alef and ta-marbuta are ignored', 'Arabic normalisation differs');
+  for (const app of ['philo', 'arabic']) {
+    let cur;
+    try { cur = sandbox(await getText(`/${app}/data_curriculum.js`)).CURRICULUM; } catch (e) { fail(`${app}: curriculum cannot be read: ` + (e.message || e)); continue; }
+    const entries = m.collect(cur);
+    const avail = entries.filter((e) => e.available);
+    check(entries.length > 0 && avail.length > 0, `${app}: ${entries.length} entries, ${avail.length} with a real page`, `${app}: search found no lessons in the curriculum`);
+    check(avail.every((e) => typeof e.link === 'string' && e.link.startsWith('/')), `${app}: every listed result has a link`, `${app}: a result has no usable link`);
+    check(m.search(entries, 'a').short === true, `${app}: 1 letter is refused`, `${app}: 1-letter query was not refused`);
+    let crashed = false;
+    try { m.search(entries, '<img src=x onerror=alert(1)> "\' \\ ( [ *'); } catch { crashed = true; }
+    check(!crashed, `${app}: odd characters do not break the search`, `${app}: odd characters crash the search`);
+    // search for the first available lesson's own name (in each language) and expect it back
+    const sample = avail.find((e) => e.name && e.name.en) || avail[0];
+    if (sample) for (const l of ['en', 'fr', 'ar']) {
+      const nm = sample.name[l]; if (!nm) continue;
+      const r = m.search(entries, nm);
+      check(r.hits.some((h) => h.link === sample.link), `${app}: "${nm}" (${l}) finds its lesson`, `${app}: searching "${nm}" (${l}) did not return its own lesson`);
+    }
+  }
+  // Philo sample from the user's list
+  try {
+    const entries = m.collect(sandbox(await getText('/philo/data_curriculum.js')).CURRICULUM);
+    const r = m.search(entries, 'monotonie');
+    info(`philo: "monotonie" gives ${r.total} result(s) and ${r.soon} more coming soon`);
+  } catch {}
+});
+
+test(5, 'Search is wired into both home pages', async () => {
+  for (const app of ['arabic', 'philo']) {
+    const t = await getText(`/${app}/index.html`);
+    check(/initSearch\(\{/.test(t) && /\/shared\/search\.js/.test(t), `/${app}/ calls initSearch`, `/${app}/index.html does not use the search box`);
+    check(/\/shared\/ui\.css/.test(t), `/${app}/ loads ui.css`, `/${app}/index.html does not load /shared/ui.css`);
+  }
+  const css = await getText('/shared/ui.css');
+  check(/\.launcher-grid\[hidden\]/.test(css), 'year cards can be hidden while searching', 'ui.css lacks the hidden rule for the year cards');
+});
+
+test(5, 'Philo print layout (CSS present)', async () => {
+  const css = await getText('/philo/assets/css/styles.css');
+  check(/@media print/.test(css), 'Philo styles.css has a print block', 'Philo styles.css has no @media print block (old copy?)');
+  check(/@media print[\s\S]*blockquote/.test(css), 'print block styles quotations', 'print block does not style blockquote');
+  info('Manual check: open a Philo lesson, sign in with an official_registered user, click “Download PDF” (or Ctrl+P) and look at the preview.');
+});
+
 async function run(batch) {
   if (running) return;
   running = true;
-  const btns = document.querySelectorAll('#run-all, #run-b1, #run-b2, #run-b3, #run-b4'); btns.forEach((b) => { b.disabled = true; });
+  const btns = document.querySelectorAll('#run-all, #run-b1, #run-b2, #run-b3, #run-b4, #run-b5'); btns.forEach((b) => { b.disabled = true; });
   R = []; render(); sumEl.textContent = 'Running…'; netErrors = 0;
   if (!navigator.onLine) {
     curGroup = 'Network'; fail('The browser reports it is offline (or DevTools Network is set to Offline). Switch it to "No throttling" and run again; results would be meaningless.');
@@ -605,6 +707,7 @@ document.getElementById('run-b1').addEventListener('click', () => run(1));
 document.getElementById('run-b2').addEventListener('click', () => run(2));
 document.getElementById('run-b3').addEventListener('click', () => run(3));
 document.getElementById('run-b4').addEventListener('click', () => run(4));
+document.getElementById('run-b5').addEventListener('click', () => run(5));
 document.getElementById('copy').addEventListener('click', async () => {
   const text = document.getElementById('report').textContent;
   try { await navigator.clipboard.writeText(text); sumEl.textContent += ' · report copied'; }

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Terms of Use — Edu Dash</title>
+  <meta name="description" content="Terms of use of Edu Dash.">
+  <meta name="theme-color" content="#4a7fd9">
+  <link rel="icon" href="/arabic/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">
+  <link rel="apple-touch-icon" href="/arabic/assets/icons/icon-192x192.png">
+  <link rel="stylesheet" href="/arabic/assets/css/styles.css">
+  <link rel="stylesheet" href="/pages.css">
+
+  <!-- Pre-paint theme + lang so there is no flash -->
+  <script>
+    try {
+      const p = (JSON.parse(localStorage.getItem('edu:data') || 'null') || {}).prefs || {};
+      const m = p.mode || JSON.parse(localStorage.getItem('edu:mode') || '"light"');
+      const l = p.lang || JSON.parse(localStorage.getItem('edu:lang') || '"en"');
+      document.documentElement.dataset.mode = m;
+      document.documentElement.lang = l;
+      document.documentElement.dir  = l === 'ar' ? 'rtl' : 'ltr';
+    } catch {}
+  </script>
+
+  <script>
+    window.I18N = {
+      'app.title':         { en: 'Edu Dash',           fr: 'Edu Dash',              ar: 'إديو داش' },
+      'nav.signin':        { en: 'Sign in',            fr: 'Connexion',             ar: 'تسجيل الدخول' },
+      'nav.install':       { en: 'Install',            fr: 'Installer',             ar: 'تثبيت' },
+      'nav.addHome':       { en: 'Add to Home',        fr: 'Ajouter à l’accueil',   ar: 'أضف للشاشة' },
+      'nav.lang':          { en: 'Language',           fr: 'Langue',                ar: 'اللغة' },
+      'nav.theme':         { en: 'Toggle theme',       fr: 'Changer de thème',      ar: 'تبديل المظهر' },
+      'nav.statusOnline':  { en: 'Online',             fr: 'En ligne',              ar: 'متصل' },
+      'nav.statusOffline': { en: 'Offline',            fr: 'Hors ligne',            ar: 'غير متصل' },
+
+      'footer.version':         { en: 'Version',                  fr: 'Version',                  ar: 'الإصدار' },
+      'footer.copy':            { en: 'Edu Dash',                 fr: 'Edu Dash',                 ar: 'إديو داش' },
+      'footer.confidentiality': { en: 'Confidentiality Policy',   fr: 'Politique de confidentialité', ar: 'سياسة الخصوصية' },
+      'footer.terms':           { en: 'Terms of Use',             fr: 'Conditions d’utilisation', ar: 'شروط الاستخدام' },
+      'footer.contact':         { en: 'Contact',                  fr: 'Contact',                  ar: 'اتصل بنا' },
+      'footer.developer':       { en: 'Developed by: Mejri Ziad', fr: 'Développé par : Mejri Ziad', ar: 'طُوِّر بواسطة: ماجري زياد' },
+      'footer.hosted':          { en: 'Hosted on GitHub and Netlify', fr: 'Hébergé sur GitHub et Netlify', ar: 'مستضاف على GitHub وNetlify' },
+
+      'legal.back':  { en: '← Back to Edu Dash', fr: '← Retour à Edu Dash', ar: 'العودة إلى إديو داش →' },
+      'legal.contact': { en: 'Questions? Contact us', fr: 'Une question ? Contactez-nous', ar: 'أسئلة؟ تواصل معنا' },
+      'terms.termsTitle': { en: 'Terms of Use',
+        fr: 'Conditions d’utilisation',
+        ar: 'شروط الاستخدام' },
+      'terms.termsSection1Heading': { en: '1. Acceptance of Terms',
+        fr: '1. Acceptation des conditions',
+        ar: '1. قبول الشروط' },
+      'terms.termsSection1Text': { en: 'By accessing this Educational Dashboard and any linked platforms, you agree to be bound by these Terms of Use. If you do not agree with any part of the terms, you are not authorised to use the services.',
+        fr: 'En accédant à ce tableau de bord éducatif et aux plateformes liées, vous acceptez d’être lié par les présentes conditions d’utilisation. Si vous n’acceptez pas une partie quelconque de ces conditions, vous n’êtes pas autorisé à utiliser les services.',
+        ar: 'بدخولك إلى لوحة التحكم التعليمية هذه وأي منصات مرتبطة بها، فإنك توافق على الالتزام بشروط الاستخدام هذه. إذا كنت لا توافق على أي جزء من الشروط، فأنت غير مخوّل باستخدام الخدمات.' },
+      'terms.termsSection2Heading': { en: '2. Use License',
+        fr: '2. Licence d’utilisation',
+        ar: '2. ترخيص الاستخدام' },
+      'terms.termsSection2Text': { en: 'Permission is granted to temporarily use the materials (information, software, learning content) on the dashboard for personal, non‑commercial educational purposes. This is a grant of license, not a transfer of title. Under this license you may not: modify or copy the materials; use them for any commercial purpose; attempt to decompile or reverse engineer any software; remove any copyright or proprietary notations; or transfer the materials to another person or “mirror” the materials on any other server.',
+        fr: 'Une autorisation vous est accordée pour utiliser temporairement les documents (informations, logiciels, contenu pédagogique) du tableau de bord à des fins éducatives personnelles et non commerciales. Il s’agit d’une licence, non d’un transfert de titre. En vertu de cette licence, vous ne pouvez pas : modifier ou copier les documents ; les utiliser à des fins commerciales ; tenter de décompiler ou de rétro‑concevoir un logiciel ; supprimer les mentions de droits d’auteur ou de propriété ; transférer les documents à une autre personne ou les « miroiter » sur un autre serveur.',
+        ar: 'يُمنح الإذن لاستخدام المواد (معلومات، برمجيات، محتوى تعليمي) الموجودة على لوحة التحكم بشكل مؤقت لأغراض تعليمية شخصية وغير تجارية. هذا ترخيص وليس نقل ملكية. بموجب هذا الترخيص لا يجوز لك: تعديل المواد أو نسخها؛ استخدامها لأي غرض تجاري؛ محاولة فك تشفير أو عكس هندسة أي برنامج؛ إزالة أي إشعارات حقوق طبع أو ملكية؛ أو نقل المواد إلى شخص آخر أو “نسخها” على أي خادم آخر.' },
+      'terms.termsSection3Heading': { en: '3. Disclaimer',
+        fr: '3. Avertissement',
+        ar: '3. إخلاء المسؤولية' },
+      'terms.termsSection3Text': { en: 'The materials on the dashboard are provided “as is”. The developer makes no warranties, expressed or implied, and disclaims all other warranties. The developer does not warrant or make any representations concerning the accuracy, likely results, or reliability of the use of the materials on its websites or otherwise relating to such materials or on any sites linked to this site.',
+        fr: 'Les documents du tableau de bord sont fournis « en l’état ». Le développeur ne donne aucune garantie, expresse ou implicite, et décline toute autre garantie. Le développeur ne garantit ni ne fait aucune déclaration concernant l’exactitude, les résultats probables ou la fiabilité de l’utilisation des documents sur ses sites web ou autrement liés à ces documents ou à tout site lié à ce site.',
+        ar: 'المواد الموجودة على لوحة التحكم تُقدم “كما هي”. المطور لا يقدم أي ضمانات، صريحة أو ضمنية، ويُخلي مسؤوليته عن جميع الضمانات الأخرى. لا يضمن المطور أو يقدم أي تصريحات بشأن دقة النتائج أو موثوقية استخدام المواد على مواقعه أو فيما يتعلق بهذه المواد أو أي مواقع مرتبطة بهذا الموقع.' },
+      'terms.termsSection4Heading': { en: '4. Limitations',
+        fr: '4. Limitations de responsabilité',
+        ar: '4. حدود المسؤولية' },
+      'terms.termsSection4Text': { en: 'In no event shall the developer or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on the dashboard, even if the developer has been notified orally or in writing of the possibility of such damage.',
+        fr: 'En aucun cas le développeur ou ses fournisseurs ne pourra être tenu responsable des dommages (y compris, sans limitation, les dommages pour perte de données ou de bénéfices, ou en raison d’une interruption d’activité) découlant de l’utilisation ou de l’impossibilité d’utiliser les documents du tableau de bord, même si le développeur a été informé oralement ou par écrit de la possibilité de tels dommages.',
+        ar: 'لن يكون المطور أو مورديه مسؤولين بأي حال من الأحوال عن أي أضرار (بما في ذلك، على سبيل المثال لا الحصر، الأضرار الناتجة عن فقدان البيانات أو الربح، أو بسبب انقطاع العمل) الناشئة عن استخدام أو عدم القدرة على استخدام المواد الموجودة على لوحة التحكم، حتى لو تم إخطار المطور شفوياً أو كتابياً بإمكانية حدوث مثل هذه الأضرار.' },
+      'terms.termsSection5Heading': { en: '5. Revisions and Errata',
+        fr: '5. Révisions et errata',
+        ar: '5. المراجعات والأخطاء' },
+      'terms.termsSection5Text': { en: 'The materials appearing on the dashboard could include technical, typographical, or photographic errors. The developer does not warrant that any of the materials are accurate, complete, or current. The developer may make changes to the materials at any time without notice.',
+        fr: 'Les documents apparaissant sur le tableau de bord peuvent contenir des erreurs techniques, typographiques ou photographiques. Le développeur ne garantit pas que les documents soient exacts, complets ou à jour. Le développeur peut modifier les documents à tout moment sans préavis.',
+        ar: 'قد تحتوي المواد التي تظهر على لوحة التحكم على أخطاء تقنية أو مطبعية أو فوتوغرافية. لا يضمن المطور أن أيًا من المواد دقيقة أو كاملة أو حديثة. يجوز للمطور إجراء تغييرات على المواد في أي وقت دون إشعار.' },
+      'terms.termsSection6Heading': { en: '6. Contact Information',
+        fr: '6. Informations de contact',
+        ar: '6. معلومات الاتصال' },
+      'terms.termsSection6Text': { en: 'If you have any questions about these Terms of Use, please contact us via the Contact page.',
+        fr: 'Si vous avez des questions concernant ces conditions d’utilisation, veuillez nous contacter via la page Contact.',
+        ar: 'إذا كانت لديك أي أسئلة حول شروط الاستخدام هذه، يُرجى الاتصال بنا عبر صفحة الاتصال.' }
+    };
+  </script>
+</head>
+<body data-page="legal">
+
+  <header class="app-header">
+    <div class="app-header__inner">
+      <h1 class="app-header__title">
+        <img src="/arabic/assets/icons/icon-96x96.png"
+             alt="" width="26" height="26"
+             class="app-header__icon">
+        <span data-i18n="app.title">Edu Dash</span>
+      </h1>
+
+      <div class="app-header__controls">
+        <span class="app-header__status" title="Online">
+          <span class="status-dot"></span>
+        </span>
+
+        <button id="install-btn" type="button" hidden
+                class="header-btn"
+                data-i18n="nav.install">Install</button>
+
+        <select id="lang-sel" class="lang-select"
+                aria-label="Language"
+                data-i18n-attr="aria-label:nav.lang">
+          <option value="en" lang="en">English</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="ar" lang="ar">العربية</option>
+        </select>
+
+        <button id="theme-btn" type="button"
+                class="theme-toggle"
+                aria-label="Toggle theme"
+                data-i18n-attr="aria-label:nav.theme">
+          <span class="icon-sun"  aria-hidden="true">☀</span>
+          <span class="icon-moon" aria-hidden="true">☽</span>
+        </button>
+
+        <button id="user-chip" type="button"
+                class="header-btn"
+                data-i18n="nav.signin">Sign in</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <p class="legal-back"><a class="header-btn" href="/" data-i18n="legal.back">← Back to Edu Dash</a></p>
+    <article class="legal-content">
+      <h2 class="legal-title" data-i18n="terms.termsTitle">Terms of Use</h2>
+      <h2 data-i18n="terms.termsSection1Heading">1. Acceptance of Terms</h2>
+      <p data-i18n="terms.termsSection1Text">By accessing this Educational Dashboard and any linked platforms, you agree to be bound by these Terms of Use. If you do not agree with any part of the terms, you are not authorised to use the services.</p>
+      <h2 data-i18n="terms.termsSection2Heading">2. Use License</h2>
+      <p data-i18n="terms.termsSection2Text">Permission is granted to temporarily use the materials (information, software, learning content) on the dashboard for personal, non‑commercial educational purposes. This is a grant of license, not a transfer of title. Under this license you may not: modify or copy the materials; use them for any commercial purpose; attempt to decompile or reverse engineer any software; remove any copyright or proprietary notations; or transfer the materials to another person or “mirror” the materials on any other server.</p>
+      <h2 data-i18n="terms.termsSection3Heading">3. Disclaimer</h2>
+      <p data-i18n="terms.termsSection3Text">The materials on the dashboard are provided “as is”. The developer makes no warranties, expressed or implied, and disclaims all other warranties. The developer does not warrant or make any representations concerning the accuracy, likely results, or reliability of the use of the materials on its websites or otherwise relating to such materials or on any sites linked to this site.</p>
+      <h2 data-i18n="terms.termsSection4Heading">4. Limitations</h2>
+      <p data-i18n="terms.termsSection4Text">In no event shall the developer or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on the dashboard, even if the developer has been notified orally or in writing of the possibility of such damage.</p>
+      <h2 data-i18n="terms.termsSection5Heading">5. Revisions and Errata</h2>
+      <p data-i18n="terms.termsSection5Text">The materials appearing on the dashboard could include technical, typographical, or photographic errors. The developer does not warrant that any of the materials are accurate, complete, or current. The developer may make changes to the materials at any time without notice.</p>
+      <h2 data-i18n="terms.termsSection6Heading">6. Contact Information</h2>
+      <p data-i18n="terms.termsSection6Text">If you have any questions about these Terms of Use, please contact us via the Contact page.</p>
+      <p class="legal-more"><a href="/contact.html" data-i18n="legal.contact">Questions? Contact us</a></p>
+    </article>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer__grid">
+      <div class="app-footer__col">
+        <span data-i18n="footer.version">Version</span>
+        <span data-i18n="footer.copy">Edu Dash</span>
+      </div>
+
+      <div class="app-footer__col app-footer__col--links">
+        <a href="/privacyPolicy.html" data-i18n="footer.confidentiality">Confidentiality Policy</a>
+        <a href="/termsOfUse.html"    data-i18n="footer.terms">Terms of Use</a>
+        <a href="/contact.html"       data-i18n="footer.contact">Contact</a>
+      </div>
+
+      <div class="app-footer__col app-footer__col--dev">
+        <span data-i18n="footer.developer">Developed by: Mejri Ziad</span>
+        <span data-i18n="footer.hosted">Hosted on GitHub and Netlify</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/register-sw.js" defer></script>
+  <script type="module">
+    import { initHeader }        from '/shared/ui.js';
+    import { initInstallButton } from '/shared/install.js';
+    import '/shared/i18n.js';
+    initHeader(); initInstallButton();
+  </script>
+</body>
+</html>
