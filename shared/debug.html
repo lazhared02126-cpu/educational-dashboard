@@ -32,7 +32,14 @@
 
   <h2>Self-tests</h2>
   <div>
-    <button id="run-all" type="button">Run all tests</button>
+    <button id="run-latest" type="button">Latest changes (light, ~20 s)</button>
+    <button id="run-quick" type="button">Quick test (everything except the big link scan)</button>
+    <button id="run-deep" type="button" class="alt">Link scan only (slow: every lesson link)</button>
+    <button id="run-all" type="button" class="alt">Everything (slow)</button>
+    <button id="stop" type="button" class="alt" disabled>Stop</button>
+  </div>
+  <div>
+    <small>One batch (quick part only):</small>
     <button id="run-b1" type="button" class="alt">Batch 1 only</button>
     <button id="run-b2" type="button" class="alt">Batch 2 only</button>
     <button id="run-b3" type="button" class="alt">Batch 3 only</button>
@@ -41,8 +48,8 @@
     <button id="copy" type="button" class="alt">Copy report</button>
   </div>
   <div>
-    <label><input type="checkbox" id="opt-strict"> Strict: count missing placeholder lessons as failures</label>
-    <label><input type="checkbox" id="opt-scan"> Also scan every existing lesson page for “year7” (slower)</label>
+    <label><input type="checkbox" id="opt-strict"> Strict: count missing placeholder lessons as failures (link scan only)</label>
+    <label><input type="checkbox" id="opt-scan"> Also scan every existing lesson page for “year7” (link scan only, much slower)</label>
   </div>
   <div id="sum" role="status" aria-live="polite">Not run yet.</div>
   <table aria-label="Test results"><tbody id="results"></tbody></table>
@@ -136,9 +143,20 @@ function add(status, msg) { R.push({ group: curGroup, status, msg }); render(); 
 const pass = (m) => add('pass', m), fail = (m) => add('fail', m), warn = (m) => add('warn', m), info = (m) => add('info', m);
 function check(ok, good, bad, level) { (ok ? pass : (level === 'warn' ? warn : level === 'info' ? info : fail))(ok ? good : bad); return ok; }
 
-const getText = async (u) => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(`${u} → HTTP ${r.status}`); return r.text(); };
+// A flaky connection gives "Failed to fetch" for a moment: try again twice (1 s, 2 s) before giving up.
+const getText = async (u) => {
+  let r;
+  for (let a = 0; ; a++) {
+    try { r = await fetch(u, { cache: 'no-store' }); break; } catch (e) { if (a >= 2 || stopAll) throw e; await new Promise((ok) => setTimeout(ok, 1000 * (a + 1))); }
+  }
+  if (!r.ok) throw new Error(`${u} → HTTP ${r.status}`);
+  return r.text();
+};
 const getJson = async (u) => JSON.parse(await getText(u));
 let netErrors = 0;
+let stopAll = false;    // the Stop button: end the whole run
+let stopTest = false;   // end the work of the current test (Stop, or its time limit passed)
+let MODE = 'quick';     // 'latest' | 'quick' | 'deep' | 'all' (set by run())
 const lastStatus = {};
 async function exists(u) {
   // HEAD goes straight to the network (the service worker ignores non-GET), so a failure here is real.
@@ -149,7 +167,8 @@ async function exists(u) {
   };
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
-      let r = await once('HEAD');
+      let r;
+      try { r = await once('HEAD'); } catch (e) { if (attempt >= 2 || stopTest) throw e; await new Promise((ok) => setTimeout(ok, 700 * (attempt + 1))); continue; }
       if (r.status === 405 || r.status === 501) r = await once('GET');
       lastStatus[u] = r.status;
       if (r.ok) return true;
@@ -165,7 +184,7 @@ function progress(done, total) { sumEl.textContent = `Running: ${progressLabel} 
 async function pool(items, n, fn) {
   const out = []; let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-    while (i < items.length) { const k = i++; out[k] = await fn(items[k]); }
+    while (i < items.length && !stopTest) { const k = i++; out[k] = await fn(items[k]); }
   }));
   return out;
 }
@@ -179,7 +198,12 @@ async function swSource() { return getText('/sw.js'); }
 function shellOf(src) { const m = src.match(/const SHELL = \[([\s\S]*?)\];/); return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : []; }
 
 const TESTS = [];
-function test(batch, name, fn) { TESTS.push({ batch, name, fn }); }
+// deep = slow (thousands of requests); latest = the checks that matter right after the newest releases (light).
+const DEEP = new Set(['Curriculum links (every app, every level)']);
+const LATEST = new Set(['Deployment fingerprint (are the Batch 1 files live?)', 'Version (footer, log, fallbacks)', 'Service worker and caches',
+  'Registry (apps.json is the only list of apps)', 'Manifests (start_url, icons, shortcuts)', 'Curriculum links, quick sample',
+  'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Browser state and errors']);
+function test(batch, name, fn) { TESTS.push({ batch, name, fn, deep: DEEP.has(name), latest: LATEST.has(name) }); }
 
 /* ── Batch 1 ── */
 test(1, 'Deployment fingerprint (are the Batch 1 files live?)', async () => {
@@ -369,6 +393,7 @@ test(1, 'Curriculum links (every app, every level)', async () => {
     const found = [], missReal = [], missPh = [];
     let done = 0; info(`${app}: checking ${list.length} links…`);
     await pool(list, 8, async (it) => { ((await exists(it.link)) ? found : (it.ph ? missPh : missReal)).push(it.link); progress(++done, list.length); });
+    if (stopTest) { warn(`${app}: scan stopped after ${done} of ${list.length} links (stopped by you or by the time limit): no verdict for this app`); return; }
     info(`${app}: ${list.length} links, ${found.length} found, ${missReal.length} missing, ${missPh.length} missing but flagged placeholder`);
     check(!missReal.length, `${app}: no broken links`, `${app}: ${missReal.length} links to files that do not exist:\n  ${listFirst(missReal.sort(), 25)}`);
     if (missPh.length) (strict ? fail : info)(`${app}: ${missPh.length} placeholder lessons have no page yet (expected):\n  ${listFirst(missPh.sort(), 8)}`);
@@ -382,6 +407,29 @@ test(1, 'Curriculum links (every app, every level)', async () => {
       progress(++d2, targets.length);
     });
     check(!legacy.length, `${app}: no "year7" in ${targets.length} files${scan ? '' : ' (tick the scan box to include lesson pages)'}`, `${app}: legacy "year7" found in:\n  ${listFirst(legacy, 25)}`);
+  }
+});
+
+// Light version of the link scan: about 60 evenly spaced links per app that should have a real page.
+test(1, 'Curriculum links, quick sample', async () => {
+  for (const app of await curriculumApps()) {
+    let cur;
+    try { cur = sandbox(await getText(`/${app}/data_curriculum.js`)).CURRICULUM; } catch (e) { fail(`${app}/data_curriculum.js: ${e.message || e}`); continue; }
+    if (!cur) { fail(`${app}: window.CURRICULUM is not defined`); continue; }
+    const real = new Set(), seen = new Set();
+    (function walk(n) {
+      if (!n || typeof n !== 'object' || seen.has(n)) return;
+      seen.add(n);
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (typeof n.link === 'string' && n.link.startsWith('/') && n.placeholder !== true) real.add(n.link);
+      Object.values(n).forEach(walk);
+    })(cur);
+    const all = [...real], step = Math.max(1, Math.floor(all.length / 60));
+    const pick = all.filter((_, i) => i % step === 0).slice(0, 60);
+    const miss = [];
+    await pool(pick, 4, async (u) => { if (!(await exists(u))) miss.push(u); });
+    if (stopTest) { warn(`${app}: sample stopped`); continue; }
+    check(!miss.length, `${app}: sample of ${pick.length} of ${all.length} real lesson links all exist (run "Link scan only" for all of them)`, `${app}: ${miss.length} of ${pick.length} sampled links are missing:\n  ${listFirst(miss, 15)}`);
   }
 });
 
@@ -691,34 +739,48 @@ test(5, 'Philo print layout (CSS present)', async () => {
   info('Manual check: open a Philo lesson, sign in with an official_registered user, click “Download PDF” (or Ctrl+P) and look at the preview.');
 });
 
-async function run(batch) {
+function wanted(t, batch) {
+  if (batch && t.batch !== batch) return false;
+  if (MODE === 'all') return true;
+  if (MODE === 'deep') return t.deep;
+  if (MODE === 'latest') return t.latest && !t.deep;
+  return !t.deep;   // quick
+}
+async function run(batch, mode = 'quick') {
   if (running) return;
-  running = true;
-  const btns = document.querySelectorAll('#run-all, #run-b1, #run-b2, #run-b3, #run-b4, #run-b5'); btns.forEach((b) => { b.disabled = true; });
+  running = true; MODE = mode; stopAll = false; stopTest = false;
+  const stopBtn = document.getElementById('stop'); stopBtn.disabled = false;
+  const btns = document.querySelectorAll('#run-latest, #run-quick, #run-deep, #run-all, #run-b1, #run-b2, #run-b3, #run-b4, #run-b5'); btns.forEach((b) => { b.disabled = true; });
   R = []; render(); sumEl.textContent = 'Running…'; netErrors = 0;
   if (!navigator.onLine) {
     curGroup = 'Network'; fail('The browser reports it is offline (or DevTools Network is set to Offline). Switch it to "No throttling" and run again; results would be meaningless.');
   } else for (const t of TESTS) {
-    if (batch && t.batch !== batch) continue;
+    if (stopAll) { curGroup = 'Stopped'; warn('Stopped by you: the remaining tests were not run.'); break; }
+    if (!wanted(t, batch)) continue;
+    stopTest = false;
+    const limit = t.deep ? 3600000 : 180000;
     curGroup = `Batch ${t.batch} · ${t.name}`; progressLabel = t.name; sumEl.textContent = `Running: ${t.name}`;
     const before = netErrors;
+    let timer;
     try {
-      await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out after 180 s')), 180000))]);
+      await Promise.race([t.fn(), new Promise((_, rej) => { timer = setTimeout(() => { stopTest = true; rej(new Error(`timed out after ${limit / 1000} s`)); }, limit); })]);
     } catch (e) { fail('test crashed: ' + (e && e.message ? e.message : e)); }
+    finally { clearTimeout(timer); }
     if (netErrors > before) warn(`${netErrors - before} requests failed at network level (offline, blocked or timed out). Failures above in this group may be false alarms; check the connection and run again.`);
   }
-  curGroup = 'Done'; info('finished ' + new Date().toLocaleTimeString());
+  curGroup = 'Done'; info(`finished ${new Date().toLocaleTimeString()} (mode: ${MODE}${batch ? ', batch ' + batch : ''})`);
   render();
   btns.forEach((b) => { b.disabled = false; });
+  stopBtn.disabled = true;
   running = false;
   dump();
 }
-document.getElementById('run-all').addEventListener('click', () => run(0));
-document.getElementById('run-b1').addEventListener('click', () => run(1));
-document.getElementById('run-b2').addEventListener('click', () => run(2));
-document.getElementById('run-b3').addEventListener('click', () => run(3));
-document.getElementById('run-b4').addEventListener('click', () => run(4));
-document.getElementById('run-b5').addEventListener('click', () => run(5));
+document.getElementById('run-latest').addEventListener('click', () => run(0, 'latest'));
+document.getElementById('run-quick').addEventListener('click', () => run(0, 'quick'));
+document.getElementById('run-deep').addEventListener('click', () => run(0, 'deep'));
+document.getElementById('run-all').addEventListener('click', () => run(0, 'all'));
+for (let n = 1; n <= 5; n++) document.getElementById('run-b' + n).addEventListener('click', () => run(n, 'quick'));
+document.getElementById('stop').addEventListener('click', () => { stopAll = true; stopTest = true; sumEl.textContent = 'Stopping…'; });
 document.getElementById('copy').addEventListener('click', async () => {
   const text = document.getElementById('report').textContent;
   try { await navigator.clipboard.writeText(text); sumEl.textContent += ' · report copied'; }

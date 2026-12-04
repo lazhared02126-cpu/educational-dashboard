@@ -477,3 +477,12 @@
   - shared/debug.html: tests read pwa.js; warn if an old file is still published; innerHTML test list updated.
   - Not merged on purpose: include.js (classic script, must run before modules), i18n.js / dom.js / ui.js (lesson pages import them by exact path).
   - FALLBACK_VERSION 0.0.42.
+
+0.0.43  debug.html: Latest changes / Quick test / Link scan buttons, Stop, retries for a weak connection  — 2026-12-04
+  - "Run all" no longer runs the 4,445-link scan. New buttons: "Latest changes" (light), "Quick test" (everything except the big scan),
+    "Link scan only", "Everything (slow)", "Stop". Batch buttons run the quick part of one batch.
+  - New quick test "Curriculum links, quick sample": about 60 evenly spaced real lesson links per app.
+  - The big scan has its own 60-minute limit; when a test hits its time limit or Stop is pressed its background work stops (no more
+    requests running into the next tests). A stopped scan reports "no verdict" instead of a result.
+  - Network errors ("Failed to fetch") are retried twice before a file counts as missing or a test crashes.
+  - FALLBACK_VERSION 0.0.43. Shell files and sw.js unchanged (v21).

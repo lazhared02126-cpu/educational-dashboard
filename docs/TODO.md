@@ -1,6 +1,6 @@
 # Edu Dash — to-do list and status
 
-Last updated: 2026-12-04 (version 0.0.42). Update this file at the end of every batch.
+Last updated: 2026-12-04 (version 0.0.43). Update this file at the end of every batch.
 Version history lives in `versions.log`. Live site: https://educ-dash.netlify.app
 
 ## 1. What we have now
@@ -68,6 +68,8 @@ Version history lives in `versions.log`. Live site: https://educ-dash.netlify.ap
 10. **Step 5 done (0.0.41)**: `tools/build.mjs` replaces `check-links.mjs` + `resolve-og.mjs`; `add-app.mjs` removed (add-app.html stays, no Node needed). Delete the three old files after the first green deploy. Check the Netlify deploy log shows both "build og" and "build: links" lines.
 
 11. **Step 3, release 1 done (0.0.42)**: `shared/pwa.js` replaces `pwa-status.js`, `net.js`, `version.js` (only register-sw.js loaded them). Delete those three files. Not merged on purpose: `include.js` (classic script that must run before the modules), `i18n.js`/`dom.js`/`ui.js` (lesson pages import them by exact path). Next: `account.js` (auth-modal, auth-signup, avatar, welcome, profile).
+
+12. **debug.html (0.0.43)**: use "Latest changes" after each release (light), "Quick test" now and then, "Link scan only" only on a good connection.
 
 ## 3. Later
 
