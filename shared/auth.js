@@ -7,7 +7,7 @@ import { cleanProfile } from './avatar.js';
 // official_registered: true  → may use the "Download PDF" button (see lesson-tools.js).
 //   For now every local account gets it; later set it only for verified/official members.
 //
-// Errors are thrown as Error(code). The dialogs translate the code (authError() in auth-modal.js):
+// Errors are thrown as Error(code). The dialogs translate the code (authError() in account.js):
 //   REQUIRED · PW_SHORT · ACCOUNT_EXISTS · NO_ACCOUNT · BAD_PASSWORD · NOT_SIGNED_IN · SAVE_FAILED
 //
 // LOCAL (TEST) MODE: accounts live only in this browser (edu:data). A salted password check is stored with the

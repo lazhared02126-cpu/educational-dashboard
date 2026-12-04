@@ -224,6 +224,15 @@ test(1, 'Deployment fingerprint (are the Batch 1 files live?)', async () => {
     const o = await fetch(old, { cache: 'no-store' }).catch(() => null);
     if (o && o.ok) warn(`${old} is still published: pwa.js replaces it, delete the file`);
   }
+  const acc = await getText('/shared/account.js');
+  check(/export const AUTH_STRINGS/.test(acc) && /export function openAuthModal/.test(acc) && /export const initWelcome/.test(acc) && /registerAuthMode\('signUp'/.test(acc),
+    'shared/account.js has the sign-in dialog, the sign-up screen and the welcome bar', 'shared/account.js is incomplete (dialog, sign-up screen or welcome bar missing)');
+  const uij = await getText('/shared/ui.js');
+  check(/from '\.\/account\.js'/.test(uij), 'ui.js loads account.js', 'ui.js does not import account.js');
+  for (const old of ['/shared/auth-modal.js', '/shared/auth-modal.i18n.js', '/shared/auth-signup.js', '/shared/welcome.js']) {
+    const o = await fetch(old, { cache: 'no-store' }).catch(() => null);
+    if (o && o.ok) warn(`${old} is still published: account.js replaces it, delete the file`);
+  }
 });
 
 test(1, 'Version (footer, log, fallbacks)', async () => {
@@ -542,7 +551,7 @@ test(2, 'Shared stylesheets (ui.css, pages.css) and old-name stubs', async () =>
     const t = await r.text();
     check(t.includes('@import') && t.includes(now), `${old} is a stub that imports ${now}`, `${old} still has its own styles: it should only contain @import url('${now}');`);
   }
-  for (const f of ['/shared/auth-modal.js', '/shared/avatar.js', '/shared/lesson-tools.js']) {
+  for (const f of ['/shared/account.js', '/shared/avatar.js', '/shared/lesson-tools.js']) {
     const t = await getText(f);
     check(!/function ensureStyles|function ensureAvatarStyles|auth-modal\.css|avatar\.css|lesson-tools\.css/.test(t.replace(/\/\/.*$/gm, '')), `${f} no longer loads its own css file`, `${f} still loads an old css file or has ensureStyles()`);
   }
@@ -644,7 +653,7 @@ test(4, 'Safe rendering helper (shared/dom.js)', async () => {
 });
 
 test(4, 'No direct innerHTML in page code', async () => {
-  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/auth-modal.js', '/shared/pwa.js', '/shared/ui.js', '/shared/install.js'];
+  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/account.js', '/shared/pwa.js', '/shared/ui.js', '/shared/install.js'];
   for (const f of files) {
     let t; try { t = await getText(f); } catch (e) { warn(`${f}: ${e.message}`); continue; }
     const hits = t.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\s*\(/.test(l) && !/^\s*(\/\/|\*)/.test(l));

@@ -486,3 +486,12 @@
     requests running into the next tests). A stopped scan reports "no verdict" instead of a result.
   - Network errors ("Failed to fetch") are retried twice before a file counts as missing or a test crashes.
   - FALLBACK_VERSION 0.0.43. Shell files and sw.js unchanged (v21).
+
+0.0.44  Step 3, release 2: shared/account.js replaces auth-modal.js, auth-modal.i18n.js, auth-signup.js, welcome.js  — 2026-12-04
+  - NEW shared/account.js = dialog texts (AUTH_STRINGS) + sign in/up/out dialog + two-step sign-up screen + welcome bar (initWelcome).
+    Same code; the sign-up screen sits in its own block and the welcome bar in a function so their private names cannot clash.
+  - ui.js, lesson-tools.js and profile.js import from account.js; sw.js v22 lists account.js instead of the four files.
+  - Old files to delete: shared/auth-modal.js, shared/auth-modal.i18n.js, shared/auth-signup.js, shared/welcome.js (no lesson page loads them directly).
+  - Kept separate on purpose: avatar.js (auth.js needs its helpers; merging would make the data layer import the dialog), profile.js (only profile.html).
+  - shared/debug.html: new account.js checks, warns when an old file is still published; innerHTML list updated.
+  - FALLBACK_VERSION 0.0.44.

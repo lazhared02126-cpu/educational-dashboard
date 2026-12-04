@@ -7,8 +7,7 @@ import { prefs } from './store.js';
 import { auth } from './auth.js';
 import { getUserInfo, getActivity } from './data.js';
 import { html, mount, ensureUiCss } from './dom.js';
-import { openAuthModal, authError } from './auth-modal.js';
-import { AUTH_STRINGS } from './auth-modal.i18n.js';
+import { openAuthModal, authError, AUTH_STRINGS } from './account.js';
 import { AVATARS, ROLES, LEVELS, SOURCES, PHOTO_ACCEPT, avatarName, avatarView, fileToAvatar, todayISO, cleanBirthday, ageFrom } from './avatar.js';
 
 const T = {

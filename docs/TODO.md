@@ -1,6 +1,6 @@
 # Edu Dash — to-do list and status
 
-Last updated: 2026-12-04 (version 0.0.43). Update this file at the end of every batch.
+Last updated: 2026-12-04 (version 0.0.44). Update this file at the end of every batch.
 Version history lives in `versions.log`. Live site: https://educ-dash.netlify.app
 
 ## 1. What we have now
@@ -70,6 +70,8 @@ Version history lives in `versions.log`. Live site: https://educ-dash.netlify.ap
 11. **Step 3, release 1 done (0.0.42)**: `shared/pwa.js` replaces `pwa-status.js`, `net.js`, `version.js` (only register-sw.js loaded them). Delete those three files. Not merged on purpose: `include.js` (classic script that must run before the modules), `i18n.js`/`dom.js`/`ui.js` (lesson pages import them by exact path). Next: `account.js` (auth-modal, auth-signup, avatar, welcome, profile).
 
 12. **debug.html (0.0.43)**: use "Latest changes" after each release (light), "Quick test" now and then, "Link scan only" only on a good connection.
+
+13. **Step 3, release 2 done (0.0.44)**: `shared/account.js` replaces `auth-modal.js`, `auth-modal.i18n.js`, `auth-signup.js`, `welcome.js`. Delete those four files. `avatar.js` stays (auth.js needs its helpers) and `profile.js` stays (only the profile page loads it). Step 3 is finished; next Step 4 (per-app duplicates).
 
 ## 3. Later
 

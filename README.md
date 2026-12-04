@@ -100,7 +100,7 @@ Debug cross-app state: open `/shared/debug.html`.
     index.html            launcher (not installable); offline.html fallback
     register-sw.js        registration for every page
     sw.js                 single root-scoped service worker (SHELL list + VERSION)
-    shared/               cross-app modules: config, data, store, auth(+modal), i18n, include, ui,
+    shared/               cross-app modules: config, data, store, auth, account (sign-in dialog, sign-up, welcome bar), avatar, profile, i18n, include, ui,
                           install, pwa, palette, dom, search, lesson-tools, debug.html
     tools/                add-app.html, build.mjs, lesson-generator.html, templates/
     <app>/                per app: index, manifest, header/footer, assets, data_curriculum.js, modules

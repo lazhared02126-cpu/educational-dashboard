@@ -251,7 +251,7 @@ D. MODIFY
     modules, lessons). Categories show in the object key order.
   - Change colours / look of everything: arabic/assets/css/styles.css
     (and philo/assets/css/styles.css). Sign-in dialog: shared/ui.css (section 1).
-  - Change texts of the sign-in dialog: shared/auth-modal.i18n.js.
+  - Change texts of the sign-in dialog: AUTH_STRINGS at the top of shared/account.js.
   - Change footer / header: arabic/footer.html, arabic/header.html
     (every page includes them, so one edit updates all pages).
     Footer texts live in each page's window.I18N and in shared/i18n.js
@@ -336,7 +336,7 @@ H. FILE MAP (quick reference)
   index.html, apps.json ........ main launcher + the app list
   sw.js, register-sw.js ...................... offline/PWA (bump VERSION)
   shared/config.js ........................... app list + backend switch
-  shared/ui.js, auth-modal.* ................. header controls, sign-in dialog
+  shared/ui.js, account.js ................... header controls, sign-in dialog, sign-up screen, welcome bar
   shared/i18n.js ............................. translation engine + shared strings
   arabic/index.html .......................... Arabic launcher (modal)
   arabic/data_curriculum.js .................. THE curriculum (edit this)
@@ -373,7 +373,7 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
                                       { info, apps:{ <appId>:... }, activity } } }. The app writes only
                                       under its own appId (appSet/appGet/bumpCount/activity.track).
                                       edu:session (sign-in) and __edu_errors__ stay separate.
-     shared/auth.js + auth-modal.*    one account for all apps; #user-chip opens the dialog
+     shared/auth.js + account.js      one account for all apps; #user-chip opens the dialog
      shared/i18n.js                   data-i18n engine + SHARED_STRINGS (footer strings)
      shared/include.js                data-include partials, fires "partials:ready"
      shared/ui.js                     initHeader: theme (#theme-btn), language (#lang-sel), user chip,

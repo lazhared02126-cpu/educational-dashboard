@@ -1,10 +1,8 @@
-// shared/ui.js — header controls. The sign in/up/out dialog is in auth-modal.js.
+// shared/ui.js — header controls. The sign in/up/out dialog and the welcome bar are in account.js.
 import { prefs } from './store.js';
 import { auth }  from './auth.js';
 import { applyI18n } from './i18n.js';
-import { openAuthModal, isAuthModalOpen, refreshAuthModal } from './auth-modal.js';
-import './auth-signup.js';                 // side effect: two-step sign-up (questions + avatar)
-import { initWelcome } from './welcome.js';
+import { openAuthModal, isAuthModalOpen, refreshAuthModal, initWelcome } from './account.js';   // sign-in dialog, sign-up screen, welcome bar
 
 function currentLang() { return prefs.get().lang || document.documentElement.lang || 'en'; }
 
@@ -94,7 +92,7 @@ export function initLang(selectEl) {
   prefs.onChange((c) => { if (c.lang) apply(prefs.get().lang); });
 }
 
-// ─── Auth modal lives in ./auth-modal.js (+ .css, .i18n.js) ───
+// ─── Auth modal lives in ./account.js (look: ui.css) ───
 
 // ─── User chip ────────────────────────────────────────────────
 const PROFILE = { en: 'Profile', fr: 'Profil', ar: 'الملف الشخصي' };
