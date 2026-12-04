@@ -3,7 +3,7 @@
 //   1. keeps a small local error log (read it at /shared/debug.html)
 //   2. registers the service worker and detects "a new version took over"
 //   3. registers periodic background refresh where the browser allows it
-//   4. loads /shared/pwa-status.js (offline + update banners) and /shared/net.js (offline guard)
+//   4. loads /shared/pwa.js (offline guard, footer version, offline + update banners)
 (function () {
   'use strict';
 
@@ -54,16 +54,14 @@
     } catch (_) { /* never throw from the logger */ }
   });
 
-  // ── 4. Banner + offline-guard modules (non-blocking) ─────────
-  import('/shared/pwa-status.js').catch(function () {});
-  import('/shared/net.js').catch(function () {});
-  import('/shared/version.js').catch(function () {});
+  // ── 4. Banners, offline guard and footer version (one module, non-blocking) ─────────
+  import('/shared/pwa.js').catch(function () {});
 
   if (!('serviceWorker' in navigator)) return;
 
   // ── 2. Update detection ─────────────────────────────────────
   // sw.js calls skipWaiting(), so a new deploy takes control on its own. If the page
-  // already had a controller, this page is running OLD scripts: tell pwa-status.js.
+  // already had a controller, this page is running OLD scripts: tell pwa.js.
   var hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (!hadController) { hadController = true; return; }   // first install, not an update

@@ -192,10 +192,14 @@ test(1, 'Deployment fingerprint (are the Batch 1 files live?)', async () => {
   check(!/cache:\s*['"]no-cache['"]/.test(inc), 'include.js no longer uses cache: no-cache', 'include.js still fetches partials with cache: no-cache');
   const au = await getText('/shared/auth.js');
   check(/crypto\.subtle/.test(au), 'auth.js uses the SHA-256 id', 'auth.js still has the old id');
-  const vj = await fetch('/shared/version.js', { cache: 'no-store' });
-  check(vj.ok, 'shared/version.js is deployed', 'shared/version.js missing (HTTP ' + vj.status + ')');
+  const vj = await fetch('/shared/pwa.js', { cache: 'no-store' });
+  check(vj.ok, 'shared/pwa.js is deployed (banners, offline guard, footer version)', 'shared/pwa.js missing (HTTP ' + vj.status + ')');
   const reg = await getText('/register-sw.js');
-  check(/version\.js/.test(reg), 'register-sw.js loads version.js', 'register-sw.js does not load version.js');
+  check(/shared\/pwa\.js/.test(reg), 'register-sw.js loads pwa.js', 'register-sw.js does not load pwa.js');
+  for (const old of ['/shared/pwa-status.js', '/shared/net.js', '/shared/version.js']) {
+    const o = await fetch(old, { cache: 'no-store' }).catch(() => null);
+    if (o && o.ok) warn(`${old} is still published: pwa.js replaces it, delete the file`);
+  }
 });
 
 test(1, 'Version (footer, log, fallbacks)', async () => {
@@ -219,16 +223,16 @@ test(1, 'Version (footer, log, fallbacks)', async () => {
   const lt = (await getText('/shared/lesson-tools.js')).match(/FALLBACK_VERSION = '([^']+)'/);
   if (lt) check(lt[1] === latest, `lesson-tools.js FALLBACK_VERSION ${lt[1]}`, `lesson-tools.js FALLBACK_VERSION ${lt[1]} ≠ ${latest}`, 'warn');
   try {
-    const mod = await import('/shared/version.js');
+    const mod = await import('/shared/pwa.js');
     const got = await mod.getVersion();
-    check(got === latest, `version.js returns ${got}`, `version.js returned "${got}", log says ${latest}`);
+    check(got === latest, `pwa.js getVersion() returns ${got}`, `pwa.js getVersion() returned "${got}", log says ${latest}`);
     const probe = document.createElement('span'); probe.setAttribute('data-i18n', 'footer.version'); probe.textContent = 'Version 0.0.1';
     document.body.appendChild(probe);
     document.dispatchEvent(new Event('partials:ready'));
     await new Promise((r) => setTimeout(r, 50));
     check(probe.textContent.includes(latest), `footer text patched to "${probe.textContent}"`, `footer text not patched: "${probe.textContent}"`);
     probe.remove();
-  } catch (e) { fail('version.js: ' + (e.message || e)); }
+  } catch (e) { fail('pwa.js: ' + (e.message || e)); }
 });
 
 test(1, 'Service worker and caches', async () => {
@@ -592,7 +596,7 @@ test(4, 'Safe rendering helper (shared/dom.js)', async () => {
 });
 
 test(4, 'No direct innerHTML in page code', async () => {
-  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/auth-modal.js', '/shared/pwa-status.js', '/shared/ui.js', '/shared/net.js', '/shared/install.js'];
+  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/auth-modal.js', '/shared/pwa.js', '/shared/ui.js', '/shared/install.js'];
   for (const f of files) {
     let t; try { t = await getText(f); } catch (e) { warn(`${f}: ${e.message}`); continue; }
     const hits = t.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\s*\(/.test(l) && !/^\s*(\/\/|\*)/.test(l));

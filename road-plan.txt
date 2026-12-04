@@ -348,7 +348,7 @@ H. FILE MAP (quick reference)
   shared/data.js, store.js ................... the single edu:data storage and its API
   shared/lesson-tools.js/.css ................ PDF, Share, print header/footer
   shared/search.js, palette.js, dom.js ....... search box, card colours, safe rendering
-  shared/version.js, pwa-status.js, net.js ... footer version, banners, offline guard
+  shared/pwa.js ........................ footer version, banners, offline guard (was version.js, pwa-status.js, net.js)
   <app>/<year>/<cat>/<module>/module.css|js .. category kit of the converted lessons (C9b)
   versions.log, docs/changes/ ................ changelog archive
 
@@ -362,8 +362,8 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
      File / piece                    What the app gets from it
      ------------------------------  ---------------------------------------------------------
      sw.js (root, scope "/")          one service worker: offline, network-first (4 s), cache cap 400
-     register-sw.js                   registers the SW, error log, CSP report log, loads version.js,
-                                      pwa-status.js, net.js. Every page of the app loads it.
+     register-sw.js                   registers the SW, error log, CSP report log, loads shared/pwa.js.
+                                      Every page of the app loads it.
      apps.json                        THE app list: launcher cards, SW precache, tools, lesson generator
      index.html (hub) + offline.html  main launcher, /?goto=<id>, offline fallback
      netlify.toml                     headers (manifest, partial caching, CSP Report-Only), build checks
@@ -379,12 +379,11 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
      shared/ui.js                     initHeader: theme (#theme-btn), language (#lang-sel), user chip,
                                       skip link, cross-app links
      shared/install.js                install button (#install-btn), one prompt per app
-     shared/pwa-status.js, net.js     offline / "new version" banners, offline guard for the backend
+     shared/pwa.js                    offline / "new version" banners, offline guard for the backend, footer version
      shared/palette.js                card colours (class app-card, data-card-id)
      shared/dom.js                    html`` + render(): the only way to put HTML on a page
      shared/search.js + ui.css (section 4)    search box (optional, needs the app's curriculum)
      shared/lesson-tools.js + css     PDF + Share + print header/footer on lesson pages
-     shared/version.js                footer version
      shared/debug.html                self-tests and error log
      tools/*                          build.mjs, lesson-generator, add-app.html
      PREFERENCES shared by every app: theme (light/dark), language, signed-in user, install state.
@@ -446,8 +445,8 @@ Preview images: key 3SY/secLit/module1/submodule1/lesson1[/text1] under philo/as
 PWA POLISH (v0.0.22)
 --------------------
 - Error log: register-sw.js writes to localStorage '__edu_errors__'; read/clear it at /shared/debug.html (dev page, do not ship publicly).
-- Banners: shared/pwa-status.js (offline + update). Update detection relies on sw.js skipWaiting + controllerchange.
-- shared/net.js guards backend calls offline; it only matters once CONFIG.backend = 'supabase'.
+- Banners: shared/pwa.js (offline + update). Update detection relies on sw.js skipWaiting + controllerchange.
+- shared/pwa.js (offline guard section) guards backend calls offline; it only matters once CONFIG.backend = 'supabase'.
 - shared/palette.js is the single card-colour implementation; reuse it for any new card grid (class app-card, data-card-id).
 - /?goto=<appId> on the hub; per-app manifest shortcuts must stay inside that app's scope.
 - Periodic sync only runs in Chromium for installed PWAs; elsewhere it is simply skipped.

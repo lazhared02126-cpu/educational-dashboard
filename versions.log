@@ -468,3 +468,12 @@
   - shared/debug.html: add-app test now reads add-app.html and checks tools/build.mjs exists (warns if old files are still published).
   - Comments / docs updated: README, road-plan.txt, docs/TODO.md, tools/lesson-generator.html, arabic/assets/README-images.txt, lesson-tools.js.
   - FALLBACK_VERSION 0.0.41. sw.js unchanged (v20: no shared file changed).
+
+0.0.42  Step 3, release 1: shared/pwa.js replaces pwa-status.js, net.js and version.js  — 2026-12-04
+  - NEW shared/pwa.js = offline guard (net.js) + footer version (version.js, still exports getVersion) + offline / update banners
+    (pwa-status.js). Same code, three sections. register-sw.js now loads this one file instead of three.
+  - Old files to delete: shared/pwa-status.js, shared/net.js, shared/version.js (nothing else referenced them; lesson pages only load register-sw.js).
+  - sw.js v21: SHELL lists pwa.js instead of the three files.
+  - shared/debug.html: tests read pwa.js; warn if an old file is still published; innerHTML test list updated.
+  - Not merged on purpose: include.js (classic script, must run before modules), i18n.js / dom.js / ui.js (lesson pages import them by exact path).
+  - FALLBACK_VERSION 0.0.42.
