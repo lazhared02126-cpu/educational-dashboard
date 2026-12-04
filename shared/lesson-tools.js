@@ -1,6 +1,6 @@
 // shared/lesson-tools.js — "Download PDF" + "Share" buttons for lesson pages.
-// Related files: lesson-tools.css (screen + print look), auth.js (official_registered check),
-//                tools/resolve-og.mjs (preview image chosen at deploy time).
+// Related files: ui.css (screen + print look), auth.js (official_registered check),
+//                tools/build.mjs, step og (preview image chosen at deploy time).
 //
 // WHAT IT DOES
 //   - Adds a toolbar under the lesson <h1>.
@@ -15,11 +15,12 @@
 import { CONFIG, loadApps } from './config.js';
 import { auth } from './auth.js';
 import { openAuthModal } from './auth-modal.js';
+import { ensureUiCss } from './dom.js';
 
 const REQUIRED_KEY = 'official_registered';          // key in the session user object
 const REQUIRE_OFFICIAL = CONFIG.requireOfficialToPrint !== false;
 const DEVELOPER = 'Mejri Ziad';
-const FALLBACK_VERSION = '0.0.40';
+const FALLBACK_VERSION = '0.0.41';
 
 const T = {
   en: { pdf: 'Download PDF', share: 'Share', tools: 'Lesson tools', needLogin: 'PDF download is reserved for registered members. Please sign in.',
@@ -193,8 +194,7 @@ function buildToolbar() {
 
 // ── init ────────────────────────────────────────────────────────
 (async function init() {
-  const css = document.createElement('link'); css.rel = 'stylesheet';
-  css.href = new URL('./lesson-tools.css', import.meta.url).href; document.head.appendChild(css);
+  ensureUiCss();                                    // /shared/ui.css (toolbar + print layout), unless the page already links it
   state.app = location.pathname.split('/')[1] || 'arabic';
   const h1 = document.querySelector('main h1');
   state.title = h1 ? h1.textContent.trim() : document.title;

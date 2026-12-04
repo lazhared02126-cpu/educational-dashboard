@@ -458,3 +458,13 @@
     Lesson pages that already exist are NOT edited: they get ui.css from lesson-tools.js, as before.
     contact.html, privacyPolicy.html, termsOfUse.html load /pages.css.
   - sw.js VERSION v20 (SHELL: ui.css replaces the four old css files). shared/debug.html: new test "Shared stylesheets".
+
+0.0.41  Tools merged: build.mjs replaces check-links + resolve-og; add-app.mjs removed  — 2026-12-04
+  - NEW tools/build.mjs = resolve-og.mjs (step og) + check-links.mjs (step links), same code in two functions. netlify.toml build
+    command: node tools/build.mjs --warn-only (og step still fails the deploy on an error, links step only reports).
+    By hand (needs Node): node tools/build.mjs [og|links] [--dry] [--warn-only] [--strict] [--list].
+  - tools/add-app.mjs REMOVED: tools/add-app.html does the same without Node.js (the templates existed twice). 
+  - Old files to delete after the first green deploy: tools/check-links.mjs, tools/resolve-og.mjs, tools/add-app.mjs.
+  - shared/debug.html: add-app test now reads add-app.html and checks tools/build.mjs exists (warns if old files are still published).
+  - Comments / docs updated: README, road-plan.txt, docs/TODO.md, tools/lesson-generator.html, arabic/assets/README-images.txt, lesson-tools.js.
+  - FALLBACK_VERSION 0.0.41. sw.js unchanged (v20: no shared file changed).

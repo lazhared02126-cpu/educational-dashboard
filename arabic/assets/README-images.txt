@@ -12,5 +12,5 @@ Size 1200x630, png / jpg / webp. Put the file in this folder tree. The most spec
 Year 2-4 secondary sections add the section code:  arabic/assets/3SY/secLit/language/module3/lesson1.png
 Codes: years 1SY 2SY 3SY 4SY 5BY..9BY GEN | sections secEco secMath secSci secLit
        categories literature communication language rhetoric writing transliteration reading
-The choice is made when the site is deployed (tools/resolve-og.mjs). Test locally:  node tools/resolve-og.mjs --dry
+The choice is made when the site is deployed (tools/build.mjs, step og). Test locally (needs Node):  node tools/build.mjs og --dry
 After a new image is deployed, ask Facebook to refresh its cache: https://developers.facebook.com/tools/debug/

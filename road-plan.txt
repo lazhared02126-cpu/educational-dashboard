@@ -67,16 +67,15 @@ C. ADD
   C1. Add a new APP (a new educational app in the collection)
       Example below: id "math", name "Math Edu", English, left-to-right, colour #c0392b.
       Read "WHAT IS SHARED vs WHAT IS OWN" (below) first: it lists what the new app reuses from
-      the main site and what it brings itself. Windows beginners: see README.md, "Add an app on Windows".
+      the main site and what it brings itself. See also README.md, "Add an app".
 
-      STEP 1 - Run the script (from the repo root, the folder that contains apps.json)
-          node tools/add-app.mjs math "Math Edu" en ltr "#c0392b"
-        Arguments: <id> "<Name>" [lang en|fr|ar] [dir ltr|rtl] [theme 6-digit hex]. Keep the quotes.
-        Id = lowercase letters, digits, hyphens (folder, URL /math/, storage key). Reserved: shared, tools,
-        docs, assets, node_modules, offline, index.
-        Add --dry-run to see what would happen without writing anything:
-          node tools/add-app.mjs math "Math Edu" en ltr "#c0392b" --dry-run
-        The script refuses to run when the folder or the id already exists.
+      STEP 1 - Run tools/add-app.html (no Node.js, no terminal)
+        Double-click tools/add-app.html (works offline, nothing is uploaded, admin only). Choose the project folder
+        (the one that contains apps.json), fill the form (id = lowercase letters, digits, hyphens: folder, URL /math/,
+        storage key; reserved: shared, tools, docs, assets, node_modules, offline, index; name, language en|fr|ar,
+        direction ltr|rtl, colour as 6-digit hex), press Preview, then "Download ZIP" (unzip in the repo root, overwrite)
+        or, in Chrome / Edge, "Write into the project folder".
+        The page refuses to run when the folder or the id already exists.
 
         It CREATES math/ :
           index.html, header.html, footer.html, manifest.webmanifest,
@@ -103,8 +102,8 @@ C. ADD
 
       STEP 2 - Icons (you provide)
         math/assets/icons/icon-96x96.png, icon-144x144.png, icon-192x192.png, icon-512x512.png (square PNG).
-        Until they exist, tools/check-links.mjs reports missing icons and the install prompt does not appear.
-        Optional: assets/screenshots/ and a preview image math/assets/math.png (see resolve-og.mjs).
+        Until they exist, tools/build.mjs (step links, Netlify log) reports missing icons and the install prompt does not appear.
+        Optional: assets/screenshots/ and a preview image math/assets/math.png (see tools/build.mjs, step og).
 
       STEP 3 - Texts (you write)
         - apps.json: the card description is generic ("Lessons and activities for ..."): write en/fr/ar.
@@ -115,23 +114,20 @@ C. ADD
       STEP 4 - Only if the app has lessons from a curriculum (data_curriculum.js)
         - Create math/data_curriculum.js (window.CURRICULUM) like arabic/ or philo/.
         - apps.json: add "curriculum": true to the math entry. The lesson generator, shared/lesson-tools.js
-          (breadcrumb in the PDF header), check-links and debug.html then include math by themselves.
+          (breadcrumb in the PDF header), the build checks and debug.html then include math by themselves.
         - sw.js SHELL: add '/math/data_curriculum.js' (and counters.js if you add one).
         - shared/search.js needs nothing: pass the app's curriculum to initSearch().
         - Set "curriculum": true only once math/data_curriculum.js exists (the tests load it).
 
       STEP 5 - Close the change
         - versions.log entry (append-only) and docs/TODO.md.
-        - node tools/check-links.mjs  (expect no error once icons exist)
+        - Netlify deploy log: the "build: links" part should report no problem once icons exist.
         - npx serve .  then open /math/, /shared/debug.html -> "Run all".
         - Deploy, open /math/ on its own, press Install: it must open inside /math/ only.
         - Hub (index.html) and offline.html: nothing to edit (cards come from apps.json). They load
           /arabic/assets/css/styles.css and an Arabic icon: do not delete those files.
 
-      NO TERMINAL? Open tools/add-app.html (double-click, works offline, admin only). Choose the project
-      folder, fill the form, Preview, then "Download ZIP" (unzip in the repo root, overwrite) or, in Chrome / Edge,
-      "Write into the project folder". Same checks, same edits, same "Still to do" list as the script.
-      The templates exist twice (add-app.mjs and add-app.html): when you change one, change the other.
+      (There used to be a terminal script, tools/add-app.mjs. It was removed in 0.0.41: the page does the same without Node.js.)
 
       WITHOUT THE SCRIPT: copy arabic/ to math/, replace the id everywhere, then do all registrations
       and patches above by hand.
@@ -144,7 +140,7 @@ C. ADD
         [ ] footer.math string translated ; "Visit also" links in every app, and from math to the others
         [ ] sw.js SHELL contains the app files and VERSION was raised
         [ ] card text (en/fr/ar) written ; welcome page replaced
-        [ ] versions.log + docs/TODO.md updated ; check-links clean ; debug.html "Run all" green
+        [ ] versions.log + docs/TODO.md updated ; build log clean ; debug.html "Run all" green
 
   C2. Add a YEAR
       In arabic/data_curriculum.js, inside years: [ ... ], add an object:
@@ -240,7 +236,7 @@ C. ADD
       - Who may print: session user key official_registered === true (shared/auth.js,
         later set by the backend). Switch off the rule: requireOfficialToPrint:false in shared/config.js.
       - Preview image: put it in arabic/assets/<year>/.../lessonN.png (see
-        arabic/assets/README-images.txt); chosen at deploy by tools/resolve-og.mjs.
+        arabic/assets/README-images.txt); chosen at deploy by tools/build.mjs (step og).
       - Domain: siteUrl in shared/config.js AND SITE_ORIGIN in tools/lesson-generator.html.
 
 ---------------------------------------------------------------------
@@ -330,7 +326,7 @@ G. CHECKLIST AFTER ANY CHANGE
       did not intend)
   [ ] sw.js VERSION raised if you added/removed shared files or want a clean cache
   [ ] versions.log entry added (append-only) and diff saved in docs/changes/
-  [ ] node tools/check-links.mjs reports nothing new; /shared/debug.html "Run all" is green
+  [ ] the Netlify log (build: links) reports nothing new; /shared/debug.html "Run all" is green
   [ ] New app: the NEW-APP CHECKLIST at the end of C1 is complete
   [ ] Hard refresh / clear site data to see the change
 
@@ -347,8 +343,8 @@ H. FILE MAP (quick reference)
   arabic/header.html, footer.html ............ shared by all Arabic pages
   arabic/assets/css/styles.css ............... Arabic look
   tools/lesson-generator.html ................ makes lesson pages
-  tools/add-app.mjs / add-app.html ........... creates + registers a new app (terminal / offline page, see C1)
-  tools/check-links.mjs, resolve-og.mjs ...... deploy checks, preview images (app lists inside)
+  tools/add-app.html ......................... creates + registers a new app (offline page, see C1)
+  tools/build.mjs ............................ deploy checks + preview images (reads apps.json)
   shared/data.js, store.js ................... the single edu:data storage and its API
   shared/lesson-tools.js/.css ................ PDF, Share, print header/footer
   shared/search.js, palette.js, dom.js ....... search box, card colours, safe rendering
@@ -390,7 +386,7 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
      shared/lesson-tools.js + css     PDF + Share + print header/footer on lesson pages
      shared/version.js                footer version
      shared/debug.html                self-tests and error log
-     tools/*                          check-links, resolve-og, lesson-generator, add-app
+     tools/*                          build.mjs, lesson-generator, add-app.html
      PREFERENCES shared by every app: theme (light/dark), language, signed-in user, install state.
      Changing the theme or language in one app changes it in all (same edu:data prefs).
 
@@ -408,7 +404,7 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
                                       then icon-512x512.png)
      Its own strings in window.I18N of each page (en/fr/ar).
 
-  3. SHARED BUT LISTS THE APP BY NAME (add-app.mjs edits them; see C1)
+  3. SHARED BUT LISTS THE APP BY NAME (add-app.html edits them; see C1)
      apps.json ........................................ automatic
      shared/i18n.js (footer.<id>), other apps' footers  automatic
      sw.js SHELL + VERSION ............................ automatic
@@ -427,7 +423,7 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
      - The hub (index.html, offline.html) depends on /arabic/assets/css/styles.css and the Arabic icon.
      - A new app's styles.css is a copy of the Arabic one at creation time; later changes to the Arabic
        stylesheet are not propagated.
-     - The footer credit ("Developed by") is the constant DEVELOPER at the top of tools/add-app.mjs.
+     - The footer credit ("Developed by") is the constant DEVELOPER in tools/add-app.html.
 
 PHILO STRUCTURE (v0.0.21)
 -------------------------
@@ -461,11 +457,13 @@ PWA POLISH (v0.0.22)
   Contact page: done in 0.0.32 (contact.html + data_contact.js; edit the profile, e-mail, phone and social links in data_contact.js).
 
 ---------------------------------------------------------------------
-CHECKS (tools/check-links.mjs, no dependencies)
+CHECKS (tools/build.mjs, step links; no dependencies)
 ---------------------------------------------------------------------
-  node tools/check-links.mjs              fail (exit 1) on real problems
-  node tools/check-links.mjs --warn-only  report only (what the Netlify build uses)
-  node tools/check-links.mjs --strict     also fail on missing lessons flagged placeholder:true
-  node tools/check-links.mjs --list       print every missing link
+  Netlify runs:  node tools/build.mjs --warn-only      (og step, then links step; problems only reported)
+  With Node installed (optional):
+    node tools/build.mjs links              fail (exit 1) on real problems
+    node tools/build.mjs links --strict     also fail on missing lessons flagged placeholder:true
+    node tools/build.mjs links --list       print every missing link
+    node tools/build.mjs og --dry           show the preview-image changes without writing
   It checks: curriculum links vs real files (exact case), apps.json completeness (card text, palettes, entry page, manifest),
   manifest start_url / shortcuts / icons, the SW SHELL list, legacy "year7" strings, versions.log.

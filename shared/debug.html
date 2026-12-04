@@ -460,10 +460,17 @@ test(2, 'Lesson generator page (filters, version)', async () => {
 
 test(2, 'add-app tool and registry', async () => {
   let t;
-  try { t = await getText('/tools/add-app.mjs'); } catch (e) { warn(`${e.message}: tools/ may not be published; check the file in the repo`); }
+  try { t = await getText('/tools/add-app.html'); } catch (e) { warn(`${e.message}: tools/ may not be published; check the file in the repo`); }
   if (t) {
-    check(/lightModePalette/.test(t) && !/patch\('data_apps\.js'/.test(t), 'add-app.mjs writes the launcher card into apps.json only', 'add-app.mjs still writes data_apps.js / config.js');
-    check(/\.catch|process\.exit|existsSync/.test(t), 'add-app.mjs refuses duplicates', 'no duplicate guard');
+    check(/lightModePalette/.test(t) && !/patch\('data_apps\.js'/.test(t), 'add-app.html writes the launcher card into apps.json only', 'add-app.html still writes data_apps.js / config.js');
+    check(/already has an app with id/.test(t) && /already exists in this project/.test(t), 'add-app.html refuses duplicates', 'no duplicate guard');
+    const gone = await fetch('/tools/add-app.mjs', { cache: 'no-store' }).catch(() => null);
+    if (gone && gone.ok) warn('tools/add-app.mjs is still published: the .html page replaces it, delete the file');
+    for (const old of ['/tools/check-links.mjs', '/tools/resolve-og.mjs']) {
+      const r = await fetch(old, { cache: 'no-store' }).catch(() => null);
+      if (r && r.ok) warn(`${old} is still published: tools/build.mjs replaces it, delete the file`);
+    }
+    check(await exists('/tools/build.mjs'), 'tools/build.mjs exists (Netlify build: og + links)', 'tools/build.mjs is missing: netlify.toml calls it');
   }
   const apps = (await getJson('/apps.json')).apps.map((a) => a.id).sort();
   info(`apps in apps.json: ${apps.join(', ')}`);

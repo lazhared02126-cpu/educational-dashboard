@@ -1,6 +1,6 @@
 # Edu Dash — to-do list and status
 
-Last updated: 2026-12-04 (version 0.0.40). Update this file at the end of every batch.
+Last updated: 2026-12-04 (version 0.0.41). Update this file at the end of every batch.
 Version history lives in `versions.log`. Live site: https://educ-dash.netlify.app
 
 ## 1. What we have now
@@ -36,7 +36,7 @@ Version history lives in `versions.log`. Live site: https://educ-dash.netlify.ap
 **Accounts, round 2 (0.0.38)**
 - `/profile.html` (+ `shared/profile.js`): edit name, avatar/photo, birthday, role, level, source, language, mode; change password; activity figures. "Profile" link in every header while signed in. The e-mail cannot be changed (account id comes from it).
 - One account per e-mail, password checked at sign-in (local test mode only). Birthday added. Photos: any browser-readable image, 20 MB max, saved as small JPEG.
-- Lesson pre-paint script and og/canonical host fixed (generator + `tools/resolve-og.mjs`). Run `node tools/resolve-og.mjs` once locally and commit.
+- Lesson pre-paint script and og/canonical host fixed (generator + `tools/build.mjs`). The fixes are applied at every deploy by `tools/build.mjs` (step og); running it once locally (`node tools/build.mjs og`, needs Node) would also fix the files in the repo, optional.
 - Before Supabase: birthday = personal data of possible minors (consent, privacy page section 1/2), e-mail change flow, account deletion, "forgot password".
 
 **Year 1 secondary lesson conversion (0.0.29)**
@@ -44,8 +44,8 @@ Version history lives in `versions.log`. Live site: https://educ-dash.netlify.ap
 - Sign-up (0.0.37): questions + avatar/photo + welcome bar built (local mode, not browser-tested). Before Supabase: photo storage, consent for minors, privacy page update, server-side validation. Local mode now refuses a second sign-up with the same e-mail and checks the password (0.0.38; still test mode, device only).
 - Privacy page (0.0.35): `privacyPolicy.html` + `pages.css` (was legal.css). Review section 4 wording; rewrite sections 1, 2, 5 when Supabase accounts go live. Terms page done (0.0.36, old text unchanged; review before real accounts). All footer pages exist.
 - Contact page (0.0.32): `contact.html` + `data_contact.js`. Social links ported (0.0.33); images + photo go in `/assets/contact/` (0.0.34). Privacy and Terms pages are still missing (footer links 404).
-- `tools/add-app.html` (0.0.31): offline admin page doing the same as add-app.mjs (keep the two in sync).
-- `tools/add-app.mjs` rewritten (0.0.30): current page conventions, registers + patches shared files, `--dry-run`.
+- `tools/add-app.html` (0.0.31): offline admin page that creates and registers an app. Since 0.0.41 it is the only add-app tool (add-app.mjs removed).
+- add-app templates rewritten (0.0.30): current page conventions, registers + patches shared files.
 - Docs: `road-plan.txt` has the full "add a new app" guide and the shared-vs-own list; README refreshed.
 
 **Test page:** `/shared/debug.html` → “Run all”, or one batch at a time. Use “Copy report” to send me results.
@@ -61,9 +61,11 @@ Version history lives in `versions.log`. Live site: https://educ-dash.netlify.ap
 
 6. **Lesson conversion, next**: remaining lessons and modules of each Year 1 category (reuse the kits), then other years. Supply `images/tahaddum_al_aasab.png` for the Communication lesson. Enable the next-lesson links when lesson 2 exists.
 7. **Content to check with the author** (not changed): Literature answer 1 ("5-12" vs 5-10, typo "منتتفض"); Language Ex. 4 item 2; Rhetoric header placeholders "غير معروف"; Writing typo "اكمس" and the verse "حمن/حوان".
-8. ~~App lists in code~~ **Done in 0.0.39**: `lesson-generator.html`, `lesson-tools.js`, `debug.html`, `check-links.mjs`, `resolve-og.mjs` and `add-app` read `apps.json`. Still named by hand: footer "Visit also" links, `footer.<id>` strings in `shared/i18n.js`, per-app files in `sw.js` SHELL (all done automatically by `add-app`), and the Philo-only lesson folder layout in the generator.
+8. ~~App lists in code~~ **Done in 0.0.39**: `lesson-generator.html`, `lesson-tools.js`, `debug.html`, `build.mjs` and `add-app` read `apps.json`. Still named by hand: footer "Visit also" links, `footer.<id>` strings in `shared/i18n.js`, per-app files in `sw.js` SHELL (all done automatically by `add-app`), and the Philo-only lesson folder layout in the generator.
 
 9. **Step 2 done (0.0.40)**: `shared/ui.css` and `pages.css` replace six small css files. Later: delete the stub files (`shared/auth-modal.css`, `avatar.css`, `lesson-tools.css`, `search.css`, `contact.css`, `legal.css`) once the debug.html test "Shared stylesheets" is green on the live site; optionally add the `ui.css` link to old lesson pages (not needed: lesson-tools.js adds it).
+
+10. **Step 5 done (0.0.41)**: `tools/build.mjs` replaces `check-links.mjs` + `resolve-og.mjs`; `add-app.mjs` removed (add-app.html stays, no Node needed). Delete the three old files after the first green deploy. Check the Netlify deploy log shows both "build og" and "build: links" lines.
 
 ## 3. Later
 

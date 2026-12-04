@@ -5,54 +5,37 @@ to the home screen separately.
 ## Deploy (GitHub → Netlify)
 1. Push this repo to GitHub.
 2. Netlify → Add new site → Import from GitHub.
-3. Build command: *(empty)*. Publish directory: `.`  (already set in `netlify.toml`).
+3. Build command and publish directory (`.`) are already set in `netlify.toml` (build command: `node tools/build.mjs --warn-only`).
 4. Deploy.
-## Add an app
-    node tools/add-app.mjs math "Math Edu" en ltr "#c0392b"
-Arguments: `<id> "<Name>" [lang en|fr|ar] [dir ltr|rtl] [theme #hex]` (keep the quotes). Add `--dry-run` to preview
-without writing anything. The id is lowercase letters, digits, hyphens.
+## Add an app (no Node.js or terminal needed)
+Open `tools/add-app.html` by double-click (it works offline, nothing is uploaded; admin use only).
+1. "Choose project folder" and pick the folder that contains `apps.json`.
+2. Fill in id (lowercase letters, digits, hyphens), name, language, direction and colour.
+3. "Preview" lists the new and modified files (click one to read it) and the "Still to do" list.
+4. "Download ZIP", unzip it in the project folder and overwrite; in Chrome or Edge you can instead press
+   "Write into the project folder".
 
-The script:
+The page:
 - creates `math/` (index, header/footer, manifest, `assets/css/styles.css` copied from the Arabic look with your
   colour, `assets/js/app.js`, empty `assets/icons/`, a `sample-module/`), all in the current conventions;
 - registers the app in `apps.json` (the only list of apps, including the launcher card text);
-- patches `shared/i18n.js` (`footer.math`), the "Visit also" link in every other app's footer, `sw.js` (shell files +
+- patches `shared/i18n.js` (`footer.math`), the "Visit also" link in every other app's footer and `sw.js` (shell files +
   `VERSION`);
-- prints what is left for you. Each edit is skipped when already done.
+- refuses an id or a folder that already exists, and shows what is left for you. Each edit is skipped when already done.
 
 Left for you: the 4 icons (96, 144, 192, 512 px PNG in `math/assets/icons/`), the card text and `footer.math` translations,
-the real home page, a `versions.log` entry. Only for apps with a curriculum: `tools/lesson-generator.html`,
-`shared/lesson-tools.js` (`loadCurriculum`) and `shared/debug.html` still list `arabic` and `philo`.
+the real home page, a `versions.log` entry. For an app with a curriculum add `"curriculum": true` to its entry in `apps.json`.
+Then commit and push; Netlify deploys by itself, and open `/shared/debug.html` -> "Run all".
+To undo: delete the `math` folder and restore `apps.json`, `shared/i18n.js`, `sw.js` and the footers from Git.
 Full detail: `road-plan.txt`, section C1.
 
-### Add an app without the terminal: `tools/add-app.html`
-Double-click `tools/add-app.html` (works offline, nothing is uploaded; admin use only). 1) "Choose project folder" and pick the
-folder that contains `apps.json`. 2) Fill id, name, language, direction, colour. 3) "Preview" lists the new and modified files
-(click one to read it) and the "Still to do" list. 4) "Download ZIP", unzip it in the project folder and overwrite;
-in Chrome or Edge you can instead press "Write into the project folder". It makes exactly the same files and edits as the script.
+## Deploy-time script: `tools/build.mjs`
+Netlify runs `node tools/build.mjs --warn-only` at every deploy (set in `netlify.toml`); you do not run it yourself.
+Step `og` picks the preview image of each lesson page and repairs old lesson pages; step `links` checks the links, `apps.json`,
+manifests, the `sw.js` file list and `versions.log` (results are in the Netlify deploy log). It replaces `resolve-og.mjs`
+and `check-links.mjs`. With Node installed you can also run `node tools/build.mjs`, `node tools/build.mjs og --dry` or
+`node tools/build.mjs links --list`.
 
-### Add an app on Windows with the terminal (step by step)
-1. **Install Node.js once.** Go to https://nodejs.org, download the **LTS** installer, run it, keep the defaults.
-   Restart the computer or close and reopen your terminal afterwards.
-2. **Open a terminal in the project folder.** In File Explorer open the folder that contains `apps.json`
-   (the repo root, `educational-dashboard`). Click the address bar, type `powershell`, press Enter.
-   A blue window opens already inside that folder. (Or right-click an empty area > "Open in Terminal".)
-3. **Check Node works:** type `node --version` and press Enter. You should see something like `v22.x.x`.
-   If you see "node is not recognized", reopen the terminal or reinstall Node.
-4. **Preview first (safe):**
-       node tools/add-app.mjs math "Math Edu" en ltr "#c0392b" --dry-run
-   Nothing is written. Read the list of what would be done.
-5. **Run it for real:**
-       node tools/add-app.mjs math "Math Edu" en ltr "#c0392b"
-   Put the name and the colour in quotes. The `#` colour must have 6 characters.
-6. **Read the end of the output**: "Done" lists what was created or edited, "Still to do by hand" lists your tasks.
-7. **Add the icons** to `math\assets\icons\`.
-8. **Look at it:** `npx serve .` then open http://localhost:3000/math/ in the browser (stop the server with Ctrl+C).
-9. **Check:** `node tools/check-links.mjs` should report no error once the icons exist.
-10. **Publish:** commit and push to GitHub; Netlify deploys by itself.
-Tips: use your project in Git (or a copy) so you can undo; an error such as "already exists" means that id was
-already created; to start over, delete the `math` folder and undo the changes to `apps.json`,
-`shared/i18n.js`, `sw.js` and the footers (`git restore <file>`).
 
 ## Icons (you provide)
 `<app>/assets/icons/icon-96x96.png`, `icon-144x144.png`, `icon-192x192.png`,
@@ -119,7 +102,7 @@ Debug cross-app state: open `/shared/debug.html`.
     sw.js                 single root-scoped service worker (SHELL list + VERSION)
     shared/               cross-app modules: config, data, store, auth(+modal), i18n, include, ui,
                           install, pwa-status, net, palette, dom, search, lesson-tools, version, debug.html
-    tools/                add-app.mjs, check-links.mjs, resolve-og.mjs, lesson-generator.html, templates/
+    tools/                add-app.html, build.mjs, lesson-generator.html, templates/
     <app>/                per app: index, manifest, header/footer, assets, data_curriculum.js, modules
     <app>/<...>/<module>/ per module: module.css, module.js, lesson pages
 Current apps: `arabic`, `philo`. The tree below is the original v0.0.7 layout (kept for orientation).
@@ -136,7 +119,7 @@ repo/
 ├── docs/
 │   └── SUPABASE.md
 ├── tools/
-│   └── add-app.mjs
+│   └── add-app.html
 ├── shared/
 │   ├── config.js
 │   ├── store.js

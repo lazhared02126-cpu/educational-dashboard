@@ -1,6 +1,6 @@
 [build]
   publish = "."
-  command = "node tools/resolve-og.mjs && (node tools/check-links.mjs --warn-only || true)"
+  command = "node tools/build.mjs --warn-only"
 # ── Service worker: never cache, updates must land on next visit ──
 [[headers]]
   for = "/sw.js"

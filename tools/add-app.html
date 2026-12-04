@@ -38,7 +38,7 @@ pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; pad
 <a class="skip" href="#main">Skip to content</a>
 <main id="main">
   <h1>Add an app — admin tool</h1>
-  <p class="muted">Works offline: one file, no internet, nothing is uploaded. It does what <code>node tools/add-app.mjs</code> does, without the terminal.
+  <p class="muted">Works offline: one file, no internet, nothing is uploaded. No Node.js or terminal needed.
     Admin only: keep it on your computer, do not link it from the public site.</p>
 
   <section aria-labelledby="s1">
@@ -480,8 +480,8 @@ const lessonHtml = `${headHtml('Lesson 1 — ' + name, `
     `Put 4 square PNG icons in ${id}/assets/icons/ : icon-96x96.png, icon-144x144.png, icon-192x192.png, icon-512x512.png`,
     `Edit the launcher card text (en/fr/ar) in apps.json and the footer.${id} strings in shared/i18n.js (they only repeat the name for now)`,
     'Add an entry to versions.log (append-only) and update docs/TODO.md',
-    `If the app gets a data_curriculum.js and generated lessons: add "curriculum": true to its entry in apps.json (the lesson generator, lesson-tools, check-links and debug.html then include it by themselves) and add its files to the sw.js SHELL list`,
-    'Test: node tools/check-links.mjs, then open /shared/debug.html and press "Run all"',
+    `If the app gets a data_curriculum.js and generated lessons: add "curriculum": true to its entry in apps.json (the lesson generator, lesson-tools, the build checks and debug.html then include it by themselves) and add its files to the sw.js SHELL list`,
+    'Test: after the deploy, open /shared/debug.html and press "Run all" (the Netlify build log also lists the checks of tools/build.mjs)',
     ...todo
   ];
   return { created, modified, done, left };

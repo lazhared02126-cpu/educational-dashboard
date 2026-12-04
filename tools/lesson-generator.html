@@ -572,7 +572,7 @@
   function moduleScope(l) { return moduleDir(l).split('/').slice(-2).join('/'); }
 
   var SITE_ORIGIN = 'https://educ-dash.netlify.app';   // keep equal to siteUrl in shared/config.js
-  // Key used by tools/resolve-og.mjs to find the preview image: 1SY/[secLit/]literature/module1/[section1/]lesson3
+  // Key used by tools/build.mjs (step og) to find the preview image: 1SY/[secLit/]literature/module1/[section1/]lesson3
   function ogKey(l) {
     var ph = lessonBase(l).match(/^PhiH_([0-9A-Z]+)_(sec[A-Za-z]+)_module(\d+)(?:_submodule(\d+))?_lesson(\d+)(?:_text(\d+))?$/);
     if (ph) return [ph[1], ph[2], 'module' + ph[3], ph[4] ? 'submodule' + ph[4] : '', 'lesson' + ph[5], ph[6] ? 'text' + ph[6] : ''].filter(Boolean).join('/');
@@ -634,7 +634,7 @@
     L.push('  <meta name="twitter:card" content="summary_large_image">');
     L.push('  <meta name="twitter:image" content="' + SITE_ORIGIN + '/' + app + '/assets/icons/icon-512x512.png">');
     L.push('  <link rel="canonical" href="' + esc(pageUrl) + '">');
-    if (key) L.push('  <meta name="og-asset-key" content="' + key + '">');   // read by tools/resolve-og.mjs at deploy
+    if (key) L.push('  <meta name="og-asset-key" content="' + key + '">');   // read by tools/build.mjs (step og) at deploy
     L.push('  <link rel="icon" href="/' + app + '/assets/icons/icon-96x96.png" sizes="96x96" type="image/png">');
     L.push('  <link rel="apple-touch-icon" href="/' + app + '/assets/icons/icon-192x192.png">');
     L.push('  <link rel="stylesheet" href="/' + app + '/assets/css/styles.css">');
