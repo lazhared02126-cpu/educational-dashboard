@@ -1,0 +1,2 @@
+/* shared/search.css — kept only so old links keep working. The styles now live in /shared/ui.css. Safe to delete once nothing links to it. */
+@import url('/shared/ui.css');

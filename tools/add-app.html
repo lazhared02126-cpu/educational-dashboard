@@ -184,7 +184,7 @@ const indexHtml = `${headHtml(name, '', `
   <script src="/register-sw.js" defer><\/script>
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
-    import { initInstallButton } from '/shared/install.js';
+    import { initInstallButton } from '/shared/ui.js';
     import '/shared/i18n.js';
     import { trackVisit }        from '/${id}/assets/js/app.js';
     initHeader(); initInstallButton(); trackVisit();
@@ -401,7 +401,7 @@ const lessonHtml = `${headHtml('Lesson 1 — ' + name, `
   <script src="/register-sw.js" defer><\/script>
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
-    import { initInstallButton } from '/shared/install.js';
+    import { initInstallButton } from '/shared/ui.js';
     import '/shared/i18n.js';
     import { attachCanvas }      from '/${id}/sample-module/draw.js';
     initHeader(); initInstallButton();

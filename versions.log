@@ -504,3 +504,10 @@
   - The four pages got data-back on their back link. offline.html is not changed yet (not in the project copy I work from).
   - debug.html: new test "Back link (contact, legal, profile)" (part of "Latest changes").
   - sw.js v23 (ui.js, i18n.js, profile.html changed). FALLBACK_VERSION 0.0.45.
+
+0.0.46  Fewer shared files: install.js -> ui.js, palette.js -> config.js  — 2026-12-05
+  - The code of shared/install.js (initInstallButton and the install-prompt listeners) is now at the end of shared/ui.js.
+  - The code of shared/palette.js (hexToRgb, getLuminance, getHue, cardTokens, applyCardPalettes) is now at the end of shared/config.js.
+  - Every page, lesson and generated lesson imports initInstallButton from '/shared/ui.js'; index.html imports applyCardPalettes from '/shared/config.js'. tools/lesson-generator.html writes the new import.
+  - install.js and palette.js moved to _dev/shared/ (not deployed). shared/ goes from 17 to 15 JS files.
+  - sw.js v24: SHELL no longer lists them. debug.html file list updated. FALLBACK_VERSION 0.0.46.

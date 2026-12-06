@@ -1,6 +1,6 @@
 # Edu Dash — to-do list and status
 
-Last updated: 2026-12-04 (version 0.0.45). Update this file at the end of every batch.
+Last updated: 2026-12-05 (version 0.0.46). Update this file at the end of every batch.
 Version history lives in `versions.log`. Live site: https://educ-dash.netlify.app
 
 ## 1. What we have now
@@ -74,6 +74,8 @@ Version history lives in `versions.log`. Live site: https://educ-dash.netlify.ap
 13. **Step 3, release 2 done (0.0.44)**: `shared/account.js` replaces `auth-modal.js`, `auth-modal.i18n.js`, `auth-signup.js`, `welcome.js`. Delete those four files. `avatar.js` stays (auth.js needs its helpers) and `profile.js` stays (only the profile page loads it). Step 3 is finished; next Step 4 (per-app duplicates).
 
 14. **Back link (0.0.45)**: contact / privacy / terms / profile return to the page you came from. `offline.html` still needs `data-back` on its link (send me the file).
+
+15. **Fewer shared files (0.0.46)**: `install.js` is merged into `ui.js` and `palette.js` into `config.js` (17 -> 15 JS files in `shared/`). Pages and lessons import `initInstallButton` from `/shared/ui.js`; `index.html` imports `applyCardPalettes` from `/shared/config.js`. The old files are in `_dev/shared/`. `sw.js` is now `v24`.
 
 ## 3. Later
 

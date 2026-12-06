@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="patcher-self-v3" content="skip this file when scanning">
+<title>Shared files batcher</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2330;--mut:#667085;--bd:#d9dde5;--pri:#2f6fed;--ok:#14803c;--bad:#c62828;--warn:#b26a00;--log:#0f1420;--logfg:#d6dbe6}
+[data-theme=dark]{--bg:#0e1118;--card:#171c27;--fg:#e8ecf4;--mut:#9aa4b6;--bd:#2b3344;--pri:#6b9bff;--ok:#4cc67a;--bad:#ff7b7b;--warn:#ffb454;--log:#07090d;--logfg:#c9d1e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:960px;margin:0 auto;padding:1.2rem}
+header{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:1.25rem;margin:.2rem 0}
+.tools{display:flex;gap:.5rem;align-items:center}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem;margin:.8rem 0}
+button,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:.5rem .85rem;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+label.chk{display:flex;gap:.4rem;align-items:center}
+input[type=text]{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:.4rem .6rem;min-width:260px;direction:ltr}
+.mut{color:var(--mut);font-size:.9em}
+.spin{width:18px;height:18px;border:3px solid var(--bd);border-top-color:var(--pri);border-radius:50%;animation:s .8s linear infinite;visibility:hidden}
+.busy .spin{visibility:visible}
+@keyframes s{to{transform:rotate(360deg)}}
+progress{width:100%;height:14px;accent-color:var(--pri)}
+#status div{padding:.15rem 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+#log{background:var(--log);color:var(--logfg);border-radius:10px;padding:.8rem;height:42vh;overflow:auto;font:13px/1.45 ui-monospace,Consolas,monospace;direction:ltr;text-align:left;white-space:pre-wrap}
+#log .ok{color:var(--ok)}#log .bad{color:var(--bad)}#log .warn{color:var(--warn)}
+</style></head>
+<body><main id="app">
+<header>
+  <h1 data-i="title"></h1>
+  <div class="tools">
+    <select id="lang" aria-label="language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
+    <button id="theme" type="button"></button>
+  </div>
+</header>
+
+<div class="card">
+  <p data-i="intro"></p>
+  <p class="warn" data-i="git"></p>
+  <div class="row">
+    <button id="pick" class="pri" data-i="pick"></button>
+    <span id="folder" class="mut"></span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <button id="scan" disabled data-i="scan"></button>
+    <button id="a" disabled data-i="stepA"></button>
+    <button id="b" disabled data-i="stepB"></button>
+  </div>
+  <div class="row" style="margin-top:.6rem">
+    <label class="chk"><input type="checkbox" id="dry"> <span data-i="dry"></span></label>
+    <span class="mut" data-i="dryHint"></span>
+  </div>
+  <div class="row" style="margin-top:.6rem">
+    <label for="ignore" class="mut" data-i="ignoreLbl"></label>
+    <input type="text" id="ignore" placeholder="tools/api.html">
+  </div>
+</div>
+
+<div class="card" id="loader">
+  <div class="row"><div class="spin"></div><b id="plabel"></b><span id="pct" class="mut"></span><span class="mut" style="margin-inline-start:auto"><span data-i="elapsed"></span> <span id="elapsed">0:00</span></span></div>
+  <progress id="bar" value="0" max="1"></progress>
+</div>
+
+<div class="card"><div id="status" aria-live="polite"></div></div>
+<div id="log" role="log"></div>
+</main>
+
+<script>
+const I18N = {
+en: {
+ title:'Shared files batcher', intro:'Merges shared/install.js into ui.js and shared/palette.js into config.js, then fixes every import in all pages and lessons. It works on your current files. Images, docs/ and _dev/ are never touched. Safe to run again at any time.',
+ git:'Commit to git before applying anything.', pick:'0. Choose project root', scan:'1. Scan (no changes)', stepA:'2. Step A: merge + rewrite imports', stepB:'3. Step B: finish (delete the 2 files)',
+ dry:'Simulation mode', dryHint:'nothing is written or deleted while this is ticked', ignoreLbl:'Step B: ignore mentions in these files (comma-separated):', elapsed:'elapsed',
+ themeLight:'Light', themeDark:'Dark', listing:'Listing files', reading:'Reading files', writing:'Writing files',
+ folder:'Folder: {n}', nofs:'This browser cannot open folders. Use Chrome or Edge.', confirmA:'Apply Step A to this folder? (commit to git first)', confirmB:'Apply Step B: delete install.js and palette.js?',
+ scanned:'Scanned {n} .html/.js/.mjs files ({c} relevant).', imports:'Imports still to rewrite: {n} in {f} file(s).', shimsDone:'install.js and palette.js are forwarding files.', shimsOrig:'install.js / palette.js are still original files.',
+ noOther:'No other mentions outside sw.js and debug.html.', otherHdr:'Other mentions to check before Step B:', readFail:'Could not read {n} file(s):', stopped:'STOPPED, nothing was written: {m}',
+ merged:'Merged and replaced by forwarding files: {w}.', stepADone:'Step A finished: {n} file(s) rewritten, {x} failed.', failedHdr:'Failed files (run Step A again):', simDone:'Simulation finished: {n} file(s) would be rewritten. Nothing was written.',
+ vOK:'COMPLETE: no imports left, no other mentions. Test the site, then run Step B.', vTodo:'NOT COMPLETE: {n} import(s) left, {o} other mention(s), {r} unreadable file(s).', vShim:'Step A merge not done yet.',
+ bNeedA:'STOPPED: run Step A first (both files must be forwarding files).', blockers:'STOPPED, nothing changed. Still referenced here:', updated:'updated {p}', deleted:'deleted {p}', bDone:'Step B finished. Hard-refresh once so the new service-worker version replaces the cache.', swWarn:'sw.js: nothing removed or no VERSION found, check it by hand.',
+ simB:'Simulation: Step B would update {n} file(s) and delete 2 files.', error:'ERROR: {m}', ignored:'Ignored by you: {p}', selfSkip:'(this tool file is skipped automatically)'
+},
+fr: {
+ title:'Fusion des fichiers partagés', intro:'Fusionne shared/install.js dans ui.js et shared/palette.js dans config.js, puis corrige chaque import dans toutes les pages et leçons. Travaille sur vos fichiers actuels. Images, docs/ et _dev/ ne sont jamais touchés. Peut être relancé sans risque.',
+ git:'Faites un commit git avant toute application.', pick:'0. Choisir la racine du projet', scan:'1. Analyser (aucun changement)', stepA:'2. Étape A : fusion + réécriture des imports', stepB:'3. Étape B : terminer (supprimer les 2 fichiers)',
+ dry:'Mode simulation', dryHint:'rien n’est écrit ni supprimé tant que c’est coché', ignoreLbl:'Étape B : ignorer les mentions dans ces fichiers (séparés par des virgules) :', elapsed:'écoulé',
+ themeLight:'Clair', themeDark:'Sombre', listing:'Liste des fichiers', reading:'Lecture des fichiers', writing:'Écriture des fichiers',
+ folder:'Dossier : {n}', nofs:'Ce navigateur ne peut pas ouvrir de dossiers. Utilisez Chrome ou Edge.', confirmA:'Appliquer l’étape A à ce dossier ? (commit git d’abord)', confirmB:'Appliquer l’étape B : supprimer install.js et palette.js ?',
+ scanned:'{n} fichiers .html/.js/.mjs analysés ({c} concernés).', imports:'Imports restant à réécrire : {n} dans {f} fichier(s).', shimsDone:'install.js et palette.js sont des fichiers de redirection.', shimsOrig:'install.js / palette.js sont encore les fichiers d’origine.',
+ noOther:'Aucune autre mention hors sw.js et debug.html.', otherHdr:'Autres mentions à vérifier avant l’étape B :', readFail:'Impossible de lire {n} fichier(s) :', stopped:'ARRÊT, rien n’a été écrit : {m}',
+ merged:'Fusionné et remplacé par des fichiers de redirection : {w}.', stepADone:'Étape A terminée : {n} fichier(s) réécrit(s), {x} échec(s).', failedHdr:'Fichiers en échec (relancez l’étape A) :', simDone:'Simulation terminée : {n} fichier(s) seraient réécrits. Rien n’a été écrit.',
+ vOK:'TERMINÉ : plus aucun import, aucune autre mention. Testez le site, puis lancez l’étape B.', vTodo:'PAS TERMINÉ : {n} import(s) restant(s), {o} autre(s) mention(s), {r} fichier(s) illisible(s).', vShim:'La fusion de l’étape A n’est pas encore faite.',
+ bNeedA:'ARRÊT : lancez d’abord l’étape A (les deux fichiers doivent être des redirections).', blockers:'ARRÊT, rien n’a changé. Encore référencés ici :', updated:'mis à jour {p}', deleted:'supprimé {p}', bDone:'Étape B terminée. Rechargez la page en forçant le cache une fois pour que la nouvelle version du service worker remplace le cache.', swWarn:'sw.js : rien retiré ou VERSION introuvable, vérifiez à la main.',
+ simB:'Simulation : l’étape B mettrait à jour {n} fichier(s) et supprimerait 2 fichiers.', error:'ERREUR : {m}', ignored:'Ignoré par vous : {p}', selfSkip:'(ce fichier outil est ignoré automatiquement)'
+},
+ar: {
+ title:'دمج الملفات المشتركة', intro:'يدمج shared/install.js في ui.js و shared/palette.js في config.js، ثم يصحّح كل استيراد في جميع الصفحات والدروس. يعمل على ملفاتك الحالية. لا يلمس الصور ولا docs/ ولا _dev/. يمكن تشغيله مجددًا بأمان.',
+ git:'نفّذ commit في git قبل تطبيق أي شيء.', pick:'0. اختر جذر المشروع', scan:'1. فحص (دون تغيير)', stepA:'2. الخطوة أ: دمج + إعادة كتابة الاستيراد', stepB:'3. الخطوة ب: إنهاء (حذف الملفين)',
+ dry:'وضع المحاكاة', dryHint:'لا يُكتب ولا يُحذف شيء ما دام هذا الخيار مفعّلًا', ignoreLbl:'الخطوة ب: تجاهل الإشارات في هذه الملفات (مفصولة بفواصل):', elapsed:'المدة',
+ themeLight:'فاتح', themeDark:'داكن', listing:'سرد الملفات', reading:'قراءة الملفات', writing:'كتابة الملفات',
+ folder:'المجلد: {n}', nofs:'هذا المتصفح لا يستطيع فتح المجلدات. استخدم Chrome أو Edge.', confirmA:'تطبيق الخطوة أ على هذا المجلد؟ (نفّذ commit أولًا)', confirmB:'تطبيق الخطوة ب: حذف install.js و palette.js؟',
+ scanned:'تم فحص {n} ملف html/js/mjs (المعنيّة: {c}).', imports:'استيرادات ما زالت بحاجة إلى إعادة كتابة: {n} في {f} ملف.', shimsDone:'install.js و palette.js أصبحا ملفي إحالة.', shimsOrig:'install.js / palette.js ما زالا الملفين الأصليين.',
+ noOther:'لا إشارات أخرى خارج sw.js و debug.html.', otherHdr:'إشارات أخرى يجب التحقق منها قبل الخطوة ب:', readFail:'تعذّرت قراءة {n} ملف:', stopped:'توقّف، لم يُكتب شيء: {m}',
+ merged:'تم الدمج والاستبدال بملفات إحالة: {w}.', stepADone:'انتهت الخطوة أ: أُعيدت كتابة {n} ملف، وفشل {x}.', failedHdr:'ملفات فشلت (أعد تشغيل الخطوة أ):', simDone:'انتهت المحاكاة: سيُعاد كتابة {n} ملف. لم يُكتب شيء.',
+ vOK:'اكتمل: لا استيرادات متبقية ولا إشارات أخرى. اختبر الموقع ثم شغّل الخطوة ب.', vTodo:'لم يكتمل: {n} استيراد متبقٍ، {o} إشارة أخرى، {r} ملف غير مقروء.', vShim:'دمج الخطوة أ لم يتم بعد.',
+ bNeedA:'توقّف: شغّل الخطوة أ أولًا (يجب أن يكون الملفان ملفي إحالة).', blockers:'توقّف، لم يتغير شيء. ما زال مُشارًا إليها هنا:', updated:'تم تحديث {p}', deleted:'تم حذف {p}', bDone:'انتهت الخطوة ب. أعد تحميل الصفحة بالتحديث القسري مرة واحدة ليحل إصدار service worker الجديد محل الذاكرة المؤقتة.', swWarn:'sw.js: لم يُحذف شيء أو لم يُعثر على VERSION، تحقق يدويًا.',
+ simB:'محاكاة: ستحدّث الخطوة ب {n} ملف وتحذف ملفين.', error:'خطأ: {m}', ignored:'تجاهلتَه أنت: {p}', selfSkip:'(ملف الأداة هذا يُتجاهل تلقائيًا)'
+}};
+
+let lang = localStorage.getItem('batcher.lang') || (navigator.language || 'en').slice(0, 2);
+if (!I18N[lang]) lang = 'en';
+const t = (k, p) => (I18N[lang][k] || I18N.en[k] || k).replace(/\{(\w+)\}/g, (m, x) => (p && p[x] !== undefined ? p[x] : ''));
+const $ = (id) => document.getElementById(id);
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach((e) => { e.textContent = t(e.dataset.i); });
+  $('lang').value = lang;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('theme').textContent = dark ? '☀ ' + t('themeLight') : '☾ ' + t('themeDark');
+  if (root) $('folder').textContent = t('folder', { n: root.name });
+}
+function applyTheme(th) {
+  document.documentElement.dataset.theme = th;
+  localStorage.setItem('batcher.theme', th);
+}
+applyTheme(localStorage.getItem('batcher.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('lang').onchange = () => { lang = $('lang').value; localStorage.setItem('batcher.lang', lang); applyLang(); };
+$('theme').onclick = () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyLang(); };
+
+// ---------- UI helpers: log, progress, timer ----------
+function out(m, cls) { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = m; $('log').appendChild(d); $('log').scrollTop = 1e9; }
+const tick = () => new Promise((r) => setTimeout(r, 0));
+let t0 = 0, timer = null;
+const mmss = (s) => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function prog(label, done, total) {
+  $('plabel').textContent = label + (total ? ' ' + done + '/' + total : (done ? ' ' + done : ''));
+  $('bar').max = total || 1; $('bar').value = total ? done : 0;
+  $('pct').textContent = total ? Math.round(done * 100 / total) + '%' : '';
+}
+function busy(on) {
+  document.getElementById('loader').classList.toggle('busy', on);
+  for (const id of ['scan', 'a', 'b', 'pick']) $(id).disabled = on || (id !== 'pick' && !root);
+  if (on) { t0 = Date.now(); clearInterval(timer); timer = setInterval(() => { $('elapsed').textContent = mmss((Date.now() - t0) / 1000); }, 400); }
+  else { clearInterval(timer); $('plabel').textContent = ''; $('pct').textContent = ''; }
+}
+function status(lines) {
+  const box = $('status'); box.textContent = '';
+  for (const [cls, msg] of lines) { const d = document.createElement('div'); d.className = cls; d.textContent = msg; box.appendChild(d); }
+}
+
+// ---------- file system helpers ----------
+const SKIP_ROOT = new Set(['_dev', 'docs', 'assets', 'node_modules', '.git', '.netlify']);
+const EXT = /\.(html|js|mjs)$/i;
+const SHIMS = ['shared/install.js', 'shared/palette.js'];
+const KEEP = new Set(['sw.js', 'shared/debug.html', 'shared/ui.js', 'shared/config.js', 'shared/install.js', 'shared/palette.js']);
+const SELF_MARK = 'patcher-self-' + 'v3';
+const SELF_NAME = /patch-shared-merge|shared-merge-batcher/i;
+const IMP = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\/shared\/|\.\/|\.\.\/shared\/)(install|palette)\.js\2/g;
+const MENTION = /(?:shared\/|\.\/)(?:install|palette)\.js/;
+const RELEVANT = /(?:install|palette)\.js/;
+let root = null;
+const isDry = () => $('dry').checked;
+
+async function getDir(parts) { let d = root; for (const p of parts) d = await d.getDirectoryHandle(p); return d; }
+async function readText(path) { const p = path.split('/'); const d = await getDir(p.slice(0, -1)); return (await (await d.getFileHandle(p.at(-1))).getFile()).text(); }
+async function writeText(path, text) {
+  if (isDry()) return;
+  const p = path.split('/'); const d = await getDir(p.slice(0, -1));
+  const w = await (await d.getFileHandle(p.at(-1))).createWritable(); await w.write(text); await w.close();
+}
+async function removeFile(path) { if (isDry()) return; const p = path.split('/'); const d = await getDir(p.slice(0, -1)); await d.removeEntry(p.at(-1)); }
+
+async function collect() {
+  const handles = [];
+  async function walk(dir, prefix) {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'directory') {
+        if (name === 'node_modules' || name === '.git') continue;
+        if (prefix === '' && SKIP_ROOT.has(name)) continue;
+        await walk(h, prefix + name + '/');
+      } else if (EXT.test(name) && !SELF_NAME.test(name)) handles.push({ path: prefix + name, h });
+    }
+    prog(t('listing'), handles.length, 0); await tick();
+  }
+  await walk(root, '');
+  const list = []; const B = 40;
+  for (let i = 0; i < handles.length; i += B) {
+    const part = await Promise.all(handles.slice(i, i + B).map(async ({ path, h }) => {
+      try {
+        const text = await (await h.getFile()).text();
+        if (text.includes(SELF_MARK)) return null;
+        return { path, text: (KEEP.has(path) || RELEVANT.test(text)) ? text : null };
+      } catch (e) { return { path, text: null, err: String(e) }; }
+    }));
+    for (const p of part) if (p) list.push(p);
+    prog(t('reading'), Math.min(i + B, handles.length), handles.length); await tick();
+  }
+  return { list, total: handles.length };
+}
+
+// ---------- text logic ----------
+const eolOf = (s) => (s.includes('\r\n') ? '\r\n' : '\n');
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const isComment = (l) => /^\s*(\/\/|\*|\/\*|<!--)/.test(l);
+const isShim = (s) => s.includes('COMPAT SHIM');
+
+function rewrite(path, text) {
+  let n = 0;
+  const res = text.replace(IMP, (m, pre, q, prefix, name) => {
+    if (prefix === './' && !path.startsWith('shared/')) return m;
+    n++;
+    return pre + q + prefix + (name === 'install' ? 'ui' : 'config') + '.js' + q;
+  });
+  return { text: res, n };
+}
+function mentionLines(text) {
+  const hits = [];
+  text.split(/\r?\n/).forEach((l, i) => { if (MENTION.test(l) && !isComment(l)) hits.push({ line: i + 1, text: l.trim().slice(0, 140) }); });
+  return hits;
+}
+function analyse(src, what) {
+  if (/^\s*import\b/m.test(src)) throw new Error(what + ' has import lines: cannot merge automatically.');
+  if (/export\s+default|^export\s*\{|^export\s*\*/m.test(src)) throw new Error(what + ' uses a default/list/star export: cannot merge automatically.');
+  const ex = [], lo = [];
+  const re = /^(export\s+)?(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
+  let m; while ((m = re.exec(src))) (m[1] ? ex : lo).push(m[2]);
+  return { ex, lo };
+}
+function mergeInto(target, src, label, prefix) {
+  const { ex, lo } = analyse(src, label);
+  const free = (n) => new RegExp('(?<![\\w$.])' + esc(n) + '(?![\\w$])');
+  for (const n of ex) if (free(n).test(target)) throw new Error('name "' + n + '" from ' + label + ' already exists in the target file.');
+  let body = src.replace(/\r\n/g, '\n');
+  for (const n of lo) body = body.replace(new RegExp('(?<![\\w$.])' + esc(n) + '(?![\\w$])', 'g'), prefix + n);
+  const eol = eolOf(target);
+  body = body.trim().replace(/\n/g, eol);
+  const merged = target.replace(/\s+$/, '') + eol + eol + '// ─── Merged from ' + label + ' (was ' + label + ') ───' + eol + body + eol;
+  return { merged, ex };
+}
+async function loadCore() {
+  const core = {};
+  for (const p of ['shared/ui.js', 'shared/config.js', 'shared/install.js', 'shared/palette.js', 'sw.js']) {
+    try { core[p] = await readText(p); } catch (e) { throw new Error('Cannot read ' + p + ' (is this the project root?)'); }
+  }
+  return core;
+}
+
+// ---------- scan ----------
+async function scan() {
+  const core = await loadCore();
+  const { list, total } = await collect();
+  let imports = 0, nfiles = 0, relevant = 0; const rw = [], other = [], fails = [];
+  for (const f of list) {
+    if (f.err) { fails.push(f.path); continue; }
+    if (f.text === null) continue;
+    relevant++;
+    if (SHIMS.includes(f.path)) continue;
+    const r = rewrite(f.path, f.text);
+    if (r.n) { imports += r.n; nfiles++; rw.push({ path: f.path, text: r.text }); }
+    if (f.path !== 'sw.js' && f.path !== 'shared/debug.html') for (const h of mentionLines(r.text)) other.push({ path: f.path, line: h.line, text: h.text });
+  }
+  const shims = isShim(core['shared/install.js']) && isShim(core['shared/palette.js']);
+  return { core, list, rw, imports, nfiles, other, fails, total, relevant, shims };
+}
+function report(res) {
+  out(t('scanned', { n: res.total, c: res.relevant }));
+  out(t('imports', { n: res.imports, f: res.nfiles }), res.imports ? 'warn' : 'ok');
+  out(res.shims ? t('shimsDone') : t('shimsOrig'));
+  if (res.other.length) { out(t('otherHdr'), 'warn'); for (const o of res.other) out('  ' + o.path + ':' + o.line + '  ' + o.text); }
+  else out(t('noOther'), 'ok');
+  if (res.fails.length) { out(t('readFail', { n: res.fails.length }), 'bad'); for (const p of res.fails.slice(0, 20)) out('  ' + p); }
+}
+function verdict(res) {
+  const lines = [];
+  lines.push([res.shims ? 'ok' : 'warn', res.shims ? '✔ ' + t('shimsDone') : '… ' + t('vShim')]);
+  lines.push([res.imports ? 'bad' : 'ok', (res.imports ? '✖ ' : '✔ ') + t('imports', { n: res.imports, f: res.nfiles })]);
+  lines.push([res.other.length ? 'warn' : 'ok', (res.other.length ? '! ' : '✔ ') + (res.other.length ? t('otherHdr') + ' ' + res.other.length : t('noOther'))]);
+  const done = res.shims && !res.imports && !res.other.length && !res.fails.length;
+  lines.push([done ? 'ok' : 'bad', done ? t('vOK') : t('vTodo', { n: res.imports, o: res.other.length, r: res.fails.length })]);
+  status(lines);
+  out(done ? t('vOK') : t('vTodo', { n: res.imports, o: res.other.length, r: res.fails.length }), done ? 'ok' : 'warn');
+}
+
+// ---------- step A ----------
+async function stepA() {
+  const res = await scan(); report(res);
+  const core = res.core; const plan = {};
+  try {
+    if (rewrite('shared/ui.js', core['shared/ui.js']).n) throw new Error('shared/ui.js itself imports install/palette: merge by hand.');
+    if (rewrite('shared/config.js', core['shared/config.js']).n) throw new Error('shared/config.js itself imports install/palette: merge by hand.');
+    if (!isShim(core['shared/install.js'])) {
+      if (core['shared/ui.js'].includes('(was shared/install.js)')) throw new Error('ui.js already contains install code but install.js is not a shim: manual check needed.');
+      const r = mergeInto(core['shared/ui.js'], core['shared/install.js'], 'shared/install.js', 'inst_');
+      if (!r.ex.length) throw new Error('install.js exports nothing?');
+      plan.ui = r.merged; plan.installShim = '// COMPAT SHIM - forwards to ui.js; deleted by Step B' + eolOf(core['shared/install.js']) + 'export { ' + r.ex.join(', ') + " } from './ui.js';" + eolOf(core['shared/install.js']);
+    }
+    if (!isShim(core['shared/palette.js'])) {
+      if (core['shared/config.js'].includes('(was shared/palette.js)')) throw new Error('config.js already contains palette code but palette.js is not a shim: manual check needed.');
+      const r = mergeInto(core['shared/config.js'], core['shared/palette.js'], 'shared/palette.js', 'pal_');
+      plan.cfg = r.merged; plan.paletteShim = '// COMPAT SHIM - forwards to config.js; deleted by Step B' + eolOf(core['shared/palette.js']) + "export * from './config.js';" + eolOf(core['shared/palette.js']);
+    }
+  } catch (e) { out(t('stopped', { m: e.message }), 'bad'); return; }
+  const written = [];
+  if (plan.ui) { await writeText('shared/ui.js', plan.ui); await writeText('shared/install.js', plan.installShim); written.push('install.js → ui.js'); }
+  if (plan.cfg) { await writeText('shared/config.js', plan.cfg); await writeText('shared/palette.js', plan.paletteShim); written.push('palette.js → config.js'); }
+  if (written.length) out(t('merged', { w: written.join(', ') }), 'ok');
+  const todo = res.rw.filter((f) => f.path !== 'shared/ui.js' && f.path !== 'shared/config.js');
+  let done = 0; const failed = []; const B = 25;
+  for (let i = 0; i < todo.length; i += B) {
+    await Promise.all(todo.slice(i, i + B).map(async (f) => { try { await writeText(f.path, f.text); } catch (e) { failed.push(f.path); } }));
+    done = Math.min(i + B, todo.length); prog(t('writing'), done, todo.length); await tick();
+  }
+  if (isDry()) { out(t('simDone', { n: todo.length }), 'ok'); return; }
+  out(t('stepADone', { n: todo.length - failed.length, x: failed.length }), failed.length ? 'warn' : 'ok');
+  if (failed.length) { out(t('failedHdr'), 'bad'); for (const p of failed.slice(0, 30)) out('  ' + p); }
+  const again = await scan(); verdict(again);
+}
+
+// ---------- step B ----------
+async function stepB() {
+  const core = await loadCore();
+  if (!isShim(core['shared/install.js']) || !isShim(core['shared/palette.js'])) { out(t('bNeedA'), 'bad'); return; }
+  const { list } = await collect();
+  const ignore = new Set($('ignore').value.split(',').map((s) => s.trim()).filter(Boolean));
+  if (ignore.size) out(t('ignored', { p: [...ignore].join(', ') }), 'warn');
+  const rmEntry = (s) => s.replace(/(['"`])\/shared\/(?:install|palette)\.js\1\s*,\s*/g, '').replace(/(['"`])\/shared\/(?:install|palette)\.js\1/g, '');
+  const edits = {}; const blockers = [];
+  for (const f of list) {
+    if (f.text === null || SHIMS.includes(f.path)) continue;
+    let s = f.text;
+    if (f.path === 'sw.js' || f.path === 'shared/debug.html') s = rmEntry(s);
+    if (f.path === 'sw.js') s = s.replace(/(const VERSION\s*=\s*['"]v)(\d+)(['"])/, (m, a, n, c) => a + (parseInt(n, 10) + 1) + c);
+    if (s !== f.text) edits[f.path] = s;
+    if (ignore.has(f.path)) continue;
+    if (rewrite(f.path, s).n) blockers.push(f.path + '  (import)');
+    for (const h of mentionLines(s)) blockers.push(f.path + ':' + h.line + '  ' + h.text);
+  }
+  if (blockers.length) { out(t('blockers'), 'bad'); for (const b of blockers) out('  ' + b); return; }
+  if (!edits['sw.js']) out(t('swWarn'), 'warn');
+  if (isDry()) { out(t('simB', { n: Object.keys(edits).length }), 'ok'); return; }
+  for (const p of Object.keys(edits)) { await writeText(p, edits[p]); out(t('updated', { p }), 'ok'); }
+  for (const p of SHIMS) { await removeFile(p); out(t('deleted', { p }), 'ok'); }
+  out(t('bDone'), 'ok');
+}
+
+// ---------- wiring ----------
+$('pick').onclick = async () => {
+  if (!window.showDirectoryPicker) { out(t('nofs'), 'bad'); return; }
+  try { root = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+  $('folder').textContent = t('folder', { n: root.name });
+  out(t('folder', { n: root.name }));
+  busy(false);
+};
+const guard = (fn) => async () => { busy(true); try { await fn(); } catch (e) { out(t('error', { m: e.message || e }), 'bad'); } busy(false); };
+$('scan').onclick = guard(async () => { const r = await scan(); report(r); verdict(r); });
+$('a').onclick = () => { if (confirm(isDry() ? t('dry') + ' — Step A' : t('confirmA'))) guard(stepA)(); };
+$('b').onclick = () => { if (confirm(isDry() ? t('dry') + ' — Step B' : t('confirmB'))) guard(stepB)(); };
+applyLang();
+out(t('selfSkip'));
+</script></body></html>

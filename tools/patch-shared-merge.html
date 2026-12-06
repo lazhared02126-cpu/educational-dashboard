@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Merge install.js + palette.js (safe patcher)</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}
+button{font:inherit;padding:.5rem .9rem;margin:.2rem .2rem .2rem 0;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+pre{background:#111;color:#ddd;padding:1rem;border-radius:8px;white-space:pre-wrap;min-height:10rem;max-height:60vh;overflow:auto}
+code{background:#eee;padding:0 .25rem;border-radius:4px}
+</style></head><body>
+<h1>Merge <code>install.js</code> into <code>ui.js</code> and <code>palette.js</code> into <code>config.js</code></h1>
+<p>Open this file in Chrome or Edge, pick your project root (the folder that contains <code>sw.js</code>), and follow the buttons in order.
+It works on <b>your current files</b>, never on copies, and it never touches images, <code>docs/</code> or <code>_dev/</code>.
+<b>Commit to git first</b> so you can revert in one click.</p>
+<ol>
+<li><b>Scan</b> changes nothing, it only reports.</li>
+<li><b>Step A</b> appends the code to your current <code>ui.js</code> / <code>config.js</code>, turns <code>install.js</code> / <code>palette.js</code> into 1-line forwarding files, and rewrites imports in all pages and lessons. The app keeps working after this step (even if you stop here).</li>
+<li><b>Step B</b> only runs if nothing references the two files any more. It cleans <code>sw.js</code> / <code>debug.html</code>, bumps the service-worker version, then deletes the two files.</li>
+</ol>
+<button id="pick">0. Choose project root</button>
+<button id="scan" disabled>1. Scan (no changes)</button>
+<button id="a" disabled>2. Step A: merge + rewrite imports</button>
+<button id="b" disabled>3. Step B: finish (delete the 2 files)</button>
+<pre id="log">Ready.</pre>
+<script>
+const $ = (id) => document.getElementById(id);
+const out = (m) => { $('log').textContent += '\n' + m; $('log').scrollTop = 1e9; };
+const SKIP_ROOT = new Set(['_dev', 'docs', 'assets', 'node_modules', '.git', '.netlify']);
+const EXT = /\.(html|js|mjs)$/i;
+const SHIMS = ['shared/install.js', 'shared/palette.js'];
+const IMP = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\/shared\/|\.\/|\.\.\/shared\/)(install|palette)\.js\2/g;
+const MENTION = /(?:shared\/|\.\/)(?:install|palette)\.js/;
+let root = null;
+
+async function getDir(parts) { let d = root; for (const p of parts) d = await d.getDirectoryHandle(p); return d; }
+async function readText(path) { const p = path.split('/'); const d = await getDir(p.slice(0, -1)); return (await (await d.getFileHandle(p.at(-1))).getFile()).text(); }
+async function writeText(path, text) { const p = path.split('/'); const d = await getDir(p.slice(0, -1)); const w = await (await d.getFileHandle(p.at(-1))).createWritable(); await w.write(text); await w.close(); }
+async function removeFile(path) { const p = path.split('/'); const d = await getDir(p.slice(0, -1)); await d.removeEntry(p.at(-1)); }
+
+async function collect() {
+  const list = [];
+  async function walk(dir, prefix) {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'directory') {
+        if (name === 'node_modules' || name === '.git') continue;
+        if (prefix === '' && SKIP_ROOT.has(name)) continue;
+        await walk(h, prefix + name + '/');
+      } else if (EXT.test(name)) {
+        list.push({ path: prefix + name, text: await (await h.getFile()).text() });
+      }
+    }
+  }
+  await walk(root, '');
+  return list;
+}
+const eolOf = (t) => (t.includes('\r\n') ? '\r\n' : '\n');
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const isComment = (l) => /^\s*(\/\/|\*|\/\*|<!--)/.test(l);
+
+function rewrite(path, text) {
+  let n = 0;
+  const res = text.replace(IMP, (m, pre, q, prefix, name) => {
+    if (prefix === './' && !path.startsWith('shared/')) return m;
+    n++;
+    return pre + q + prefix + (name === 'install' ? 'ui' : 'config') + '.js' + q;
+  });
+  return { text: res, n };
+}
+function mentions(path, text) {
+  const hits = [];
+  text.split(/\r?\n/).forEach((l, i) => { if (MENTION.test(l) && !isComment(l)) hits.push(i + 1); });
+  return hits;
+}
+function analyse(src, what) {
+  if (/^\s*import\b/m.test(src)) throw new Error(what + ' has import lines: cannot merge automatically.');
+  if (/export\s+default|^export\s*\{|^export\s*\*/m.test(src)) throw new Error(what + ' uses a default/list/star export: cannot merge automatically.');
+  const ex = [], lo = [];
+  const re = /^(export\s+)?(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
+  let m; while ((m = re.exec(src))) (m[1] ? ex : lo).push(m[2]);
+  return { ex, lo };
+}
+function mergeInto(target, src, label, prefix) {
+  const { ex, lo } = analyse(src, label);
+  const free = (n) => new RegExp('(?<![\\w$.])' + esc(n) + '(?![\\w$])');
+  for (const n of ex) if (free(n).test(target)) throw new Error(`name "${n}" from ${label} already exists in the target file: stop and tell the assistant.`);
+  let body = src.replace(/\r\n/g, '\n');
+  for (const n of lo) body = body.replace(new RegExp('(?<![\\w$.])' + esc(n) + '(?![\\w$])', 'g'), prefix + n);
+  const eol = eolOf(target);
+  body = body.trim().replace(/\n/g, eol);
+  const merged = target.replace(/\s+$/, '') + eol + eol + '// ─── Merged from ' + label + ' (was ' + label + ') ───' + eol + body + eol;
+  return { merged, ex, lo };
+}
+
+async function loadCore() {
+  const core = {};
+  for (const p of ['shared/ui.js', 'shared/config.js', 'shared/install.js', 'shared/palette.js', 'sw.js']) {
+    try { core[p] = await readText(p); } catch (e) { throw new Error('Cannot read ' + p + ' (is this the project root?)'); }
+  }
+  return core;
+}
+const isShim = (t) => t.includes('COMPAT SHIM');
+
+async function scan(verbose) {
+  const core = await loadCore();
+  const files = await collect();
+  let total = 0, nFiles = 0; const other = [];
+  for (const f of files) {
+    if (SHIMS.includes(f.path)) continue;
+    const r = rewrite(f.path, f.text);
+    if (r.n) { total += r.n; nFiles++; if (verbose) out('  rewrite ' + r.n + 'x  ' + f.path); }
+    const rest = mentions(f.path, r.text);
+    if (rest.length && !['sw.js', 'shared/debug.html'].includes(f.path)) other.push(f.path + ':' + rest.join(','));
+  }
+  out(`Scanned ${files.length} .html/.js/.mjs files.`);
+  out(`Imports to rewrite: ${total} in ${nFiles} file(s).`);
+  out(`install.js is ${isShim(core['shared/install.js']) ? 'already a shim' : 'original'}; palette.js is ${isShim(core['shared/palette.js']) ? 'already a shim' : 'original'}.`);
+  if (other.length) out('Other (non-import) mentions that need a look before Step B:\n  ' + other.join('\n  '));
+  else out('No other mentions outside sw.js / debug.html.');
+  return { core, files, other };
+}
+
+async function stepA() {
+  const { core, files } = await scan(false);
+  const plan = {};
+  try {
+    if (rewrite('shared/ui.js', core['shared/ui.js']).n) throw new Error('shared/ui.js itself imports install/palette: merge by hand.');
+    if (rewrite('shared/config.js', core['shared/config.js']).n) throw new Error('shared/config.js itself imports install/palette: merge by hand.');
+    if (!isShim(core['shared/install.js'])) {
+      if (core['shared/ui.js'].includes('(was shared/install.js)')) throw new Error('ui.js already contains install code but install.js is not a shim: manual check needed.');
+      const r = mergeInto(core['shared/ui.js'], core['shared/install.js'], 'shared/install.js', 'inst_');
+      plan.ui = r.merged; plan.installShim = '// COMPAT SHIM - forwards to ui.js; deleted by Step B' + eolOf(core['shared/install.js']) + 'export { ' + r.ex.join(', ') + " } from './ui.js';" + eolOf(core['shared/install.js']);
+      if (!r.ex.length) throw new Error('install.js exports nothing?');
+    }
+    if (!isShim(core['shared/palette.js'])) {
+      if (core['shared/config.js'].includes('(was shared/palette.js)')) throw new Error('config.js already contains palette code but palette.js is not a shim: manual check needed.');
+      const r = mergeInto(core['shared/config.js'], core['shared/palette.js'], 'shared/palette.js', 'pal_');
+      plan.cfg = r.merged; plan.paletteShim = '// COMPAT SHIM - forwards to config.js; deleted by Step B' + eolOf(core['shared/palette.js']) + "export * from './config.js';" + eolOf(core['shared/palette.js']);
+    }
+  } catch (e) { out('STOPPED, nothing was written: ' + e.message); return; }
+  // Writes. The merged module and its shim are written back to back so the two never coexist for long.
+  if (plan.ui) { await writeText('shared/ui.js', plan.ui); await writeText('shared/install.js', plan.installShim); out('ui.js merged, install.js is now a shim.'); }
+  if (plan.cfg) { await writeText('shared/config.js', plan.cfg); await writeText('shared/palette.js', plan.paletteShim); out('config.js merged, palette.js is now a shim.'); }
+  let changed = 0;
+  for (const f of files) {
+    if (SHIMS.includes(f.path) || f.path === 'shared/ui.js' || f.path === 'shared/config.js') continue;
+    const r = rewrite(f.path, f.text);
+    if (r.n) { await writeText(f.path, r.text); changed++; }
+  }
+  out(`Step A done: ${changed} file(s) rewritten. Test the site now (hub, a lesson, profile, /shared/debug.html). Step B can wait.`);
+  const bad = files.filter((f) => f.path.startsWith('shared/') && f.path !== 'shared/ui.js' && /\.\/(install)\.js/.test(f.text));
+  if (bad.length) out('Note: shared modules that imported ./install.js now import ./ui.js (possible import cycle, fine unless used at load time): ' + bad.map((b) => b.path).join(', '));
+}
+
+async function stepB() {
+  const core = await loadCore();
+  if (!isShim(core['shared/install.js']) || !isShim(core['shared/palette.js'])) { out('STOPPED: run Step A first (both files must be shims).'); return; }
+  const files = await collect();
+  const edits = {};
+  const rmEntry = (t) => t.replace(/(['"`])\/shared\/(?:install|palette)\.js\1\s*,\s*/g, '').replace(/(['"`])\/shared\/(?:install|palette)\.js\1/g, '');
+  let blockers = [];
+  for (const f of files) {
+    if (SHIMS.includes(f.path)) continue;
+    let t = f.text;
+    if (f.path === 'sw.js' || f.path === 'shared/debug.html') { t = rmEntry(t); }
+    if (f.path === 'sw.js') t = t.replace(/(const VERSION\s*=\s*['"]v)(\d+)(['"])/, (m, a, n, c) => a + (parseInt(n, 10) + 1) + c);
+    if (t !== f.text) edits[f.path] = t;
+    IMP.lastIndex = 0;
+    const imp = rewrite(f.path, t).n;
+    const rest = mentions(f.path, t);
+    if (imp || rest.length) blockers.push(f.path + (rest.length ? ':' + rest.join(',') : ' (import)'));
+  }
+  if (blockers.length) { out('STOPPED, nothing changed. These still reference install.js / palette.js:\n  ' + blockers.join('\n  ') + '\nRun Step A again or fix these by hand.'); return; }
+  if (!edits['sw.js']) out('Warning: sw.js had no entries to remove or no VERSION match; check it by hand.');
+  for (const p of Object.keys(edits)) { await writeText(p, edits[p]); out('updated ' + p); }
+  for (const p of SHIMS) { await removeFile(p); out('deleted ' + p); }
+  out('Step B done. Hard-refresh once; the new service-worker version replaces the old cache.');
+}
+
+$('pick').onclick = async () => {
+  if (!window.showDirectoryPicker) { out('This browser has no folder access. Use Chrome or Edge.'); return; }
+  try { root = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+  out('Folder: ' + root.name);
+  for (const id of ['scan', 'a', 'b']) $(id).disabled = false;
+};
+const guard = (fn) => async () => { for (const id of ['scan','a','b']) $(id).disabled = true; try { await fn(); } catch (e) { out('ERROR: ' + (e.message || e)); } for (const id of ['scan','a','b']) $(id).disabled = false; };
+$('scan').onclick = guard(() => scan(true));
+$('a').onclick = guard(async () => { if (confirm('Apply Step A to the chosen folder? (commit to git first)')) await stepA(); });
+$('b').onclick = guard(async () => { if (confirm('Apply Step B: delete install.js and palette.js?')) await stepB(); });
+</script></body></html>

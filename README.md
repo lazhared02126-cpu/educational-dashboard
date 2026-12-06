@@ -101,7 +101,8 @@ Debug cross-app state: open `/shared/debug.html`.
     register-sw.js        registration for every page
     sw.js                 single root-scoped service worker (SHELL list + VERSION)
     shared/               cross-app modules: config, data, store, auth, account (sign-in dialog, sign-up, welcome bar), avatar, profile, i18n, include, ui,
-                          install, pwa, palette, dom, search, lesson-tools, debug.html
+                          pwa, dom, search, lesson-tools, debug.html
+                          (install button code is in ui.js, card palettes are in config.js)
     tools/                add-app.html, build.mjs, lesson-generator.html, templates/
     <app>/                per app: index, manifest, header/footer, assets, data_curriculum.js, modules
     <app>/<...>/<module>/ per module: module.css, module.js, lesson pages
@@ -124,7 +125,6 @@ repo/
 │   ├── config.js
 │   ├── store.js
 │   ├── auth.js
-│   ├── install.js
 │   ├── ui.js
 │   ├── i18n.js
 │   ├── include.js

@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Edu Dash — File admin: security testing (admin tool)</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f1eb; --fg:#1e293b; --card:#fff; --line:#cfc8bd; --muted:#4b5b6c; --accent:#1d4ed8; --ok:#14612f; --err:#a11919; --warn:#8a5a00; --crit:#7a0b0b; --sel:#dbe7ff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171a20; --fg:#e2e4ea; --card:#23262f; --line:#454952; --muted:#b0b5c2; --accent:#9cc2ff; --ok:#7bd88f; --err:#ff9b9b; --warn:#f0c36a; --crit:#ff6b6b; --sel:#2b3a5c; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 1rem 1.25rem 4rem; }
+h1 { margin:.2rem 0 .3rem; font-size:1.5rem; } h2 { font-size:1.1rem; margin:0 0 .5rem; } h3 { font-size:.95rem; margin:.9rem 0 .3rem; }
+.muted { color:var(--muted); } code, .mono { font-family:ui-monospace,Consolas,monospace; font-size:.88em; }
+section.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.9rem 1.1rem; margin:.8rem 0; }
+button { font:inherit; font-weight:600; padding:.42rem .9rem; border-radius:8px; border:1.5px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+@media (prefers-color-scheme: dark) { button { color:#0b1220; } }
+button.secondary { background:transparent; color:var(--accent); } button[disabled] { opacity:.5; cursor:not-allowed; }
+input[type=text], input[type=password], input[type=email], select, textarea { padding:.4rem .6rem; border:1.5px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; max-width:100%; }
+textarea { width:100%; min-height:7rem; font-family:ui-monospace,Consolas,monospace; font-size:.82rem; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.bar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.4rem 0; } .bar label { font-size:.85rem; font-weight:600; } .grow { flex:1 1 260px; }
+.tabs { display:flex; flex-wrap:wrap; gap:.3rem; border-bottom:1px solid var(--line); margin:.8rem 0; position:sticky; top:0; background:var(--bg); z-index:5; padding-top:.3rem; }
+.tabs button { background:transparent; color:var(--fg); border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; font-weight:500; }
+.tabs button[aria-selected=true] { background:var(--card); border-color:var(--line); color:var(--accent); font-weight:700; }
+.banner { border:1.5px solid var(--warn); color:var(--warn); border-radius:10px; padding:.5rem .8rem; margin:.6rem 0; } .banner.ok { border-color:var(--ok); color:var(--ok); }
+.res { padding:.35rem 0; border-bottom:1px solid var(--line); font-size:.88rem; } .res .t { font-weight:600; } .res .d { color:var(--muted); white-space:pre-wrap; word-break:break-word; } .res .f { color:var(--accent); }
+.st { display:inline-block; min-width:3.6rem; text-align:center; font-size:.7rem; font-weight:800; padding:0 .4rem; border-radius:6px; border:1.5px solid currentColor; margin-inline-end:.4rem; }
+.st.pass { color:var(--ok); } .st.info, .st.skip { color:var(--muted); } .st.warn { color:var(--warn); } .st.fail { color:var(--err); } .st.crit { color:var(--crit); background:#ff6b6b22; }
+.sum { display:flex; flex-wrap:wrap; gap:.5rem; margin:.4rem 0; } .sum span { border:1px solid var(--line); border-radius:8px; padding:.15rem .6rem; background:var(--card); font-weight:600; }
+table { border-collapse:collapse; width:100%; font-size:.86rem; } td, th { text-align:start; padding:.25rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:.6rem; overflow:auto; font-size:.8rem; margin:.3rem 0; max-height:50vh; white-space:pre; }
+.hint { font-size:.82rem; color:var(--muted); margin:.2rem 0; }
+progress { width:100%; height:.5rem; }
+.skip { position:absolute; inset-inline-start:-999px; } .skip:focus { inset-inline-start:.5rem; top:.5rem; background:var(--card); padding:.4rem; z-index:9; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <h1>File admin — security testing tools</h1>
+  <p class="muted">One offline file: double-click it (<code>file://</code>), or open it on Laragon (<code>http(s)://edu-dash.test/tools/file-admin.html</code>) or any server. Tests run in your browser; secrets you type are used only for the request you start and are never stored or sent anywhere else. <b>Test only sites and projects you own.</b> Admin only: block <code>/tools/</code> in production.</p>
+  <div id="where" class="banner" role="status"></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="panes"></div>
+
+  <section class="card" aria-labelledby="rep">
+    <h2 id="rep">Report</h2>
+    <div class="bar">
+      <button id="bCopy" type="button" class="secondary">Copy as Markdown</button>
+      <button id="bDl" type="button" class="secondary">Download JSON</button>
+      <button id="bClear" type="button" class="secondary">Clear</button>
+      <label for="sRep">Show:</label>
+      <select id="sRep"><option value="">everything</option><option value="bad">problems only (critical, fail, warn)</option><option value="crit">critical + fail</option></select>
+    </div>
+    <div id="sum" class="sum"></div>
+    <div id="report"><p class="muted">No test has run yet.</p></div>
+  </section>
+</main>
+
+<!-- ============ pane templates ============ -->
+<template id="p-env">
+  <section class="card"><h2>Environment: file, Laragon, https, signed in or not</h2>
+    <p class="hint">Runs automatically. Shows how this page was opened and what that means for Edu Dash (service worker, Web Crypto for password hashing, storage).</p>
+    <div class="bar"><button data-act="env" type="button">Run again</button></div>
+    <div data-out="env"></div>
+    <h3>Laragon checklist</h3>
+    <ol class="hint">
+      <li>Virtual host: put the project folder in <code>C:\laragon\www\edu-dash</code>; Laragon creates <code>http://edu-dash.test</code> (Menu → Apache → Reload; <em>Auto virtual hosts</em> on).</li>
+      <li>HTTPS: Menu → Apache (or Nginx) → <em>SSL</em> → enable, then <em>add Laragon.crt to the trust store</em> (once, as administrator). Restart the browser. Use <code>https://edu-dash.test</code>.</li>
+      <li>Why it matters here: without <code>crypto.subtle</code> (plain http on a non-localhost name) <code>shared/auth.js</code> falls back to a weak FNV hash, and service workers do not run. <code>http://localhost</code> counts as secure; <code>http://edu-dash.test</code> does not.</li>
+      <li>Keep <code>.env</code> files and database dumps outside <code>www/</code>, or deny them (see the “Hardening” tab).</li>
+      <li>Laragon's phpMyAdmin / mail catcher: do not forward the ports to the internet (no router port-forward, no public tunnel without a password).</li>
+    </ol>
+  </section>
+</template>
+
+<template id="p-probe">
+  <section class="card"><h2>Live server probe (online, Laragon or any http server)</h2>
+    <p class="hint">Fetches well-known sensitive paths and checks response headers. Works when this page is on the <em>same origin</em> as the target (copy <code>tools/file-admin.html</code> to the server temporarily, or run it on Laragon). Cross-origin targets are blocked by the browser unless they send CORS headers; the report then says “unknown”.</p>
+    <div class="bar"><label for="pUrl">Site root:</label><input id="pUrl" type="text" class="grow" spellcheck="false"><button data-act="probe" type="button">Probe sensitive paths</button><button data-act="headers" type="button" class="secondary">Check security headers</button><button data-act="mixed" type="button" class="secondary">Mixed-content scan</button></div>
+    <label class="hint"><input id="pProd" type="checkbox"> Treat as production (dev-only pages such as <code>/docs/</code>, <code>/tools/</code> and <code>debug.html</code> must then be blocked)</label>
+    <progress data-out="probeProg" hidden></progress>
+    <h3>From a terminal (checks a browser cannot do)</h3>
+    <pre id="curlBox"></pre>
+    <button data-act="copyCurl" type="button" class="secondary">Copy commands</button>
+  </section>
+</template>
+
+<template id="p-session">
+  <section class="card"><h2>Session and storage (signed in or not)</h2>
+    <p class="hint">Inspects <code>edu:session</code> and <code>edu:data</code> of <em>this origin</em>. Open this page on the same origin as the site (Laragon / your domain) to see its data; from <code>file://</code> you only see file-origin storage.</p>
+    <div class="bar"><button data-act="session" type="button">Inspect session and storage</button><button data-act="forge" type="button" class="secondary">Test: forged <code>official_registered</code></button><button data-act="forgeRestore" type="button" class="secondary">Restore my session</button><button data-act="xss" type="button" class="secondary">Test: <code>shared/dom.js</code> escaping</button></div>
+    <p class="hint">“Forged” test: temporarily writes a fake session to prove the PDF gate is client-side only, then you restore. It never touches other users' data. Browsers: another tab of the site will react to the change while it is on.</p>
+    <div data-out="session"></div>
+  </section>
+</template>
+
+<template id="p-supabase">
+  <section class="card"><h2>Supabase tests (online; signed out and signed in)</h2>
+    <p class="hint">Checks the three things that protect your data: the key type, Row Level Security (RLS) for anonymous users, and RLS for other users. Use a <b>test project</b> first. See <code>docs/SUPABASE.md</code>.</p>
+    <div class="bar"><label for="sbUrl">Project URL:</label><input id="sbUrl" type="text" class="grow" placeholder="https://xxxx.supabase.co" spellcheck="false"></div>
+    <div class="bar"><label for="sbKey">anon / publishable key:</label><input id="sbKey" type="password" class="grow" autocomplete="off" spellcheck="false"><button data-act="sbFromConfig" type="button" class="secondary">Read from shared/config.js</button></div>
+    <label class="hint"><input id="sbWrite" type="checkbox"> I allow write tests (one test row is inserted <em>only if</em> security is missing; it uses app_id <code>__sec_test__</code>)</label>
+    <div class="bar"><button data-act="sbAnon" type="button">1. Signed-out tests</button></div>
+    <h3>Signed-in tests</h3>
+    <div class="bar"><label for="sbMail">E-mail:</label><input id="sbMail" type="email" autocomplete="off"><label for="sbPw">Password:</label><input id="sbPw" type="password" autocomplete="off"><label for="sbTok">or access token:</label><input id="sbTok" type="password" class="grow" autocomplete="off"></div>
+    <div class="bar"><button data-act="sbUser" type="button">2. Signed-in tests (isolation between users)</button></div>
+    <p class="hint">Tests run with the credentials you enter, only against the project URL above. For a full cross-user test, sign in as user A here and note A's user id; the tool then tries to read, write and update rows that belong to <em>other</em> ids.</p>
+    <div data-out="sb"></div>
+  </section>
+</template>
+
+<template id="p-stripe">
+  <section class="card"><h2>Stripe tests</h2>
+    <p class="hint">Offline helpers for <code>docs/STRIPE.md</code>. No request is sent to Stripe from this page.</p>
+    <h3>1. Key classifier</h3>
+    <div class="bar"><input id="stKey" type="password" class="grow" placeholder="paste a Stripe key to classify (not stored)" autocomplete="off" spellcheck="false"><button data-act="stKey" type="button">Classify</button></div>
+    <h3>2. Webhook signature check (offline)</h3>
+    <p class="hint">Paste the exact raw request body, the <code>Stripe-Signature</code> header and the signing secret (<code>whsec_…</code>). Computes HMAC-SHA256 over <code>timestamp.payload</code> like Stripe's libraries. Use it to see why a webhook is rejected (body changed by a proxy, wrong secret, old timestamp).</p>
+    <textarea id="stBody" placeholder="raw body (JSON, unmodified)" spellcheck="false"></textarea>
+    <div class="bar"><input id="stSig" type="text" class="grow" placeholder="t=1700000000,v1=abcdef…" spellcheck="false"><input id="stSec" type="password" placeholder="whsec_…" autocomplete="off"><label for="stTol">tolerance (s):</label><input id="stTol" type="text" value="300" size="5"><button data-act="stSig" type="button">Verify</button></div>
+    <h3>3. Webhook endpoint exposure (online)</h3>
+    <div class="bar"><input id="stUrl" type="text" class="grow" placeholder="https://your-site/.netlify/functions/stripe-webhook" spellcheck="false"><button data-act="stHook" type="button">Test endpoint</button></div>
+    <p class="hint">Expected: <code>GET</code> → 405 or 404; unsigned <code>POST</code> → 400 (signature rejected). A 200 on an unsigned POST means anyone can fake a payment.</p>
+    <h3>4. Test cards (test mode only)</h3>
+    <table><tr><th>Number</th><th>Result</th></tr>
+      <tr><td><code>4242 4242 4242 4242</code></td><td>Succeeds</td></tr><tr><td><code>4000 0025 0000 3155</code></td><td>Requires 3-D Secure authentication</td></tr>
+      <tr><td><code>4000 0000 0000 9995</code></td><td>Declined: insufficient funds</td></tr><tr><td><code>4000 0000 0000 0002</code></td><td>Declined: generic</td></tr>
+      <tr><td><code>4000 0000 0000 0069</code></td><td>Declined: expired card</td></tr><tr><td><code>4000 0000 0000 0127</code></td><td>Declined: incorrect CVC</td></tr></table>
+    <p class="hint">Any future expiry, any 3-digit CVC, any postal code. Confirm the list on Stripe's testing page before relying on it.</p>
+    <div data-out="stripe"></div>
+  </section>
+</template>
+
+<template id="p-code">
+  <section class="card"><h2>Static code and secrets audit (offline)</h2>
+    <p class="hint">Reads your project folder in the browser (nothing is uploaded) and flags: <code>.env</code> and key files, secrets in code (Stripe, Supabase service role, private keys), dangerous DOM APIs, inline handlers, links without <code>rel=noopener</code>, external scripts without SRI, plain-http URLs, weak password hashing, config problems (<code>netlify.toml</code>, <code>shared/config.js</code>, <code>sw.js</code>).</p>
+    <div class="bar"><button data-act="code" type="button">Choose folder…</button><button data-act="codeAny" type="button" class="secondary">Choose folder (any browser)</button><input id="codeFiles" type="file" webkitdirectory multiple hidden></div>
+    <progress data-out="codeProg" hidden></progress>
+    <div data-out="code"></div>
+  </section>
+</template>
+
+<template id="p-tools">
+  <section class="card"><h2>Utilities</h2>
+    <h3>JWT decoder (Supabase keys and tokens)</h3>
+    <textarea id="jwtIn" placeholder="eyJ…" spellcheck="false" style="min-height:4rem"></textarea><div class="bar"><button data-act="jwt" type="button">Decode</button></div><pre id="jwtOut" hidden></pre>
+    <h3>Paste response headers</h3>
+    <textarea id="hdrIn" placeholder="Content-Security-Policy: …&#10;Strict-Transport-Security: …" spellcheck="false"></textarea><div class="bar"><label><input id="hdrHttps" type="checkbox" checked> site is served over https</label><button data-act="hdr" type="button">Analyse headers</button></div>
+    <h3>Content-Security-Policy evaluator</h3>
+    <textarea id="cspIn" placeholder="default-src 'self'; script-src 'self'; …" spellcheck="false" style="min-height:4rem"></textarea><div class="bar"><button data-act="csp" type="button">Evaluate</button></div>
+    <h3>Password hashing speed (PBKDF2-SHA256)</h3>
+    <div class="bar"><label for="pbIt">iterations:</label><input id="pbIt" type="text" value="100000" size="8"><button data-act="pbkdf" type="button">Measure on this device</button></div>
+    <p class="hint">Edu Dash local mode uses 100 000. OWASP's current guidance for PBKDF2-HMAC-SHA256 is 600 000; with Supabase the server (bcrypt) does this, so local mode matters only for testing.</p>
+    <div data-out="tools"></div>
+  </section>
+</template>
+
+<template id="p-harden">
+  <section class="card"><h2>Hardening snippets</h2>
+    <p class="hint">Generated for this project. Review before using. Paths <code>/docs/</code>, <code>/tools/</code>, <code>/shared/debug.html</code> and working files should not exist in production. <code>versions.log</code> must stay readable (<code>shared/pwa.js</code> fetches it).</p>
+    <div class="bar"><label for="hSb">Supabase URL (optional):</label><input id="hSb" type="text" class="grow" placeholder="https://xxxx.supabase.co" spellcheck="false">
+      <label><input id="hSt" type="checkbox"> Stripe</label><label><input id="hEsm" type="checkbox"> esm.sh (Supabase SDK from CDN)</label><label><input id="hInl" type="checkbox" checked> allow inline styles</label><button data-act="harden" type="button">Generate</button></div>
+    <h3>Content-Security-Policy value</h3><pre id="hCsp"></pre>
+    <h3>netlify.toml additions</h3><pre id="hNet"></pre>
+    <h3>Laragon / Apache <code>.htaccess</code></h3><pre id="hApa"></pre>
+    <h3>Nginx</h3><pre id="hNgx"></pre>
+  </section>
+</template>
+
+<script>
+(function () {
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+function h(tag, attrs) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'on') { for (var ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); } else if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k]); }
+  for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null || c === false) continue; e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
+  return e;
+}
+var enc = function (s) { return new TextEncoder().encode(s); };
+var toHex = function (u8) { return Array.prototype.map.call(u8, function (b) { return b.toString(16).padStart(2, '0'); }).join(''); };
+var short = function (s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); n = n || 160; return s.length > n ? s.slice(0, n) + '…' : s; };
+var uuid = function () { var a = new Uint8Array(16); crypto.getRandomValues(a); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; var x = toHex(a); return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20); };
+
+/* ───────── report ───────── */
+var R = [], ORDER = { crit: 0, fail: 1, warn: 2, pass: 3, info: 4, skip: 5 };
+function rec(group, name, status, detail, fix) { R.push({ group: group, name: name, status: status, detail: detail || '', fix: fix || '', at: new Date().toISOString() }); renderReport(); }
+function renderReport() {
+  var sum = { crit: 0, fail: 0, warn: 0, pass: 0, info: 0, skip: 0 }; R.forEach(function (r) { sum[r.status]++; });
+  var s = $('#sum'); s.replaceChildren(); Object.keys(sum).forEach(function (k) { if (sum[k]) s.appendChild(h('span', null, h('span', { class: 'st ' + k, text: k.toUpperCase() }), String(sum[k]))); });
+  var f = $('#sRep').value, box = $('#report'), list = R.filter(function (r) { return !f || (f === 'bad' ? ORDER[r.status] <= 2 : ORDER[r.status] <= 1); });
+  if (!list.length) { box.replaceChildren(h('p', { class: 'muted', text: R.length ? 'Nothing matches this filter.' : 'No test has run yet.' })); return; }
+  var groups = {}, gl = []; list.forEach(function (r) { if (!groups[r.group]) { groups[r.group] = []; gl.push(r.group); } groups[r.group].push(r); });
+  var kids = []; gl.forEach(function (g) {
+    kids.push(h('h3', { text: g }));
+    groups[g].slice().sort(function (a, b) { return ORDER[a.status] - ORDER[b.status]; }).forEach(function (r) {
+      kids.push(h('div', { class: 'res' }, h('span', { class: 'st ' + r.status, text: r.status.toUpperCase() }), h('span', { class: 't', text: r.name }),
+        r.detail ? h('div', { class: 'd', text: r.detail }) : null, r.fix ? h('div', { class: 'f', text: 'Fix: ' + r.fix }) : null));
+    });
+  });
+  box.replaceChildren.apply(box, kids);
+}
+function toMarkdown() {
+  var s = '# Edu Dash security test report\n\nGenerated ' + new Date().toISOString() + '\nPage origin: ' + location.origin + ' (' + location.protocol + ')\n\n';
+  var last = ''; R.slice().sort(function (a, b) { return a.group < b.group ? -1 : a.group > b.group ? 1 : ORDER[a.status] - ORDER[b.status]; }).forEach(function (r) {
+    if (r.group !== last) { s += '\n## ' + r.group + '\n\n'; last = r.group; }
+    s += '- **' + r.status.toUpperCase() + '** ' + r.name + (r.detail ? ' — ' + r.detail.replace(/\n/g, ' ') : '') + (r.fix ? ' _Fix: ' + r.fix + '_' : '') + '\n';
+  });
+  return s;
+}
+function save(name, text, type) { var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+
+/* ───────── helpers ───────── */
+var KIND = (function () {
+  var p = location.protocol, host = location.hostname;
+  if (p === 'file:') return 'file';
+  if (host === 'localhost' || /^127\./.test(host) || host === '[::1]' || host === '::1') return 'localhost';
+  if (/\.(test|local|localhost|dev\.test)$/.test(host)) return 'laragon';
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return 'lan';
+  return 'public';
+})();
+var IS_DEV = KIND !== 'public';
+async function fetchT(url, opts, ms) {
+  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms || 10000);
+  try { opts = opts || {}; opts.signal = ctl.signal; opts.cache = 'no-store'; return await fetch(url, opts); } finally { clearTimeout(t); }
+}
+async function get(url) {
+  try {
+    var r = await fetchT(url, { redirect: 'follow' }), ct = r.headers.get('content-type') || '', len = parseInt(r.headers.get('content-length') || '0', 10), body = '';
+    if (len < 2e6 && /text|json|javascript|xml|toml|html|octet|^$/.test(ct)) { try { body = (await r.text()).slice(0, 6000); } catch (e) { /* ignore */ } }
+    return { status: r.status, ok: r.ok, ct: ct, len: len, body: body, headers: r.headers, url: r.url };
+  } catch (e) { return { status: 0, ok: false, err: e.name === 'AbortError' ? 'timeout' : e.message, ct: '', body: '', headers: new Headers() }; }
+}
+function jwtDecode(tok) {
+  var p = String(tok).trim().split('.'); if (p.length !== 3) return null;
+  function dec(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; try { return JSON.parse(decodeURIComponent(Array.prototype.map.call(atob(s), function (c) { return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); }).join(''))); } catch (e) { return null; } }
+  var hd = dec(p[0]), pl = dec(p[1]); return hd && pl ? { header: hd, payload: pl } : null;
+}
+var $out = function (n) { return $('[data-out="' + n + '"]'); };
+function lines(el, arr) { el.replaceChildren.apply(el, arr.map(function (x) { return h('div', { class: 'hint', text: x }); })); }
+
+/* ───────── header + CSP analysis ───────── */
+function evalCsp(csp, enforced, G) {
+  var d = {}; csp.split(';').forEach(function (p) { p = p.trim(); if (!p) return; var a = p.split(/\s+/); d[a[0].toLowerCase()] = a.slice(1); });
+  var script = d['script-src'] || d['default-src'] || null;
+  if (!enforced) rec(G, 'CSP is Report-Only', 'warn', 'Violations are logged but nothing is blocked, so it does not stop an injected script.', 'After the browser console shows no violations, rename the header to Content-Security-Policy.');
+  if (!script) rec(G, 'CSP has no script-src / default-src', 'fail', 'Scripts are not restricted.', "Add default-src 'self'.");
+  else {
+    if (script.indexOf("'unsafe-inline'") >= 0) rec(G, "script-src allows 'unsafe-inline'", 'fail', 'Injected inline scripts would run.', 'Move scripts to files; use nonces/hashes if inline is unavoidable.');
+    if (script.indexOf("'unsafe-eval'") >= 0) rec(G, "script-src allows 'unsafe-eval'", 'warn', 'eval() and new Function() are allowed.', 'Remove unless a library needs it.');
+    if (script.some(function (x) { return x === '*' || x === 'http:' || x === 'https:' || x === 'data:'; })) rec(G, 'script-src is too broad (' + script.filter(function (x) { return x === '*' || /^(https?|data):$/.test(x); }).join(' ') + ')', 'fail', 'Any host/scheme may serve scripts.', 'List exact hosts.');
+    if (script.length && script.every(function (x) { return x === "'self'"; })) rec(G, "script-src is 'self' only", 'pass', 'Strict: only your own files run.');
+  }
+  if (!d['object-src'] && !(d['default-src'] && d['default-src'].indexOf("'none'") >= 0)) rec(G, 'No object-src', 'warn', 'Plugins/objects are not blocked.', "Add object-src 'none'.");
+  if (!d['base-uri']) rec(G, 'No base-uri', 'info', 'An injected <base> tag could redirect relative URLs.', "Add base-uri 'self'.");
+  if (!d['frame-ancestors']) rec(G, 'No frame-ancestors', 'warn', 'The site can be framed by other sites (clickjacking), unless X-Frame-Options is sent.', "Add frame-ancestors 'none'.");
+  if (!d['form-action']) rec(G, 'No form-action', 'info', 'Forms may post to any site.', "Add form-action 'self'.");
+  var conn = d['connect-src']; if (conn && conn.some(function (x) { return x === '*'; })) rec(G, 'connect-src is *', 'warn', 'Injected code could send data anywhere.', 'List exact API hosts.');
+}
+function analyzeHeaders(gh, https, G, label) {
+  var csp = gh('content-security-policy'), cspro = gh('content-security-policy-report-only');
+  if (csp) evalCsp(csp, true, G); else if (cspro) evalCsp(cspro, false, G); else rec(G, 'No Content-Security-Policy' + label, 'warn', 'No script restrictions at all.', 'Add the header (see Hardening tab).');
+  rec(G, 'X-Content-Type-Options' + label, /nosniff/i.test(gh('x-content-type-options') || '') ? 'pass' : 'warn', gh('x-content-type-options') || 'missing', 'Send X-Content-Type-Options: nosniff.');
+  rec(G, 'Referrer-Policy' + label, gh('referrer-policy') ? 'pass' : 'warn', gh('referrer-policy') || 'missing', 'Send Referrer-Policy: strict-origin-when-cross-origin.');
+  rec(G, 'Permissions-Policy' + label, gh('permissions-policy') ? 'pass' : 'info', gh('permissions-policy') || 'missing', 'Disable features you do not use, e.g. geolocation=(), camera=(), microphone=().');
+  var xfo = gh('x-frame-options'), fa = /frame-ancestors/i.test((csp || '') + (cspro || ''));
+  if (!xfo && !fa) rec(G, 'Clickjacking protection' + label, 'warn', 'Neither X-Frame-Options nor CSP frame-ancestors.', "Send frame-ancestors 'none' (or X-Frame-Options: DENY).");
+  if (https) {
+    var hsts = gh('strict-transport-security');
+    if (!hsts) rec(G, 'HSTS' + label, IS_DEV ? 'info' : 'warn', 'missing', 'Send Strict-Transport-Security: max-age=31536000; includeSubDomains (Netlify normally adds it on custom https domains; verify).');
+    else { var ma = /max-age=(\d+)/i.exec(hsts); rec(G, 'HSTS' + label, ma && +ma[1] >= 15552000 ? 'pass' : 'warn', hsts, 'Use max-age of at least 15552000 (180 days).'); }
+  } else rec(G, 'HSTS' + label, 'skip', 'Not applicable over plain http.');
+  var srv = gh('server'), xp = gh('x-powered-by');
+  if (xp || (srv && /\d+\.\d+/.test(srv))) rec(G, 'Version disclosure' + label, 'warn', 'Server: ' + (srv || '-') + '  X-Powered-By: ' + (xp || '-'), 'Hide versions: Apache ServerTokens Prod, PHP expose_php=Off, remove X-Powered-By.');
+  var acao = gh('access-control-allow-origin'); if (acao === '*') rec(G, 'CORS allows any origin' + label, 'info', 'Access-Control-Allow-Origin: *', 'Fine for public static files; never for pages that return private data.');
+}
+
+/* ───────── ENV ───────── */
+async function envTest() {
+  var G = 'Environment', out = $out('env'), k = KIND, p = location.protocol;
+  var secure = window.isSecureContext, subtle = !!(window.crypto && crypto.subtle), sw = 'serviceWorker' in navigator, ls = false;
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); ls = true; } catch (e) { ls = false; }
+  var rows = [['Address', location.href], ['Protocol', p], ['Host type', { file: 'file:// (opened from disk)', localhost: 'localhost', laragon: 'Laragon-style local name (*.test / *.local)', lan: 'LAN address', public: 'public host' }[k]], ['Secure context', String(secure)], ['Web Crypto (crypto.subtle)', String(subtle)], ['Service worker API', String(sw)], ['Cache Storage', String('caches' in window)], ['localStorage', String(ls)], ['Online', String(navigator.onLine)], ['Cookies enabled', String(navigator.cookieEnabled)]];
+  if (navigator.storage && navigator.storage.estimate) { try { var e = await navigator.storage.estimate(); rows.push(['Storage used / quota', Math.round((e.usage || 0) / 1024) + ' KB / ' + Math.round((e.quota || 0) / 1048576) + ' MB']); } catch (er) { /* ignore */ } }
+  var t = h('table', null); rows.forEach(function (r) { t.appendChild(h('tr', null, h('th', { text: r[0] }), h('td', { text: r[1] }))); }); out.replaceChildren(t);
+  var ban = $('#where');
+  if (k === 'file') { ban.textContent = 'Opened from disk (file://). Offline tests work; live-server tests need this page to be served over http(s), e.g. on Laragon.'; rec(G, 'Opened from disk', 'info', 'Fetches to your site are restricted by the browser; Service Workers and ES-module imports do not work from file://. The folder audit, utilities, Supabase and Stripe helpers still work.'); }
+  else if (k === 'public') { ban.textContent = 'This admin page is open on a PUBLIC host (' + location.host + '). Block /tools/ in production (Hardening tab).'; ban.className = 'banner'; rec(G, 'Admin tool reachable on a public host', 'fail', location.href, 'Do not deploy tools/. Add a 404 redirect for /tools/* (Hardening tab) or exclude the folder from the publish directory.'); }
+  else { ban.textContent = 'Local environment (' + location.host + '). Production-only warnings are shown as notes.'; ban.className = 'banner ok'; }
+  if (p === 'http:' && k === 'public') rec(G, 'Plain http on a public host', 'crit', 'Passwords, sessions and tokens travel in clear text and can be altered in transit.', 'Serve everything over https and enable HSTS.');
+  if (p === 'https:') rec(G, 'Served over https', 'pass', location.origin);
+  if (p === 'http:' && (k === 'laragon' || k === 'lan')) rec(G, 'http on a non-localhost name', 'warn', 'Not a secure context: crypto.subtle is unavailable, so shared/auth.js falls back to the weak FNV password check and the service worker will not register.', 'Enable Laragon SSL and use https://' + location.hostname + ', or use http://localhost.');
+  if (!subtle && p !== 'file:') rec(G, 'Web Crypto unavailable', 'warn', 'PBKDF2 password hashing cannot run here.', 'Use https or localhost.');
+  if (subtle) rec(G, 'Web Crypto available', 'pass', 'PBKDF2 / HMAC / digest work.');
+  if (!sw && p !== 'file:') rec(G, 'Service worker not available', 'warn', 'The offline/PWA features will not run on this origin.', 'Use https or localhost.');
+  if (!ls) rec(G, 'localStorage blocked', 'warn', 'Private mode or blocked storage: sign-in and counters cannot be saved.');
+  var s = null; try { s = localStorage.getItem('edu:session'); } catch (er) { /* ignore */ }
+  rec(G, 'Signed-in state of this origin', 'info', s ? 'A session exists (edu:session). Run the Session tab to inspect it.' : 'No session: guest / signed out. Signed-in tests will be skipped.');
+}
+
+/* ───────── PROBE ───────── */
+var PATHS = [
+  // [path, class, severity-if-exposed, body test]
+  ['.env', 'secret', 'crit', /^\s*[A-Z][A-Z0-9_]*\s*=/m], ['.env.local', 'secret', 'crit', /=/], ['.env.production', 'secret', 'crit', /=/], ['.env.example', 'secret', 'warn', /=/],
+  ['.git/HEAD', 'secret', 'crit', /^ref:/], ['.git/config', 'secret', 'crit', /\[core\]/], ['.gitignore', 'secret', 'info', null],
+  ['.htpasswd', 'secret', 'crit', /:/], ['.htaccess', 'secret', 'warn', /Rewrite|Header|Options|Auth/i], ['.DS_Store', 'secret', 'warn', null],
+  ['backup.zip', 'secret', 'crit', null], ['backup.sql', 'secret', 'crit', null], ['dump.sql', 'secret', 'crit', null], ['db.sqlite', 'secret', 'crit', null],
+  ['composer.json', 'secret', 'warn', /require|name/], ['package.json', 'secret', 'warn', /name|version/],
+  ['wp-config.php', 'secret', 'crit', /DB_/], ['phpinfo.php', 'secret', 'crit', /phpinfo|PHP Version/i], ['info.php', 'secret', 'crit', /phpinfo|PHP Version/i],
+  ['server-status', 'secret', 'warn', /Apache Server Status/i], ['phpmyadmin/', 'secret', 'crit', /phpMyAdmin/i],
+  ['docs/', 'dev', 'warn', null], ['docs/SUPABASE.md', 'dev', 'warn', /Supabase/], ['docs/STRIPE.md', 'dev', 'warn', /Stripe/], ['docs/TODO.md', 'dev', 'warn', /TODO|to-do/i], ['docs/all files.txt', 'dev', 'warn', null], ['docs/changes/CHANGES.diff.txt', 'dev', 'warn', null],
+  ['road-plan.txt', 'dev', 'warn', /ROAD PLAN/i], ['README.md', 'dev', 'info', /Edu Dash/i], ['netlify.toml', 'dev', 'warn', /\[build\]|headers/i],
+  ['shared/debug.html', 'dev', 'warn', /Debug/i], ['tools/', 'dev', 'warn', null], ['tools/tree.html', 'dev', 'warn', /Folder tree/i], ['tools/file-admin.html', 'dev', 'warn', /File admin/i], ['tools/api.html', 'dev', 'warn', /API reference/i], ['tools/add-app.html', 'dev', 'warn', /Add an app/i], ['tools/lesson-generator.html', 'dev', 'warn', null], ['tools/build.mjs', 'dev', 'warn', /build/i],
+  ['apps.json', 'public', '', null], ['sw.js', 'public', '', null], ['versions.log', 'public', '', null], ['shared/config.js', 'public', '', null], ['robots.txt', 'public', '', null], ['.well-known/security.txt', 'public', '', null]
+];
+function baseOf(inputId) { var v = $(inputId).value.trim(); if (!/^https?:\/\//i.test(v)) return null; return v.replace(/\/*$/, '/'); }
+function exposed(res, ct, test, base) {
+  if (!res.ok) return false;
+  if (base && base.status === 200 && base.body && res.body && res.body.slice(0, 300) === base.body.slice(0, 300)) return false;
+  if (test) return test.test(res.body || '');
+  return true;
+}
+async function probe() {
+  var base = baseOf('#pUrl'), G = 'Live probe'; if (!base) { rec(G, 'Probe', 'skip', 'Enter an http(s) site root first (not possible from file://).'); return; }
+  var prod = $('#pProd').checked || !IS_DEV, prog = $out('probeProg'); prog.hidden = false; prog.max = PATHS.length; prog.value = 0;
+  var rnd = await get(base + '__edu_probe_' + Math.random().toString(36).slice(2) + '.html');
+  if (rnd.status === 0) { rec(G, 'Target not reachable from this page', 'warn', (rnd.err || '') + ' — probably cross-origin (CORS) or offline. Serve this file from the target site, or use the terminal commands below.'); prog.hidden = true; return; }
+  rec(G, 'Unknown-path baseline', rnd.status === 200 ? 'warn' : 'pass', 'Random path answers HTTP ' + rnd.status + (rnd.status === 200 ? ' — the server returns 200 for missing files (soft 404); results below compare against that page.' : ' (a proper 404).'), rnd.status === 200 ? 'Return real 404 for missing files.' : '');
+  var found = 0, listed = [];
+  for (var i = 0; i < PATHS.length; i++) {
+    var p = PATHS[i], r = await get(base + p[0].split('/').map(function (x) { return encodeURIComponent(x); }).join('/') + (/\/$/.test(p[0]) ? '/' : '')); prog.value = i + 1;
+    if (r.status === 0) { continue; }
+    var isExp = exposed(r, r.ct, p[3], rnd), isListing = /<title>Index of|<h1>Index of/i.test(r.body || '');
+    if (isListing) listed.push('/' + p[0]);
+    if (p[1] === 'secret') {
+      if (isExp) { found++; rec(G, '/' + p[0] + ' is downloadable', p[2], 'HTTP ' + r.status + ' ' + r.ct + (r.body ? ' — starts with: ' + short(r.body, 80).replace(/=.*/, '=…') : ''), 'Move it outside the web root or deny it (Hardening tab). If it held secrets, rotate them.'); }
+      else rec(G, '/' + p[0], 'pass', 'HTTP ' + r.status + ' (not exposed)');
+    } else if (p[1] === 'dev') {
+      if (isExp) { found++; rec(G, '/' + p[0] + ' is reachable', prod ? 'warn' : 'info', 'HTTP ' + r.status + (prod ? '' : ' (fine on a development machine)'), 'Block in production: do not publish docs/ tools/ debug.html and working files.'); }
+      else rec(G, '/' + p[0], 'pass', 'HTTP ' + r.status + ' (not reachable)');
+    } else {
+      if (p[0] === '.well-known/security.txt') rec(G, '/' + p[0], isExp ? 'pass' : 'info', isExp ? 'present' : 'missing — optional: tells researchers how to report problems');
+      else rec(G, '/' + p[0], r.ok ? 'info' : 'warn', 'HTTP ' + r.status + (r.ok ? ' (public by design)' : ' — expected to be served'), r.ok ? '' : 'The app needs this file.');
+    }
+  }
+  var dirs = ['', 'shared/', 'arabic/assets/', 'philo/assets/'];
+  for (var j = 0; j < dirs.length; j++) { var d = await get(base + dirs[j]); if (/<title>Index of|<h1>Index of/i.test(d.body || '')) { listed.push('/' + dirs[j]); } }
+  var uniq = listed.filter(function (v, i, a) { return a.indexOf(v) === i; });
+  rec(G, 'Directory listing', uniq.length ? 'fail' : 'pass', uniq.length ? 'Folders list their files: ' + uniq.join(', ') : 'No “Index of” page found in the folders tested.', 'Apache: Options -Indexes (Laragon: in .htaccess); Nginx: autoindex off.');
+  rec(G, 'Probe finished', 'info', found + ' unexpected/dev paths answered out of ' + PATHS.length + ' checked.');
+  prog.hidden = true;
+}
+async function headersTest() {
+  var base = baseOf('#pUrl'), G = 'Security headers'; if (!base) { rec(G, 'Headers', 'skip', 'Enter an http(s) site root first.'); return; }
+  var https = /^https:/i.test(base), r = await get(base);
+  if (r.status === 0) { rec(G, 'Headers', 'warn', 'Cannot read the target (' + (r.err || 'blocked') + '). Cross-origin pages expose only a few headers; run this page on the site, or use curl -I.'); return; }
+  var gh = function (n) { return r.headers.get(n); }, names = []; r.headers.forEach(function (v, k) { names.push(k); });
+  rec(G, 'Home page answers', r.ok ? 'pass' : 'warn', 'HTTP ' + r.status + ' · ' + names.length + ' headers visible');
+  analyzeHeaders(gh, https, G, ' (/)');
+  var sw = await get(base + 'sw.js'); if (sw.ok) { var cc = sw.headers.get('cache-control') || ''; rec(G, 'sw.js caching', /no-cache|no-store|max-age=0/i.test(cc) ? 'pass' : 'warn', cc || 'no Cache-Control', 'Serve sw.js with Cache-Control: no-cache so updates land on the next visit.'); rec(G, 'sw.js content-type', /javascript/i.test(sw.ct) ? 'pass' : 'warn', sw.ct); }
+  var dbg = await get(base + 'shared/debug.html'); if (dbg.ok) { var rb = dbg.headers.get('x-robots-tag') || ''; rec(G, 'debug.html robots/caching', /noindex/i.test(rb) ? 'pass' : 'warn', 'X-Robots-Tag: ' + (rb || 'missing') + ' · Cache-Control: ' + (dbg.headers.get('cache-control') || 'missing')); }
+  var man = await get(base + 'arabic/manifest.webmanifest'); if (man.ok) rec(G, 'Manifest content-type', /manifest\+json|json/i.test(man.ct) ? 'pass' : 'warn', man.ct, 'Serve .webmanifest as application/manifest+json (Laragon: AddType in .htaccess).');
+  var ck = document.cookie; rec(G, 'Cookies readable by scripts (this origin)', ck ? 'info' : 'pass', ck ? ck.split(';').map(function (c) { return c.split('=')[0].trim(); }).join(', ') + ' — any session/token cookie should be HttpOnly + Secure + SameSite' : 'none (HttpOnly cookies are invisible here, which is good)');
+}
+async function mixedTest() {
+  var base = baseOf('#pUrl'), G = 'Mixed content / https'; if (!base) { rec(G, 'Mixed content', 'skip', 'Enter an http(s) site root first.'); return; }
+  var https = /^https:/i.test(base), pages = ['', 'index.html', 'offline.html', 'arabic/index.html', 'philo/index.html', 'contact.html', 'profile.html', 'privacyPolicy.html', 'termsOfUse.html', 'arabic/header.html', 'philo/header.html', 'arabic/footer.html', 'philo/footer.html', 'apps.json', 'arabic/manifest.webmanifest', 'philo/manifest.webmanifest'], bad = 0, seen = 0;
+  for (var i = 0; i < pages.length; i++) {
+    var r = await get(base + pages[i]); if (!r.ok) continue; seen++;
+    var m = r.body.match(/(?:src|href|action|data-include|start_url|"src"|"icon")\s*[=:]\s*["']http:\/\/(?!localhost|127\.0\.0\.1)[^"']+/gi) || [];
+    if (m.length) { bad++; rec(G, '/' + pages[i] + ' references plain-http resources', https ? 'fail' : 'warn', m.slice(0, 4).join('  |  '), 'Use https:// or relative URLs; browsers block these on https pages.'); }
+  }
+  rec(G, 'Mixed-content scan', bad ? 'warn' : 'pass', seen + ' pages/files read (first 6 KB of each), ' + bad + ' with plain-http references.');
+  rec(G, 'http → https redirect', 'info', https ? 'A browser page on https cannot request http:// (blocked). Test it from a terminal: curl -sI http://' + new URL(base).host + '/  → expect 301/308 to https.' : 'This site is on http. Enable https first.');
+}
+function curlText() {
+  var base = baseOf('#pUrl') || 'https://your-site.example/', host = new URL(base).host, k = /\.(test|local)$/.test(new URL(base).hostname) ? ' -k' : '';
+  return ['# headers' , 'curl -sI' + k + ' ' + base, '# sensitive files (expect 404 or 403)', 'curl -s' + k + ' -o /dev/null -w "%{http_code}\\n" ' + base + '.env', 'curl -s' + k + ' -o /dev/null -w "%{http_code}\\n" ' + base + '.git/HEAD', 'curl -s' + k + ' -o /dev/null -w "%{http_code}\\n" ' + base + 'docs/', '# http -> https redirect', 'curl -sI http://' + host + '/ | head -5', '# HSTS', 'curl -sI' + k + ' ' + base + ' | grep -i strict-transport', '# certificate', 'openssl s_client -connect ' + host.replace(/:\d+$/, '') + ':443 -servername ' + host.replace(/:\d+$/, '') + ' </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates', '# TLS versions and ciphers', 'nmap --script ssl-enum-ciphers -p 443 ' + host.replace(/:\d+$/, ''), 'testssl.sh ' + base, '# (Windows: use curl.exe instead of curl; Laragon local certificates need -k unless the Laragon CA is trusted)'].join('\n');
+}
+
+/* ───────── SESSION ───────── */
+var BK = '__edu_admin_session_backup__';
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function scanPw(o, path, hits, depth) {
+  if (depth > 6 || !o || typeof o !== 'object') return;
+  Object.keys(o).forEach(function (k) {
+    var v = o[k];
+    if (/^(pass(word)?|pwd|secret|token|access_token|refresh_token|api_?key)$/i.test(k) && typeof v === 'string') hits.push(path + '.' + k);
+    else if (typeof v === 'object') scanPw(v, path + '.' + k, hits, depth + 1);
+  });
+}
+async function sessionInspect() {
+  var G = 'Session & storage', out = $out('session'), raw = lsGet('edu:session'), user = null;
+  if (raw) { try { user = JSON.parse(raw); } catch (e) { rec(G, 'edu:session is not valid JSON', 'warn', short(raw, 80), 'Sign out and in again.'); } }
+  var info = [];
+  if (!user) { rec(G, 'Signed out (guest)', 'info', 'No edu:session. Data is stored under the "guest" user. Signed-in checks skipped.'); info.push('State: signed out'); }
+  else {
+    info.push('State: signed in as ' + (user.email || user.id));
+    var localId = /^local-[0-9a-f]{16}$/.test(String(user.id)), uuidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(user.id));
+    rec(G, 'Session id format', localId || uuidId ? 'pass' : 'warn', String(user.id) + (localId ? ' (local test account)' : uuidId ? ' (Supabase user id)' : ''), 'shared/auth.js drops sessions with an unknown id format.');
+    if (user.official_registered) rec(G, 'official_registered = true is stored in the browser', 'warn', 'The PDF gate reads this flag from localStorage, so anyone can set it in DevTools (the "forged" test below proves it).', 'Accept it for local test mode; with Supabase decide the flag on the server (a column users cannot write) and check it there.');
+    var bad = []; scanPw(user, 'session', bad, 0); if (bad.length) rec(G, 'Session holds secrets', 'fail', bad.join(', '), 'Keep only id, email, name in edu:session.');
+  }
+  var dataRaw = lsGet('edu:data'), data = null;
+  if (!dataRaw) rec(G, 'edu:data', 'info', 'Not created yet on this origin.');
+  else {
+    try { data = JSON.parse(dataRaw); } catch (e) { rec(G, 'edu:data corrupt', 'warn', e.message); }
+    if (data) {
+      var users = Object.keys(data.users || {}); info.push('Users stored on this device: ' + users.length + ' (' + Math.round(dataRaw.length / 1024) + ' KB)');
+      var weak = 0, pii = 0, plain = [];
+      users.forEach(function (id) {
+        var u = data.users[id] || {}; if (u.cred) { if (u.cred.alg === 'fnv') weak++; }
+        if (u.info && u.info.birthday) pii++;
+        scanPw(u.info || {}, id + '.info', plain, 0); scanPw(u.apps || {}, id + '.apps', plain, 0);
+      });
+      rec(G, 'Password checks stored locally', users.some(function (id) { return data.users[id].cred; }) ? 'warn' : 'info', 'Salted hashes live in localStorage: any script on this origin can read them (an XSS would expose them offline-crackable). ' + (weak ? weak + ' account(s) use the weak FNV fallback.' : 'All use PBKDF2.'), 'Test mode only. Supabase moves passwords to the server and keeps only a short-lived token here.');
+      if (weak) rec(G, 'Weak password hash (FNV) in use', 'fail', weak + ' account(s) were created where crypto.subtle was missing (plain http).', 'Re-register over https/localhost, or remove those test accounts.');
+      if (pii) rec(G, 'Birthdays stored', 'warn', pii + ' profile(s) contain a birthday (personal data, possibly of minors).', 'Collect only if needed; add consent and a deletion path before going live (see docs/SUPABASE.md).');
+      if (plain.length) rec(G, 'Secret-looking keys inside edu:data', 'fail', plain.slice(0, 5).join(', '), 'Never store plain passwords or tokens in app data.');
+      rec(G, 'edu:data shape', data.v === 1 ? 'pass' : 'warn', 'v=' + data.v + ', prefs: ' + Object.keys(data.prefs || {}).join(', '));
+    }
+  }
+  var sb = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) sb.push(k); } } catch (e) { /* ignore */ }
+  sb.forEach(function (k) { var t = null; try { t = JSON.parse(lsGet(k)); } catch (e) { /* ignore */ } var d = t && t.access_token ? jwtDecode(t.access_token) : null; rec(G, 'Supabase session in localStorage (' + k + ')', 'info', d ? 'role=' + d.payload.role + ', expires ' + new Date(d.payload.exp * 1000).toISOString() + (t.refresh_token ? ', has refresh token' : '') : 'present', 'Normal for supabase-js. It makes XSS more serious: keep the CSP strict and escape all output.'); });
+  var er = lsGet('__edu_errors__'); if (er) { try { info.push('Error log entries: ' + JSON.parse(er).length); } catch (e) { /* ignore */ } }
+  var ck = document.cookie; info.push('Script-readable cookies: ' + (ck ? ck.split(';').length : 0));
+  info.push('Origin: ' + location.origin);
+  lines(out, info);
+}
+function forge() {
+  var G = 'Session & storage', cur = lsGet('edu:session'); if (sessionStorage.getItem(BK) === null) sessionStorage.setItem(BK, JSON.stringify({ had: cur !== null, val: cur }));
+  var fake = { id: 'local-0123456789abcdef', email: 'forged@example.test', name: 'Forged', official_registered: true };
+  try { localStorage.setItem('edu:session', JSON.stringify(fake)); } catch (e) { rec(G, 'Forged session test', 'skip', 'localStorage is blocked: ' + e.message); return; }
+  var back = JSON.parse(lsGet('edu:session')), idOk = /^local-[0-9a-f]{16}$/.test(String(back.id));
+  rec(G, 'Forged official_registered accepted by client logic', idOk && back.official_registered ? 'warn' : 'pass', idOk && back.official_registered ? 'A hand-written edu:session with a valid-looking id and official_registered:true passes the checks in shared/auth.js getUser(), so the PDF button would show. Open the site in another tab to see it. Press “Restore my session” now.' : 'The forged session was rejected.', 'Expected in local test mode. With Supabase/Stripe, check entitlement on the server (RLS + webhook-written column) — never trust this flag for anything valuable.');
+}
+function forgeRestore() {
+  var G = 'Session & storage', b = sessionStorage.getItem(BK); if (b === null) { rec(G, 'Restore session', 'info', 'Nothing to restore (the forged test was not run in this tab).'); return; }
+  var o = JSON.parse(b); try { if (o.had) localStorage.setItem('edu:session', o.val); else localStorage.removeItem('edu:session'); sessionStorage.removeItem(BK); rec(G, 'Session restored', 'pass', o.had ? 'Your original session is back.' : 'The forged session was removed (you were signed out before).'); } catch (e) { rec(G, 'Restore session', 'fail', e.message); }
+}
+async function xssTest() {
+  var G = 'Output escaping (shared/dom.js)';
+  if (!/^https?:/.test(location.protocol)) { rec(G, 'Escaping test', 'skip', 'Needs this page served over http(s) so that ../shared/dom.js can be imported (browsers block module imports from file://).'); return; }
+  var m; try { m = await import(new URL('../shared/dom.js', location.href).href); } catch (e) { rec(G, 'Escaping test', 'skip', 'Cannot import /shared/dom.js: ' + e.message); return; }
+  var payloads = ['<img src=x onerror=alert(1)>', '"><scr'+'ipt>alert(1)<\/scr'+'ipt>', "' onmouseover='alert(1)", '<svg/onload=alert(1)>', '</p><iframe src=javascript:alert(1)>', '&lt;b&gt;'], fails = 0;
+  payloads.forEach(function (p) {
+    var d = document.createElement('div'); m.mount(d, m.html`<p title="${p}">${p}</p>`);
+    var el = d.firstElementChild, ok = d.children.length === 1 && el && el.attributes.length === 1 && !d.querySelector('script,img,svg,iframe,object,embed') && el.textContent === p;
+    if (!ok) { fails++; rec(G, 'Payload not neutralised', 'crit', p); }
+    var d2 = document.createElement('div'); m.mount(d2, p); if (d2.children.length) { fails++; rec(G, 'mount(el, string) created elements', 'crit', p); }
+  });
+  if (!fails) rec(G, 'html`` and mount() neutralise ' + payloads.length + ' XSS payloads (text and attribute context)', 'pass', 'No script/img/svg/iframe element or event attribute was created.');
+  var d3 = document.createElement('div'); m.mount(d3, m.html`<a href="${'javascript:alert(1)'}">x</a>`); var a = d3.querySelector('a');
+  rec(G, 'URL values in href are not filtered', a && /^javascript:/i.test(a.getAttribute('href') || '') ? 'warn' : 'pass', a && /^javascript:/i.test(a.getAttribute('href') || '') ? 'esc() escapes characters but a "javascript:" URL survives inside href="${…}". Safe only while links come from your own data files.' : 'javascript: URLs are removed.', 'Before showing user-supplied links (profile website, shared lesson links), allow only new URL(u).protocol of http: or https:.');
+}
+
+/* ───────── SUPABASE ───────── */
+var SB = { url: '', key: '', token: '', uid: '' };
+function sbCfg(G) {
+  SB.url = $('#sbUrl').value.trim().replace(/\/+$/, ''); SB.key = $('#sbKey').value.trim();
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(SB.url) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(SB.url)) { rec(G, 'Project URL', 'skip', 'Enter https://<ref>.supabase.co (or your local Supabase URL).'); return false; }
+  if (!SB.key) { rec(G, 'API key', 'skip', 'Enter the anon / publishable key.'); return false; }
+  return true;
+}
+function sbHeaders(token, extra) {
+  var hd = { apikey: SB.key }; if (!/^sb_publishable_/.test(SB.key)) hd.Authorization = 'Bearer ' + (token || SB.key); else if (token) hd.Authorization = 'Bearer ' + token;
+  if (extra) for (var k in extra) hd[k] = extra[k]; return hd;
+}
+async function sbReq(method, path, token, body, extra) {
+  var opts = { method: method, headers: sbHeaders(token, extra) };
+  if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers['Content-Type'] = 'application/json'; }
+  try { var r = await fetchT(SB.url + path, opts, 15000), t = await r.text(), j = null; try { j = JSON.parse(t); } catch (e) { /* not json */ } return { status: r.status, ok: r.ok, json: j, text: t }; }
+  catch (e) { return { status: 0, ok: false, err: e.message, text: '' }; }
+}
+function sbErr(r) { return r.err ? 'network error: ' + r.err : 'HTTP ' + r.status + (r.json && (r.json.message || r.json.error) ? ' — ' + short(r.json.message || r.json.error, 140) : ''); }
+function keyReport(G, key) {
+  if (/^sb_secret_/.test(key)) { rec(G, 'This is a SECRET key (sb_secret_…)', 'crit', 'It bypasses RLS completely.', 'Never put it in the browser or repository. Rotate it in the Supabase dashboard now.'); return 'secret'; }
+  if (/^sb_publishable_/.test(key)) { rec(G, 'Key type: publishable', 'pass', 'Designed for browsers. Safe only with RLS enabled on every table.'); return 'anon'; }
+  var d = jwtDecode(key); if (!d) { rec(G, 'Key format', 'warn', 'Not a JWT and not an sb_ key; cannot classify.'); return 'unknown'; }
+  var role = d.payload.role; rec(G, 'Key role: ' + role, role === 'anon' ? 'pass' : role === 'service_role' ? 'crit' : 'warn', role === 'service_role' ? 'service_role bypasses RLS. Anyone with it can read, change and delete all data.' : 'iss=' + d.payload.iss + ', ref=' + d.payload.ref + (d.payload.exp ? ', expires ' + new Date(d.payload.exp * 1000).toISOString().slice(0, 10) : ''), role === 'service_role' ? 'Rotate the JWT secret / keys, and keep service_role on the server only (Edge Functions, env vars).' : '');
+  return role === 'service_role' ? 'secret' : 'anon';
+}
+async function sbAnon() {
+  var G = 'Supabase — signed out'; if (!sbCfg(G)) return;
+  if (location.protocol === 'file:') rec(G, 'Opened from file://', 'info', 'Requests carry Origin: null; Supabase allows it, but test again from your real origin for CORS parity.');
+  var kt = keyReport(G, SB.key); if (kt === 'secret') { rec(G, 'Tests stopped', 'info', 'Do not continue with a privileged key: the results would be meaningless (RLS is bypassed).'); return; }
+  var spec = await sbReq('GET', '/rest/v1/', null), tables = [];
+  if (spec.ok && spec.json && spec.json.paths) { tables = Object.keys(spec.json.paths).filter(function (p) { return p !== '/' && p.indexOf('/rpc/') !== 0; }).map(function (p) { return p.slice(1); }); rec(G, 'Schema is listed to anonymous users', 'warn', tables.length + ' table/view names: ' + tables.join(', '), 'OpenAPI discovery is on by default for the anon role. It reveals names, not data. Newer projects can restrict it; not critical if RLS is correct.'); }
+  else if (spec.status === 401 || spec.status === 403) rec(G, 'Schema listing', 'pass', 'Not available to anonymous users (' + spec.status + ').');
+  else rec(G, 'Schema listing', 'info', sbErr(spec));
+  var list = ['profiles', 'app_data'].concat(tables.filter(function (t) { return ['profiles', 'app_data'].indexOf(t) < 0; })).slice(0, 25), leaked = 0;
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i], r = await sbReq('GET', '/rest/v1/' + encodeURIComponent(t) + '?select=*&limit=3', null);
+    if (r.status === 200 && Array.isArray(r.json)) {
+      if (r.json.length) { leaked++; rec(G, 'Anonymous users can READ ' + t, 'crit', r.json.length + ' row(s) returned without signing in. Columns: ' + Object.keys(r.json[0]).join(', '), 'Enable RLS and add policies that use auth.uid() = user_id / id; no policy for anon.'); }
+      else rec(G, 'Read ' + t + ' as anonymous', 'pass', 'HTTP 200 with 0 rows: either empty, or RLS hides everything (confirm the table is not simply empty by testing signed in).');
+    } else if (r.status === 404 && t === 'profiles' || r.status === 404 && t === 'app_data') rec(G, 'Table ' + t, 'info', 'Not found (' + (r.json && r.json.code || '404') + '): the schema from docs/SUPABASE.md is not applied yet.');
+    else if (r.status === 401 || r.status === 403) rec(G, 'Read ' + t + ' as anonymous', 'pass', 'Denied: ' + sbErr(r));
+    else rec(G, 'Read ' + t + ' as anonymous', 'info', sbErr(r));
+  }
+  var fn = await sbReq('POST', '/rest/v1/rpc/__nonexistent_probe__', null, {});
+  rec(G, 'RPC endpoint', 'info', sbErr(fn) + ' — review every SQL function exposed in the public schema: functions run with the caller\'s rights unless SECURITY DEFINER; use revoke execute from anon where not needed.');
+  var st = await sbReq('GET', '/auth/v1/settings', null);
+  if (st.ok && st.json) {
+    var s = st.json, ext = s.external || {};
+    rec(G, 'Sign-up is open', s.disable_signup ? 'info' : 'info', s.disable_signup ? 'Disabled: only invited users.' : 'Anyone can create an account (normal for this app). Add CAPTCHA (Auth → Attack protection) and rate limits.');
+    rec(G, 'E-mail confirmation', s.mailer_autoconfirm ? 'fail' : 'pass', s.mailer_autoconfirm ? 'mailer_autoconfirm is ON: accounts are active without proving the address, so fake e-mails can be used.' : 'Required before the first sign-in.', 'Auth → Providers → Email → Confirm email.');
+    var on = Object.keys(ext).filter(function (k) { return ext[k] === true && k !== 'email'; }); rec(G, 'Other providers enabled', 'info', on.length ? on.join(', ') : 'none (e-mail only)');
+  } else rec(G, 'Auth settings', 'info', sbErr(st));
+  var bk = await sbReq('GET', '/storage/v1/bucket', null);
+  if (bk.ok && Array.isArray(bk.json)) rec(G, 'Storage buckets visible to anonymous users', bk.json.length ? 'warn' : 'pass', bk.json.length ? bk.json.map(function (b) { return b.name + (b.public ? ' (public)' : ' (private)'); }).join(', ') : 'none', 'Avatars may be public; private data must not be. Review Storage policies.');
+  else rec(G, 'Storage bucket listing', 'pass', 'Not listable anonymously (' + sbErr(bk) + ').');
+  var ob = await sbReq('POST', '/rest/v1/app_data', null, { user_id: uuid(), app_id: '__sec_test__', key: 'x', value: {} }, { Prefer: 'return=minimal' });
+  if (ob.status === 201 || ob.status === 204) {
+    if ($('#sbWrite').checked) rec(G, 'Anonymous users can WRITE to app_data', 'crit', 'An insert without signing in succeeded.', 'RLS: insert policy must require auth.uid() = user_id and be granted to authenticated only. Delete the row with app_id __sec_test__ in the dashboard.');
+    else rec(G, 'Anonymous write', 'crit', 'Insert succeeded even though write tests were not enabled — this request is the test; the row has app_id __sec_test__.', 'Enable RLS and policies. Delete the test row.');
+  } else if (ob.status === 404) rec(G, 'Anonymous write to app_data', 'info', 'Table not found.');
+  else rec(G, 'Anonymous write to app_data', 'pass', 'Rejected: ' + sbErr(ob));
+  rec(G, 'Signed-out tests finished', leaked ? 'crit' : 'info', leaked ? leaked + ' table(s) leak data.' : 'No anonymous read leak found in ' + list.length + ' tables.');
+}
+async function sbUser() {
+  var G = 'Supabase — signed in'; if (!sbCfg(G)) return;
+  var tok = $('#sbTok').value.trim(), mail = $('#sbMail').value.trim(), pw = $('#sbPw').value;
+  if (!tok && mail && pw) {
+    var lg = await sbReq('POST', '/auth/v1/token?grant_type=password', null, { email: mail, password: pw });
+    if (!lg.ok || !lg.json || !lg.json.access_token) { rec(G, 'Sign-in', 'fail', sbErr(lg) + ' (check e-mail confirmation and password)'); return; }
+    tok = lg.json.access_token; rec(G, 'Sign-in with password', 'pass', 'Token received; it is kept in memory only.');
+  }
+  if (!tok) { rec(G, 'Signed-in tests', 'skip', 'Enter e-mail + password of a TEST account, or paste an access token.'); return; }
+  var d = jwtDecode(tok); if (!d || !d.payload.sub) { rec(G, 'Token', 'fail', 'Not a valid user JWT.'); return; }
+  SB.token = tok; SB.uid = d.payload.sub;
+  rec(G, 'Token', d.payload.role === 'authenticated' ? 'pass' : 'warn', 'role=' + d.payload.role + ', user=' + SB.uid + ', expires ' + new Date(d.payload.exp * 1000).toISOString());
+  if (d.payload.role === 'service_role') { rec(G, 'Privileged token', 'crit', 'service_role bypasses RLS; tests would be meaningless.'); return; }
+  var mine = await sbReq('GET', '/rest/v1/profiles?select=*&limit=50', tok);
+  if (mine.status === 200 && Array.isArray(mine.json)) {
+    var others = mine.json.filter(function (r) { return r.id && r.id !== SB.uid; });
+    rec(G, 'profiles visible to a signed-in user', others.length ? 'crit' : 'pass', others.length ? 'You can read ' + others.length + ' profile(s) of OTHER users (birthdays, roles…).' : mine.json.length + ' row(s), all your own.', 'Policy: select using (auth.uid() = id).');
+    if (mine.json[0]) rec(G, 'Your profile columns', 'info', Object.keys(mine.json[0]).join(', '));
+  } else rec(G, 'profiles', 'info', sbErr(mine));
+  var ad = await sbReq('GET', '/rest/v1/app_data?select=user_id,app_id,key&limit=200', tok);
+  if (ad.status === 200 && Array.isArray(ad.json)) { var oth = ad.json.filter(function (r) { return r.user_id !== SB.uid; }); rec(G, 'app_data visible to a signed-in user', oth.length ? 'crit' : 'pass', oth.length ? 'Rows of other users are readable (' + oth.length + ').' : ad.json.length + ' row(s), all yours.', 'Policy: using (auth.uid() = user_id).'); }
+  else rec(G, 'app_data', 'info', sbErr(ad));
+  var fake = uuid(), ins = await sbReq('POST', '/rest/v1/app_data', tok, { user_id: fake, app_id: '__sec_test__', key: 'x', value: {} }, { Prefer: 'return=minimal' });
+  if (ins.status === 201 || ins.status === 204) rec(G, 'Insert row for ANOTHER user id', 'crit', 'Succeeded. A user can write data into other accounts.', 'with check (auth.uid() = user_id). Remove the row with app_id __sec_test__.');
+  else if (ins.status === 409 || (ins.json && ins.json.code === '23503')) rec(G, 'Insert row for ANOTHER user id', 'fail', 'Got FK error (' + sbErr(ins) + '): the policy let the insert reach the database. It only failed because the random user does not exist.', 'Add with check (auth.uid() = user_id) so it is rejected before the FK.');
+  else if (ins.status === 401 || ins.status === 403) rec(G, 'Insert row for ANOTHER user id', 'pass', 'Rejected by RLS: ' + sbErr(ins));
+  else rec(G, 'Insert row for ANOTHER user id', 'info', sbErr(ins));
+  var cols = ['official_registered', 'plan', 'is_admin', 'role'];
+  for (var i = 0; i < cols.length; i++) {
+    var body = {}; body[cols[i]] = cols[i] === 'plan' ? 'pro' : cols[i] === 'role' ? 'admin' : true;
+    var up = await sbReq('PATCH', '/rest/v1/profiles?id=eq.' + SB.uid, tok, body, { Prefer: 'return=representation' });
+    if (up.status === 200 && Array.isArray(up.json) && up.json.length) rec(G, 'User can change their own "' + cols[i] + '"', cols[i] === 'role' ? 'warn' : 'crit', 'PATCH succeeded. ' + (cols[i] === 'role' ? '"role" in this app is a profile label (student/teacher…), not an access level; make sure nothing server-side trusts it.' : 'Any user can grant themselves this right.'), 'revoke update on profiles from authenticated; grant update (name, avatar_url, role, level, source, birthday) only. Restore the original value now.');
+    else if (up.json && (up.json.code === 'PGRST204' || /column .* (does not exist|not found)/i.test(up.json.message || ''))) rec(G, 'Column "' + cols[i] + '"', 'info', 'Column does not exist in profiles (nothing to escalate).');
+    else if (up.status === 401 || up.status === 403 || up.json && up.json.code === '42501') rec(G, 'Self-update of "' + cols[i] + '"', 'pass', 'Blocked: ' + sbErr(up));
+    else if (up.status === 200 && Array.isArray(up.json) && !up.json.length) rec(G, 'Self-update of "' + cols[i] + '"', 'info', 'No row matched (profile row missing or hidden by RLS).');
+    else rec(G, 'Self-update of "' + cols[i] + '"', 'info', sbErr(up));
+  }
+  var out = await sbReq('POST', '/auth/v1/logout?scope=local', tok, {}); rec(G, 'Signed-in tests finished', 'info', 'Token kept only in memory; fields cleared. Local logout call: ' + (out.status || out.err));
+  $('#sbPw').value = ''; $('#sbTok').value = ''; SB.token = '';
+}
+async function sbFromConfig() {
+  var G = 'Supabase — signed out';
+  if (!/^https?:/.test(location.protocol)) { rec(G, 'Read config', 'skip', 'Only possible when served over http(s); paste the values instead.'); return; }
+  try { var t = await (await fetchT(new URL('../shared/config.js', location.href).href)).text(), u = /supabaseUrl\s*:\s*['"]([^'"]*)/.exec(t), k = /supabaseAnonKey\s*:\s*['"]([^'"]*)/.exec(t);
+    if (u && u[1]) $('#sbUrl').value = u[1]; if (k && k[1]) $('#sbKey').value = k[1];
+    rec(G, 'shared/config.js', 'info', (u && u[1] ? 'URL found. ' : 'supabaseUrl is empty. ') + (k && k[1] ? 'Key found.' : 'supabaseAnonKey is empty.')); } catch (e) { rec(G, 'Read config', 'warn', e.message); }
+}
+
+/* ───────── STRIPE ───────── */
+function stKey() {
+  var G = 'Stripe', k = $('#stKey').value.trim(); if (!k) return;
+  var m = /^(pk|sk|rk)_(test|live)_[A-Za-z0-9]{10,}$/.exec(k), w = /^whsec_[A-Za-z0-9+\/=]{10,}$/.test(k);
+  if (w) rec(G, 'Webhook signing secret (whsec_)', 'warn', 'Server only. Never in browser code or git.', 'Store as an environment variable of the function that verifies webhooks.');
+  else if (!m) rec(G, 'Not a recognised Stripe key', 'warn', 'Expected pk_/sk_/rk_ + test|live, or whsec_.');
+  else {
+    var live = m[2] === 'live';
+    if (m[1] === 'pk') rec(G, 'Publishable key (' + m[2] + ')', 'pass', 'Meant for the browser. ' + (live ? 'LIVE mode: real cards.' : 'Test mode.'));
+    else rec(G, (m[1] === 'sk' ? 'SECRET key' : 'Restricted key') + ' (' + m[2] + ')', live ? 'crit' : 'fail', 'Must never appear in any file served to browsers, in git, or in chat.' + (live ? ' LIVE key: can move real money.' : ''), 'Keep it in the server environment only. If this value was ever committed or pasted, roll it in the Stripe dashboard.');
+  }
+  $('#stKey').value = '';
+}
+async function stSig() {
+  var G = 'Stripe webhook signature', body = $('#stBody').value, hd = $('#stSig').value.trim(), sec = $('#stSec').value.trim(), tol = parseInt($('#stTol').value, 10) || 300;
+  if (!body || !hd || !sec) { rec(G, 'Verify', 'skip', 'Fill the body, the Stripe-Signature header and the secret.'); return; }
+  if (!window.crypto || !crypto.subtle) { rec(G, 'Verify', 'skip', 'Web Crypto needs https or localhost.'); return; }
+  var t = null, v1 = []; hd.split(',').forEach(function (p) { var i = p.indexOf('='), k = p.slice(0, i).trim(), v = p.slice(i + 1).trim(); if (k === 't') t = v; if (k === 'v1') v1.push(v); });
+  if (!t || !v1.length) { rec(G, 'Header format', 'fail', 'Expected t=<unix time>,v1=<hex signature>.'); return; }
+  var key = await crypto.subtle.importKey('raw', enc(sec), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), mac = toHex(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc(t + '.' + body))));
+  var ok = v1.indexOf(mac) >= 0, age = Math.round(Date.now() / 1000 - Number(t));
+  rec(G, ok ? 'Signature matches' : 'Signature does NOT match', ok ? 'pass' : 'fail', ok ? 'The body and secret are consistent.' : 'Expected v1=' + mac.slice(0, 12) + '… Typical causes: wrong secret (test vs live, or CLI secret vs dashboard secret), body parsed/re-serialised before verifying, trailing newline, proxy changed the body.', ok ? '' : 'Verify against the raw request bytes (Netlify: event.body with isBase64Encoded handled; Edge Functions: await req.text()).');
+  rec(G, 'Timestamp age', Math.abs(age) <= tol ? 'pass' : 'warn', age + ' s (tolerance ' + tol + ' s)', 'Stripe libraries reject events outside the tolerance (replay protection). Old samples will always fail this check.');
+}
+async function stHook() {
+  var G = 'Stripe webhook endpoint', u = $('#stUrl').value.trim(); if (!/^https?:\/\//i.test(u)) { rec(G, 'Endpoint', 'skip', 'Enter the full webhook URL.'); return; }
+  if (/^http:\/\//i.test(u) && !IS_DEV && !/localhost|127\./.test(u)) rec(G, 'Endpoint uses http', 'fail', 'Stripe only delivers live events to https URLs.');
+  var g = await get(u); rec(G, 'GET', g.status === 405 || g.status === 404 ? 'pass' : g.status === 0 ? 'info' : 'warn', g.status ? 'HTTP ' + g.status : 'No readable answer: ' + (g.err || 'blocked (CORS)') + '. Use curl for exact codes.', 'A webhook should only answer POST (405 otherwise).');
+  var fakeBody = JSON.stringify({ id: 'evt_sectest', object: 'event', type: 'checkout.session.completed', data: { object: { id: 'cs_sectest', client_reference_id: 'sectest' } } });
+  try { var r = await fetchT(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: fakeBody }, 12000);
+    rec(G, 'Unsigned POST', r.status === 400 || r.status === 401 || r.status === 403 ? 'pass' : r.status >= 200 && r.status < 300 ? 'crit' : 'info', 'HTTP ' + r.status, r.status >= 200 && r.status < 300 ? 'The endpoint accepted an event without a valid Stripe-Signature. Anyone could mark orders as paid. Verify with stripe.webhooks.constructEvent and the signing secret before doing anything.' : 'Expected 400 (invalid signature).'); }
+  catch (e) { rec(G, 'Unsigned POST', 'info', 'Browser could not read the answer (' + e.message + '): CORS or unreachable. From a terminal: curl -i -X POST -d \'{}\' ' + u); }
+  try { var r2 = await fetchT(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Stripe-Signature': 't=' + Math.floor(Date.now() / 1000) + ',v1=' + '0'.repeat(64) }, body: fakeBody }, 12000);
+    rec(G, 'POST with a wrong signature', r2.status >= 200 && r2.status < 300 ? 'crit' : r2.status === 400 || r2.status === 401 || r2.status === 403 ? 'pass' : 'info', 'HTTP ' + r2.status, 'Must be rejected before any database write.'); } catch (e) { /* CORS */ }
+}
+
+/* ───────── CODE AUDIT ───────── */
+var RULES = [
+  ['innerHTML / outerHTML assignment', 'fail', /\.(inner|outer)HTML\s*(\+?=)/, function (p) { return !/(^|\/)shared\/(dom|include)\.js$/.test(p) && !/\.html$/.test(p); }, 'Use html`` + mount() from shared/dom.js or DOM helpers (h()).'],
+  ['insertAdjacentHTML / document.write', 'fail', /insertAdjacentHTML\s*\(|document\.write(ln)?\s*\(/, function (p) { return !/(^|\/)shared\/(dom|include)\.js$/.test(p); }, 'Build nodes with createElement/textContent.'],
+  ['eval / new Function', 'fail', /\beval\s*\(|new\s+Function\s*\(/, null, 'Never run strings as code.'],
+  ['String timers', 'warn', /set(Timeout|Interval)\s*\(\s*['"`]/, null, 'Pass a function.'],
+  ['Inline on*= handler in HTML', 'warn', /<[a-z][^>]*\son(click|load|error|submit|change|mouseover|focus|input)\s*=/i, function (p) { return /\.html$/.test(p); }, 'Use addEventListener; it also lets you drop unsafe-inline from the CSP.'],
+  ['javascript: URL', 'fail', /(href|src|action)\s*=\s*["']\s*javascript:/i, null, 'Use a button + listener.'],
+  ['target=_blank without rel=noopener', 'info', /<a\b[^>]*target=["']_blank["'](?![^>]*noopener)[^>]*>/i, function (p) { return /\.html$/.test(p); }, 'Add rel="noopener noreferrer".'],
+  ['Plain http:// URL', 'warn', /["'`]http:\/\/(?!localhost|127\.0\.0\.1|www\.w3\.org|schema\.org|\$\{)[a-z0-9.-]+/i, null, 'Use https.'],
+  ['External script/CSS without integrity (SRI)', 'warn', /<(script|link)\b(?=[^>]*(?:src|href)=["']https?:\/\/)(?![^>]*integrity=)[^>]*>/i, function (p) { return /\.html$/.test(p); }, 'Self-host, or add integrity + crossorigin.'],
+  ['Import from a CDN at runtime', 'warn', /(import\s*\(|from\s+)['"]https:\/\/(esm\.sh|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|cdn\.skypack\.dev)[^'"]*/i, null, 'Supply-chain risk and CSP hole. Vendor the file into the repo and pin the version.'],
+  ['Weak PBKDF2 iteration count (<600000)', 'warn', /iterations\s*:\s*(\d{3,6})\b(?!\d)/, function (p, m) { return +m[1] < 600000; }, 'OWASP: 600000 for PBKDF2-HMAC-SHA256 (only relevant to the local test mode).'],
+  ['Math.random near token/id/secret', 'warn', /(token|secret|password|nonce|salt|session)[^\n]{0,60}Math\.random|Math\.random[^\n]{0,60}(token|secret|password|nonce|salt|session)/i, null, 'Use crypto.getRandomValues.'],
+  ['postMessage with "*"', 'warn', /postMessage\s*\([^)]*['"]\*['"]\s*\)/, null, 'Pass an explicit origin.'],
+  ['Password input without autocomplete', 'info', /<input\b(?=[^>]*type=["']password["'])(?![^>]*autocomplete)[^>]*>/i, function (p) { return /\.html$/.test(p); }, 'Add autocomplete="current-password" / "new-password".'],
+  ['document.cookie assignment', 'info', /document\.cookie\s*=/, null, 'Add Secure; SameSite=Lax; never store tokens in script-set cookies.'],
+  ['Disabled TLS / CSP meta', 'info', /http-equiv=["']Content-Security-Policy["']/i, function (p) { return /\.html$/.test(p); }, 'Prefer the HTTP header (frame-ancestors and report-uri do not work in a meta tag).']
+];
+var SECRETS = [
+  ['Stripe SECRET key', 'crit', /\b(sk|rk)_(live|test)_[A-Za-z0-9]{16,}/, 'Roll the key; keep it in the server environment.'],
+  ['Stripe webhook secret', 'crit', /\bwhsec_[A-Za-z0-9+\/=]{16,}/, 'Roll the secret.'],
+  ['Private key block', 'crit', /-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/, 'Remove and replace the key.'],
+  ['Supabase secret key', 'crit', /\bsb_secret_[A-Za-z0-9_-]{16,}/, 'Rotate it.'],
+  ['AWS access key', 'crit', /\bAKIA[0-9A-Z]{16}\b/, 'Rotate it.'],
+  ['Generic secret assignment', 'warn', /(secret|password|passwd|api[_-]?key|private[_-]?key)["']?\s*[:=]\s*["'][A-Za-z0-9_\-\/+=]{16,}["']/i, 'Check if this is a real credential.']
+];
+var NOSCAN = /(^|\/)(node_modules|\.git)(\/|$)/, TEXT = /\.(js|mjs|html|css|json|md|txt|toml|xml|webmanifest|log|env|conf|htaccess|yml|yaml|php|sql)$|(^|\/)\.[\w.-]+$/i, BINSENS = /\.(sql|sqlite3?|db|pem|key|p12|pfx|bak|dump|zip|7z|rar|tar|gz|tgz|swp|orig)$/i;
+function lineOf(t, idx) { var n = 1; for (var i = 0; i < idx; i++) if (t.charCodeAt(i) === 10) n++; return n; }
+function auditCode(files) {
+  var G = 'Code audit', paths = Object.keys(files).sort(), counts = {}, byPath = {};
+  function f(rule, st, p, line, ex, fix) { var k = rule + '|' + st; (counts[k] = counts[k] || { rule: rule, st: st, fix: fix, hits: [] }).hits.push(p + (line ? ':' + line : '') + (ex ? '  ' + short(ex, 70) : '')); }
+  paths.forEach(function (p) {
+    var low = p.toLowerCase(), base = low.split('/').pop();
+    if (/^\.env($|\.)/.test(base) && base !== '.env.example') f('Environment file in the project folder', 'crit', p, 0, '', 'Keep .env outside the published folder and in .gitignore; never deploy it.');
+    else if (base === '.env.example') f('.env.example present', 'info', p, 0, '', 'Fine if it holds no real values.');
+    if (/(^|\/)\.git\//.test(low) && !/^\.git\/?$/.test(low)) { if (!byPath['git']) { byPath['git'] = 1; f('.git folder inside the project', 'warn', p, 0, '', 'With publish="." and a drag-and-drop deploy it would be public; exclude it.'); } }
+    if (BINSENS.test(low)) f('Backup / dump / key-type file', 'fail', p, 0, '', 'Do not deploy; keep outside the web root.');
+    if (/\.(htpasswd|npmrc|pgpass|netrc)$/.test(low) || /^(id_rsa|id_ed25519)/.test(base)) f('Credential file', 'crit', p, 0, '', 'Remove it.');
+    if (/(^|\/)(CHANGES.*\.diff|BATCH.*NOTES|BATCHES-TEST|road-plan\.txt|all files\.txt)/i.test(p)) f('Working file that should not be published', 'warn', p, 0, '', 'Listed in docs/TODO.md as do-not-deploy; exclude from the publish folder.');
+    var t = files[p]; if (typeof t !== 'string') return;
+    var isDoc = /\.(md|txt|log)$/i.test(p) || /(^|\/)tools\/(file-admin|api|tree)\.html$/.test(p), isCode = /\.(js|mjs|html|json|toml|webmanifest)$/i.test(p);
+    SECRETS.forEach(function (s) { if (isDoc && s[0] !== 'Private key block') return; var m = s[2].exec(t); if (m) f(s[0], s[1], p, lineOf(t, m.index), m[0].slice(0, 6) + '…', s[3]); });
+    if (isCode && !/(^|\/)tools\/(file-admin|api|tree)\.html$/.test(p)) RULES.forEach(function (r) {
+      var rx = new RegExp(r[2].source, r[2].flags.replace('g', '') + 'g'), m, n = 0;
+      while ((m = rx.exec(t)) && n < 6) { if (!r[3] || r[3](p, m)) { f(r[0], r[1], p, lineOf(t, m.index), m[0], r[4]); n++; } if (m[0].length === 0) rx.lastIndex++; }
+    });
+  });
+  var order = { crit: 0, fail: 1, warn: 2, info: 3 };
+  Object.keys(counts).sort(function (a, b) { return order[counts[a].st] - order[counts[b].st]; }).forEach(function (k) { var c = counts[k]; rec(G, c.rule + ' (' + c.hits.length + ')', c.st, c.hits.slice(0, 8).join('\n') + (c.hits.length > 8 ? '\n… +' + (c.hits.length - 8) + ' more' : ''), c.fix); });
+  // config checks
+  var C = 'Config files', find = function (n) { for (var i = 0; i < paths.length; i++) if (paths[i] === n || paths[i].slice(-n.length - 1) === '/' + n) return paths[i]; return null; };
+  var gi = find('.gitignore'), giT = gi && files[gi];
+  if (!gi) rec(C, '.gitignore missing', 'warn', 'No .gitignore found in the scan (hidden files may have been skipped by the browser).', 'Add one with .env, .env.*, node_modules, *.sql, *.zip.');
+  else rec(C, '.gitignore ignores .env', /(^|\n)\s*\.env/.test(giT) ? 'pass' : 'fail', /(^|\n)\s*\.env/.test(giT) ? 'yes' : 'no .env rule', 'Add ".env" and ".env.*".');
+  var nt = find('netlify.toml'), ntT = nt && files[nt];
+  if (ntT) {
+    var pub = /publish\s*=\s*["']([^"']*)["']/.exec(ntT); rec(C, 'netlify.toml: publish directory', pub && pub[1] === '.' ? 'warn' : 'pass', 'publish = "' + (pub ? pub[1] : '(default)') + '"', 'publish="." deploys EVERYTHING in the repo (docs/, tools/, working files). Build a clean dist/ (tools/build.mjs) or add 404 redirects for them.');
+    var enforced = /Content-Security-Policy\s*=/.test(ntT.replace(/Content-Security-Policy-Report-Only/g, '')), ro = /Content-Security-Policy-Report-Only/.test(ntT);
+    rec(C, 'netlify.toml: CSP', enforced ? 'pass' : ro ? 'warn' : 'fail', enforced ? 'enforced' : ro ? 'Report-Only only: nothing is blocked' : 'none', 'Switch to enforcing once reports are clean (Hardening tab).');
+    ['X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy', 'X-Frame-Options|frame-ancestors', 'Strict-Transport-Security'].forEach(function (hn) { if (!new RegExp(hn, 'i').test(ntT)) rec(C, 'netlify.toml: ' + hn.split('|')[0] + ' not set', hn.indexOf('Strict') === 0 ? 'info' : 'warn', '', 'Add it in [[headers]] (Hardening tab).'); });
+    var protectsTools = /\/tools\/?\*?[\s\S]{0,200}?(status\s*=\s*404|force)/.test(ntT) || /from\s*=\s*["']\/tools/.test(ntT);
+    rec(C, 'netlify.toml: /tools and /docs blocked in production', protectsTools ? 'pass' : 'fail', protectsTools ? 'a rule for /tools exists' : 'no redirect/block for /tools/* or /docs/*', 'See the Hardening tab for the 404 rules.');
+  } else rec(C, 'netlify.toml', 'info', 'Not found in the scan.');
+  var cf = find('shared/config.js'), cT = cf && files[cf];
+  if (cT) {
+    var k = /supabaseAnonKey\s*:\s*['"]([^'"]+)/.exec(cT);
+    if (k) { var jd = jwtDecode(k[1]); rec(C, 'config.js Supabase key', /^sb_secret_/.test(k[1]) || (jd && jd.payload.role === 'service_role') ? 'crit' : 'pass', jd ? 'role=' + jd.payload.role : /^sb_publishable_/.test(k[1]) ? 'publishable key' : 'present', 'Only the anon/publishable key may be here.'); }
+    else rec(C, 'config.js Supabase key', 'info', 'empty (local mode)');
+    var bk = /backend\s*:\s*['"](\w+)/.exec(cT); if (bk) rec(C, 'config.js backend', 'info', bk[1] + (bk[1] === 'local' ? ' — accounts live only in this browser (test mode)' : ''));
+  }
+  var sw = find('sw.js'), swT = sw && files[sw];
+  if (swT) {
+    var shell = /SHELL\s*=\s*\[([\s\S]*?)\]/.exec(swT); if (shell && /tools\/|debug\.html|docs\//.test(shell[1])) rec(C, 'sw.js precaches admin/dev pages', 'warn', short(shell[1].match(/[^'"\s,]*(tools\/|debug\.html|docs\/)[^'"\s,]*/g).join(', '), 120), 'Do not cache dev pages for every visitor.');
+    rec(C, 'sw.js', /supabase\.co/.test(swT) ? 'pass' : 'info', /supabase\.co/.test(swT) ? 'mentions supabase.co (cross-origin bypass present)' : 'No Supabase/Stripe bypass: when you add them, let the SW ignore cross-origin and /auth /rest requests so tokens and API answers are never cached.', '');
+  }
+  rec(G, 'Audit finished', 'info', paths.length + ' files read (' + paths.filter(function (p) { return typeof files[p] === 'string'; }).length + ' as text).');
+}
+async function readFolder(handle, prefix, out, prog) {
+  for await (var pair of handle.entries()) {
+    var n = pair[0], hd = pair[1], p = prefix ? prefix + '/' + n : n; if (NOSCAN.test(p + '/')) { if (n === '.git' && !out['.git/']) out['.git/HEAD'] = 0; continue; }
+    if (hd.kind === 'directory') await readFolder(hd, p, out, prog);
+    else { var file = await hd.getFile(); out[p] = (TEXT.test(n) && file.size < 2e6) ? await file.text() : 0; prog.value++; }
+  }
+}
+async function codeAudit(any) {
+  var G = 'Code audit', prog = $out('codeProg'), files = {};
+  try {
+    prog.hidden = false; prog.removeAttribute('max'); prog.value = 0;
+    if (!any && window.showDirectoryPicker) { var dh = await window.showDirectoryPicker({ mode: 'read' }); await readFolder(dh, '', files, prog); }
+    else { var inp = $('#codeFiles'); inp.value = ''; var list = await new Promise(function (res) { inp.onchange = function () { res(inp.files); }; inp.click(); }); for (var i = 0; i < list.length; i++) { var fl = list[i], p = fl.webkitRelativePath || fl.name; p = p.indexOf('/') > 0 ? p.slice(p.indexOf('/') + 1) : p; if (NOSCAN.test(p + '/')) continue; files[p] = (TEXT.test(fl.name) && fl.size < 2e6) ? await fl.text() : 0; } }
+    prog.hidden = true; if (!Object.keys(files).length) { rec(G, 'Audit', 'skip', 'No files read.'); return; }
+    auditCode(files);
+  } catch (e) { prog.hidden = true; if (e && e.name !== 'AbortError') rec(G, 'Audit', 'fail', e.message); }
+}
+
+/* ───────── UTILITIES ───────── */
+function jwtUi() {
+  var t = $('#jwtIn').value, d = jwtDecode(t), box = $('#jwtOut'); box.hidden = false;
+  if (!d) { box.textContent = 'Not a valid JWT.'; return; }
+  var p = d.payload, note = [];
+  if (p.role === 'service_role') note.push('!! service_role: full access. Server only.'); if (p.role === 'anon') note.push('anon key: fine in the browser if RLS is on.');
+  if (p.exp) note.push('Expires: ' + new Date(p.exp * 1000).toISOString()); if (d.header.alg === 'none') note.push('!! alg=none');
+  box.textContent = JSON.stringify(d.header) + '\n' + JSON.stringify(p, null, 2) + '\n\n' + note.join('\n') + '\n(Signature not verified: decoding is not proof of validity.)';
+  $('#jwtIn').value = '';
+}
+function hdrUi() {
+  var G = 'Pasted headers', map = {}; $('#hdrIn').value.split(/\r?\n/).forEach(function (l) { var i = l.indexOf(':'); if (i > 0) map[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); });
+  if (!Object.keys(map).length) { rec(G, 'Headers', 'skip', 'Paste “Name: value” lines (curl -I output).'); return; }
+  analyzeHeaders(function (n) { return map[n] || null; }, $('#hdrHttps').checked, G, '');
+}
+function cspUi() { var v = $('#cspIn').value.trim(); if (!v) return; evalCsp(v.replace(/^content-security-policy(-report-only)?\s*:/i, ''), true, 'CSP evaluation'); }
+async function pbkdf() {
+  var G = 'Password hashing', it = Math.max(1000, Math.min(5e6, parseInt($('#pbIt').value, 10) || 100000));
+  if (!window.crypto || !crypto.subtle) { rec(G, 'PBKDF2', 'skip', 'Needs https or localhost.'); return; }
+  var km = await crypto.subtle.importKey('raw', enc('benchmark'), 'PBKDF2', false, ['deriveBits']), t0 = performance.now();
+  await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc('saltsaltsaltsalt'), iterations: it, hash: 'SHA-256' }, km, 256);
+  var ms = Math.round(performance.now() - t0); rec(G, it + ' iterations take ' + ms + ' ms on this device', it >= 600000 ? 'pass' : 'info', 'OWASP guidance for PBKDF2-HMAC-SHA256: 600000. ' + (it < 600000 ? 'About ' + Math.round(ms * 600000 / it) + ' ms at 600000 (an acceptable login delay below ~1000 ms).' : ''), '');
+}
+
+/* ───────── HARDENING ───────── */
+function harden() {
+  var sb = $('#hSb').value.trim().replace(/\/+$/, ''), st = $('#hSt').checked, esm = $('#hEsm').checked, inl = $('#hInl').checked, ws = sb.replace(/^https:/, 'wss:');
+  var scriptSrc = ["'self'"].concat(st ? ['https://js.stripe.com'] : []).concat(esm ? ['https://esm.sh'] : []);
+  var d = ["default-src 'self'", 'script-src ' + scriptSrc.join(' '), 'style-src ' + (inl ? "'self' 'unsafe-inline'" : "'self'"), "img-src 'self' data: blob:" + (st ? ' https://*.stripe.com' : '') + ' https://*.googleusercontent.com https://drive.google.com',
+    "font-src 'self' data:", 'connect-src ' + ["'self'"].concat(sb ? [sb, ws] : []).concat(st ? ['https://api.stripe.com'] : []).join(' '), "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'" + (st ? ' https://checkout.stripe.com' : ''), "frame-ancestors 'none'"];
+  if (st) d.push("frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com"); else d.push("frame-src 'self' https://drive.google.com");
+  d.push('upgrade-insecure-requests'); var csp = d.join('; ');
+  var net = ['# --- add to netlify.toml ---', '[[headers]]', '  for = "/*"', '  [headers.values]', '    Content-Security-Policy = "' + csp.replace(/"/g, '\\"') + '"', '    X-Content-Type-Options = "nosniff"', '    Referrer-Policy = "strict-origin-when-cross-origin"', '    Permissions-Policy = "geolocation=(), camera=(), microphone=(), payment=(' + (st ? 'self' : '') + ')"', '    Strict-Transport-Security = "max-age=31536000; includeSubDomains"', '', '[[headers]]', '  for = "/sw.js"', '  [headers.values]', '    Cache-Control = "no-cache"', '',
+    '# Dev-only paths: hide in production (force = true overrides existing files)'];
+  ['/tools/*', '/docs/*', '/shared/debug.html', '/road-plan.txt', '/netlify.toml', '/CHANGES*', '/BATCH*'].forEach(function (p) { net.push('[[redirects]]', '  from = "' + p + '"', '  to = "/offline.html"', '  status = 404', '  force = true', ''); });
+  net.push('# Better: set publish to a clean folder produced by tools/build.mjs instead of "."', '# Note: the Report-Only header in the current file must be removed when you enforce.', '# If you hide /docs/*, keep /docs/legal pages if any are linked from the site.');
+  var apa = ['# .htaccess (Laragon / Apache) — requires mod_headers, mod_rewrite', 'Options -Indexes', 'ServerSignature Off', '', '<IfModule mod_mime.c>', '  AddType application/manifest+json .webmanifest', '  AddType text/javascript .js .mjs', '</IfModule>', '', '<IfModule mod_headers.c>', '  Header always set X-Content-Type-Options "nosniff"', '  Header always set Referrer-Policy "strict-origin-when-cross-origin"', '  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"', '  Header always set Content-Security-Policy "' + csp.replace(/"/g, '\\"') + '"', '  # HSTS only when the request came over https', '  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == \'on\'"', '  <Files "sw.js">', '    Header set Cache-Control "no-cache"', '  </Files>', '</IfModule>', '',
+    '# Never serve dotfiles (except .well-known), env files, dumps, keys, diffs', '<FilesMatch "^\\.(?!well-known)|\\.(env|sql|sqlite3?|bak|dump|pem|key|diff|log|md|toml|lock)$|^(composer|package)(-lock)?\\.json$">', '  Require all denied', '</FilesMatch>', '# but versions.log is read by shared/pwa.js:', '<Files "versions.log">', '  Require all granted', '</Files>', '', '# Dev-only folders in production (remove these lines on your Laragon dev box):', '<IfModule mod_rewrite.c>', '  RewriteEngine On', '  RewriteRule ^(docs|tools)(/|$) - [R=404,L]', '  RewriteRule ^shared/debug\\.html$ - [R=404,L]', '  # Redirect http to https', '  RewriteCond %{HTTPS} off', '  RewriteCond %{HTTP_HOST} !^(localhost|127\\.0\\.0\\.1)', '  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]', '</IfModule>'];
+  var ngx = ['# nginx server block fragment', 'autoindex off;', 'server_tokens off;', 'add_header X-Content-Type-Options "nosniff" always;', 'add_header Referrer-Policy "strict-origin-when-cross-origin" always;', 'add_header Content-Security-Policy "' + csp.replace(/"/g, '\\"') + '" always;', 'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;', 'location = /sw.js { add_header Cache-Control "no-cache"; }', 'location ~ /\\.(?!well-known) { deny all; }', 'location ~* \\.(env|sql|sqlite3?|bak|dump|pem|key|diff|toml|lock)$ { deny all; }', 'location ~ ^/(docs|tools)/ { return 404; }', 'location = /shared/debug.html { return 404; }'];
+  $('#hCsp').textContent = csp; $('#hNet').textContent = net.join('\n'); $('#hApa').textContent = apa.join('\n'); $('#hNgx').textContent = ngx.join('\n');
+}
+
+/* ───────── wiring ───────── */
+var PANES = [['env', 'Environment'], ['probe', 'Live probe'], ['session', 'Session & storage'], ['supabase', 'Supabase'], ['stripe', 'Stripe'], ['code', 'Code audit'], ['tools', 'Utilities'], ['harden', 'Hardening']];
+var ACT = {
+  env: envTest, probe: probe, headers: headersTest, mixed: mixedTest, copyCurl: function () { var t = $('#curlBox').textContent; if (navigator.clipboard) navigator.clipboard.writeText(t); },
+  session: sessionInspect, forge: forge, forgeRestore: forgeRestore, xss: xssTest, sbAnon: sbAnon, sbUser: sbUser, sbFromConfig: sbFromConfig,
+  stKey: stKey, stSig: stSig, stHook: stHook, code: function () { return codeAudit(false); }, codeAny: function () { return codeAudit(true); },
+  jwt: jwtUi, hdr: hdrUi, csp: cspUi, pbkdf: pbkdf, harden: harden
+};
+function showPane(id) {
+  var tabs = $('#tabs'); tabs.replaceChildren();
+  PANES.forEach(function (p) { tabs.appendChild(h('button', { type: 'button', role: 'tab', 'aria-selected': p[0] === id ? 'true' : 'false', text: p[1], on: { click: function () { showPane(p[0]); } } })); });
+  var box = $('#panes'); box.replaceChildren(document.getElementById('p-' + id).content.cloneNode(true));
+  if (id === 'probe') { if (/^https?:/.test(location.protocol)) $('#pUrl').value = location.origin + '/'; else $('#pUrl').placeholder = 'https://your-site.example/ (needs http/https)'; $('#curlBox').textContent = curlText(); $('#pUrl').addEventListener('input', function () { $('#curlBox').textContent = curlText(); }); }
+  if (id === 'env') envTest();
+  if (id === 'harden') harden();
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest ? ev.target.closest('[data-act]') : null; if (!b || !ACT[b.getAttribute('data-act')]) return;
+  b.disabled = true; var done = function () { b.disabled = false; };
+  Promise.resolve().then(function () { return ACT[b.getAttribute('data-act')](); }).catch(function (e) { rec('Error', b.getAttribute('data-act'), 'fail', e && e.message ? e.message : String(e)); }).then(done, done);
+});
+$('#bCopy').addEventListener('click', function () { var t = toMarkdown(); if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () { save('security-report.md', t, 'text/markdown'); }); else save('security-report.md', t, 'text/markdown'); });
+$('#bDl').addEventListener('click', function () { save('security-report.json', JSON.stringify({ generated: new Date().toISOString(), origin: location.origin, results: R }, null, 1), 'application/json'); });
+$('#bClear').addEventListener('click', function () { R = []; renderReport(); });
+$('#sRep').addEventListener('change', renderReport);
+showPane('env');
+})();
+</script>
+</body>
+</html>

@@ -202,7 +202,8 @@ const TESTS = [];
 const DEEP = new Set(['Curriculum links (every app, every level)']);
 const LATEST = new Set(['Deployment fingerprint (are the Batch 1 files live?)', 'Version (footer, log, fallbacks)', 'Service worker and caches',
   'Registry (apps.json is the only list of apps)', 'Manifests (start_url, icons, shortcuts)', 'Curriculum links, quick sample',
-  'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Back link (contact, legal, profile)', 'Browser state and errors']);
+  'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Back link (contact, legal, profile)', 'Browser state and errors',
+  'Merged files: install.js into ui.js, palette.js into config.js']);
 function test(batch, name, fn) { TESTS.push({ batch, name, fn, deep: DEEP.has(name), latest: LATEST.has(name) }); }
 
 /* ── Batch 1 ── */
@@ -454,6 +455,83 @@ test(2, 'Back link (contact, legal, profile)', async () => {
   info('Manual: open a lesson, click "Contact" in the footer, then the back link: you should land on the same lesson.');
 });
 
+test(5, 'Merged files: install.js into ui.js, palette.js into config.js', async () => {
+  // 1. the old files are gone, the new homes have the code
+  for (const f of ['/shared/install.js', '/shared/palette.js']) {
+    const gone = !(await exists(f));
+    check(gone, `${f} is no longer published`, `${f} is still published (move it to _dev/: nothing uses it any more)`, 'warn');
+  }
+  const uiSrc = await getText('/shared/ui.js'), cfgSrc = await getText('/shared/config.js');
+  check(/export function initInstallButton/.test(uiSrc), 'ui.js exports initInstallButton', 'ui.js does not export initInstallButton');
+  check(/export function applyCardPalettes/.test(cfgSrc) && /export function cardTokens/.test(cfgSrc) && /export function hexToRgb/.test(cfgSrc), 'config.js exports the palette functions', 'config.js lacks the palette functions');
+  check(!/^\s*import\b[^\n]*['"]\.\/(install|palette)\.js['"]/m.test(uiSrc + '\n' + cfgSrc), 'ui.js and config.js do not import the old files', 'ui.js or config.js still imports install.js / palette.js');
+
+  // 2. the modules load and nothing was lost
+  let ui, cfg;
+  try { ui = await import('/shared/ui.js'); } catch (e) { return fail('shared/ui.js cannot be loaded: ' + (e.message || e)); }
+  try { cfg = await import('/shared/config.js'); } catch (e) { return fail('shared/config.js cannot be loaded: ' + (e.message || e)); }
+  const lost = ['initHeader', 'initTheme', 'initLang', 'announce', 'externalAppLink', 'initBackLink', 'initInstallButton'].filter((n) => typeof ui[n] !== 'function');
+  check(!lost.length, 'ui.js still exports the header helpers and initInstallButton', 'ui.js lost: ' + lost.join(', '));
+  check(typeof cfg.loadApps === 'function' && typeof cfg.getApp === 'function' && cfg.CONFIG && typeof cfg.CONFIG.siteUrl === 'string', 'config.js still has CONFIG, loadApps, getApp', 'config.js lost CONFIG, loadApps or getApp');
+  const apps = await cfg.loadApps();
+  check(Array.isArray(apps) && apps.length > 0 && Array.isArray(window.APPS), `loadApps() returns ${apps.length} apps and sets window.APPS`, 'loadApps() returned no apps');
+
+  // 3. palette maths (effect of the merge on the hub card colours)
+  const c1 = cfg.hexToRgb('#abc'), c2 = cfg.hexToRgb('nonsense');
+  check(c1.r === 170 && c1.g === 187 && c1.b === 204, 'hexToRgb expands #abc', 'hexToRgb(#abc) gave ' + JSON.stringify(c1));
+  check(c2.r === 60 && c2.g === 50 && c2.b === 40, 'hexToRgb falls back on bad input', 'hexToRgb fallback changed: ' + JSON.stringify(c2));
+  check(cfg.getHue(255, 0, 0) === 0 && cfg.getHue(0, 255, 0) === 120 && cfg.getHue(0, 0, 255) === 240, 'getHue: red 0, green 120, blue 240', 'getHue gives wrong hues');
+  check(Math.abs(cfg.getLuminance(255, 255, 255) - 1) < 0.001 && cfg.getLuminance(0, 0, 0) === 0, 'getLuminance: white 1, black 0', 'getLuminance gives wrong values');
+  const tl = cfg.cardTokens('#336699', false), td = cfg.cardTokens('#336699', true);
+  check(tl.r === 51 && tl.g === 102 && tl.b === 153 && tl.opacity > 0 && tl.opacity <= 0.22 && td.opacity >= tl.opacity && td.opacityHover <= 0.40, 'cardTokens: colour parts, opacity caps, dark mode not lighter', 'cardTokens gave ' + JSON.stringify({ tl, td }));
+  const host = document.createElement('div'), card = document.createElement('div');
+  card.className = 'app-card'; card.setAttribute('data-card-id', 't-x'); host.appendChild(card);
+  const items = [{ id: 't-x', lightModePalette: { accent: '#336699', iconBg: '#eef' }, darkModePalette: { accent: '#99ccff' } }];
+  cfg.applyCardPalettes('light', { root: host, items });
+  check(card.style.getPropertyValue('--card-accent') === '#336699' && card.style.getPropertyValue('--card-accent-r') === '51' && card.style.getPropertyValue('--card-icon-bg') === '#eef', 'applyCardPalettes (light) sets the card variables', 'light variables wrong: ' + card.getAttribute('style'));
+  cfg.applyCardPalettes('dark', { root: host, items });
+  check(card.style.getPropertyValue('--card-accent') === '#99ccff' && card.style.getPropertyValue('--card-icon-bg') === '', 'applyCardPalettes (dark) switches colour and clears the icon background', 'dark variables wrong: ' + card.getAttribute('style'));
+
+  // 4. install button behaviour (effect of the merge on every page header)
+  const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
+  if (standalone) info('Install button test skipped: this page runs as an installed app (the button hides itself there).');
+  else {
+    const btn = document.createElement('button'); btn.id = 'install-btn'; btn.hidden = true; document.body.appendChild(btn);
+    const before = window.__partialsLoaded; window.__partialsLoaded = true;
+    const ev = new Event('beforeinstallprompt'); ev.prompt = () => {}; ev.userChoice = Promise.resolve({ outcome: 'dismissed' });
+    window.dispatchEvent(ev);
+    ui.initInstallButton();
+    check(btn.hidden === false && btn.dataset.i18n === 'nav.install', 'install button appears when the browser offers installation', `install button did not appear (hidden=${btn.hidden}, key=${btn.dataset.i18n})`);
+    window.dispatchEvent(new Event('appinstalled'));
+    check(btn.hidden === true, 'install button hides after "appinstalled"', 'install button stayed visible after "appinstalled"');
+    btn.remove(); window.__partialsLoaded = before;
+  }
+
+  // 5. every page, lesson sample and generator uses the new imports
+  const pages = ['/index.html', '/arabic/index.html', '/philo/index.html', '/contact.html', '/privacyPolicy.html', '/termsOfUse.html', '/profile.html',
+    '/philo/assets/js/reference.js', '/tools/add-app.html', '/tools/lesson-generator.html',
+    '/arabic/general/catCommunication/module1/AH_GEN_communication_module1_lesson1.html',
+    '/arabic/y1s/catCommunication/module1/AH_1SY_communication_module1_lesson1.html',
+    '/philo/y3s/eco/module1/submodule1/lesson1/PhiH_3SY_secEco_module1_submodule1_lesson1.html'];
+  for (const p of pages) {
+    let t; try { t = await getText(p); } catch (e) { info(`${p}: not checked (${e.message})`); continue; }
+    const stale = t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*|<!--)/.test(l) && /\/shared\/(install|palette)\.js/.test(l));
+    const calls = /initInstallButton\(/.test(t);
+    const okImport = !calls || /initInstallButton[^\n]*from\s*['"]\/shared\/ui\.js['"]/.test(t) || /import\s*\{[^}]*initInstallButton[^}]*\}\s*from\s*['"]\/shared\/ui\.js['"]/.test(t);
+    check(!stale.length && okImport, `${p}: imports are up to date`, `${p}: ${stale.length ? 'still references install.js / palette.js' : 'initInstallButton is not imported from /shared/ui.js'}`);
+  }
+  const home = await getText('/index.html');
+  check(/import\s*\{[^}]*applyCardPalettes[^}]*\}\s*from\s*['"]\/shared\/config\.js['"]/.test(home), '/index.html imports applyCardPalettes from config.js', '/index.html does not import applyCardPalettes from /shared/config.js');
+  check(/initInstallButton[^\n]*from\s*'\/shared\/ui\.js'/.test(await getText('/tools/lesson-generator.html')), 'the lesson generator writes the new import (new lessons are correct)', 'the lesson generator still writes the old import');
+
+  // 6. service worker list and change log
+  const sw = await swSource(), shell = shellOf(sw);
+  check(!shell.some((x) => /\/shared\/(install|palette)\.js$/.test(x)), 'sw.js SHELL no longer lists install.js / palette.js', 'sw.js SHELL still lists a removed file (the worker would try to cache a 404)');
+  check(shell.includes('/shared/ui.js') && shell.includes('/shared/config.js'), 'sw.js SHELL lists ui.js and config.js', 'sw.js SHELL lacks ui.js or config.js (offline start would break)');
+  check(/Fewer shared files: install\.js/.test(await getText('/versions.log')), 'versions.log has the entry for this change', 'versions.log has no entry for the install/palette merge', 'warn');
+  info('Manual: on the hub the app cards keep their colours in light and dark mode; on a lesson page the header shows (and Chrome offers) the install button; reload once offline and the hub still opens.');
+});
+
 test(1, 'Headers and cache policy', async () => {
   const h = async (u) => { try { return await fetch(u, { cache: 'no-store' }); } catch { return null; } };
   const dbg = await h('/shared/debug.html');
@@ -665,7 +743,7 @@ test(4, 'Safe rendering helper (shared/dom.js)', async () => {
 });
 
 test(4, 'No direct innerHTML in page code', async () => {
-  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/account.js', '/shared/pwa.js', '/shared/ui.js', '/shared/install.js'];
+  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/account.js', '/shared/pwa.js', '/shared/ui.js', ];
   for (const f of files) {
     let t; try { t = await getText(f); } catch (e) { warn(`${f}: ${e.message}`); continue; }
     const hits = t.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\s*\(/.test(l) && !/^\s*(\/\/|\*)/.test(l));

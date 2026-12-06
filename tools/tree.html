@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Edu Dash — Folder tree (admin tool)</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f1eb; --fg:#1e293b; --card:#fff; --line:#cfc8bd; --muted:#4b5b6c; --accent:#1d4ed8; --ok:#14612f; --err:#a11919; --warn:#8a5a00; --sel:#dbe7ff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171a20; --fg:#e2e4ea; --card:#23262f; --line:#454952; --muted:#b0b5c2; --accent:#9cc2ff; --ok:#7bd88f; --err:#ff9b9b; --warn:#f0c36a; --sel:#2b3a5c; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+h1 { margin:.2rem 0 .3rem; font-size:1.5rem; } h2 { font-size:1.05rem; margin:0 0 .5rem; } h3 { font-size:.95rem; margin:.8rem 0 .3rem; }
+.muted { color: var(--muted); } code { font-size:.9em; }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.9rem 1.1rem; margin:.9rem 0; }
+button { font:inherit; font-weight:600; padding:.45rem .9rem; border-radius:8px; border:1.5px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+@media (prefers-color-scheme: dark) { button { color:#0b1220; } }
+button.secondary { background:transparent; color:var(--accent); }
+button[disabled] { opacity:.5; cursor:not-allowed; }
+input[type=text], select { padding:.42rem .6rem; border:1.5px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.bar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.4rem 0; }
+.bar label { font-size:.85rem; font-weight:600; }
+.grow { flex:1 1 220px; min-width:160px; }
+.drop { border:2px dashed var(--line); border-radius:10px; padding:.7rem; text-align:center; color:var(--muted); }
+.drop.over { border-color:var(--accent); background:var(--sel); }
+.status { padding:.5rem .8rem; border-radius:8px; border:1px solid var(--line); margin:.5rem 0; min-height:2.2rem; white-space:pre-wrap; }
+.status.ok { border-color:var(--ok); color:var(--ok); } .status.err { border-color:var(--err); color:var(--err); }
+progress { width:100%; height:.6rem; }
+.tabs { display:flex; flex-wrap:wrap; gap:.3rem; border-bottom:1px solid var(--line); margin-bottom:.6rem; }
+.tabs button { background:transparent; color:var(--fg); border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; font-weight:500; }
+.tabs button[aria-selected=true] { background:var(--bg); border-color:var(--line); color:var(--accent); font-weight:700; }
+.split { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap:1rem; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+#tree { margin:0; padding:0; list-style:none; max-height:70vh; overflow:auto; font:13.5px/1.35 ui-monospace,Consolas,monospace; border:1px solid var(--line); border-radius:8px; padding:.4rem; background:var(--bg); }
+#tree ul { list-style:none; margin:0; padding-inline-start:1.1rem; border-inline-start:1px dotted var(--line); }
+.row { display:flex; gap:.4rem; align-items:baseline; width:100%; text-align:start; background:transparent; border:0; color:var(--fg); padding:.1rem .3rem; border-radius:5px; font:inherit; font-weight:400; cursor:pointer; }
+.row:hover { background:var(--sel); } .row[aria-current=true] { background:var(--sel); outline:1px solid var(--accent); }
+.row .tw { width:1em; flex:none; color:var(--muted); } .row .nm { flex:1 1 auto; word-break:break-all; }
+.row .sz { color:var(--muted); flex:none; font-size:.85em; } .row.dir .nm { font-weight:700; } .row.skip .nm { color:var(--muted); font-style:italic; }
+.bdg { font-size:.7rem; font-weight:700; padding:0 .35rem; border-radius:6px; border:1px solid currentColor; flex:none; }
+.bdg.err { color:var(--err); } .bdg.warn { color:var(--warn); } .bdg.info { color:var(--muted); }
+pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:.7rem; overflow:auto; max-height:60vh; font-size:.8rem; white-space:pre; margin:.3rem 0; }
+table { border-collapse:collapse; width:100%; font-size:.85rem; } td,th { text-align:start; padding:.25rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+td.n, th.n { text-align:end; font-variant-numeric:tabular-nums; }
+.kv { display:grid; grid-template-columns:max-content 1fr; gap:.15rem .8rem; font-size:.88rem; } .kv dt { color:var(--muted); } .kv dd { margin:0; word-break:break-all; }
+.issue { padding:.35rem 0; border-bottom:1px solid var(--line); font-size:.88rem; } .issue button.link { background:none; border:0; color:var(--accent); padding:0; font-weight:500; text-decoration:underline; text-align:start; word-break:break-all; }
+img.pv { max-width:100%; max-height:240px; border:1px solid var(--line); border-radius:6px; background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/16px 16px; }
+.skip { position:absolute; inset-inline-start:-999px; } .skip:focus { inset-inline-start:.5rem; top:.5rem; background:var(--card); padding:.4rem; z-index:9; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <h1>Folder tree — admin tool</h1>
+  <p class="muted">One file. Works offline: double-click it (<code>file://</code>) or open it on Laragon (<code>http://edu-dash.test/tools/tree.html</code>).
+    It scans, inspects and shows the tree of the project root. Nothing is uploaded and nothing is changed. Admin only: do not link it from the public site.</p>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">1. Scan the root</h2>
+    <div class="bar">
+      <button id="bPick" type="button">Choose folder…</button>
+      <button id="bPickAny" type="button" class="secondary">Choose folder (any browser)</button>
+      <input id="fAny" type="file" webkitdirectory multiple hidden>
+      <label for="iSkip">Don't open:</label>
+      <input id="iSkip" type="text" value="node_modules,.git" size="22" aria-describedby="skipHint">
+    </div>
+    <div id="drop" class="drop" tabindex="0">…or drag the root folder here</div>
+    <p class="muted" id="skipHint" style="font-size:.82rem;margin:.3rem 0">Skipped folders are listed but not opened (faster). “Choose folder” needs Chrome/Edge/Opera; the “any browser” button also works in Firefox and Safari.</p>
+    <div class="bar">
+      <label for="iUrl">From a server (Laragon / any http):</label>
+      <input id="iUrl" type="text" class="grow" placeholder="http://edu-dash.test/" spellcheck="false">
+      <button id="bList" type="button" class="secondary">Read directory listing</button>
+      <button id="bCrawl" type="button" class="secondary">Crawl from index.html</button>
+    </div>
+    <p class="muted" style="font-size:.82rem;margin:.1rem 0">Listing = Apache/Laragon “Index of” pages (needs <code>Options +Indexes</code>). Crawl follows <code>href</code>, <code>src</code>, <code>import</code>, <code>url()</code> and quoted paths from <code>/index.html</code>, so it also works on hosts without listings, and shows only what is reachable. Server scans work only over http(s), from the same origin (or a host that sends CORS headers).</p>
+    <progress id="prog" max="100" value="0" hidden></progress>
+    <div id="status" class="status" role="status" aria-live="polite">No folder scanned yet.</div>
+  </section>
+
+  <section id="result" hidden aria-labelledby="s2">
+    <h2 id="s2">2. Result</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="tree">Tree</button>
+      <button role="tab" aria-selected="false" data-tab="text">Text / export</button>
+      <button role="tab" aria-selected="false" data-tab="stats">Statistics</button>
+      <button role="tab" aria-selected="false" data-tab="issues">Inspection <span id="issueCount"></span></button>
+    </div>
+
+    <div data-pane="tree">
+      <div class="bar">
+        <label for="iFilter">Filter:</label>
+        <input id="iFilter" type="text" class="grow" placeholder="name or path; /regex/i also works" spellcheck="false">
+        <label for="sSort">Sort:</label>
+        <select id="sSort"><option value="name">name</option><option value="size">size</option><option value="mtime">newest</option><option value="ext">type</option></select>
+        <button id="bExpand" type="button" class="secondary">Expand all</button>
+        <button id="bCollapse" type="button" class="secondary">Collapse</button>
+      </div>
+      <div class="split">
+        <ul id="tree" role="tree" aria-label="Folder tree"></ul>
+        <div id="inspect" aria-live="polite"><p class="muted">Select a file or folder to inspect it.</p></div>
+      </div>
+    </div>
+
+    <div data-pane="text" hidden>
+      <div class="bar">
+        <label for="sFmt">Format:</label>
+        <select id="sFmt"><option value="ascii">ASCII tree</option><option value="md">Markdown list</option><option value="paths">Paths (one per line)</option><option value="csv">CSV (path,type,bytes,modified)</option><option value="json">JSON</option></select>
+        <label><input id="cFiles" type="checkbox" checked> files</label>
+        <label for="iDepth">Max depth:</label><input id="iDepth" type="text" value="" size="3" placeholder="all">
+        <button id="bCopy" type="button" class="secondary">Copy</button>
+        <button id="bSave" type="button" class="secondary">Download</button>
+      </div>
+      <pre id="out" tabindex="0"></pre>
+    </div>
+
+    <div data-pane="stats" hidden><div id="stats"></div></div>
+
+    <div data-pane="issues" hidden>
+      <div class="bar">
+        <button id="bInspect" type="button">Run inspection</button>
+        <label for="sSev">Show:</label>
+        <select id="sSev"><option value="">all</option><option value="err">errors</option><option value="warn">warnings</option><option value="info">notes</option></select>
+        <label for="iWeb">Web root inside the scan:</label><input id="iWeb" type="text" size="26" placeholder="auto (folder with apps.json)">
+      </div>
+      <p class="muted" style="font-size:.82rem">Checks: references to missing files (HTML, CSS, JS imports, <code>sw.js</code> SHELL, <code>apps.json</code>) — including wrong upper/lower case, which works on Windows/Laragon and breaks on Netlify (Linux); secrets and private files (<code>.env</code>, <code>.git</code>, keys, dumps); working files that must not be deployed; empty or huge files; risky names; unreferenced assets.</p>
+      <progress id="prog2" max="100" value="0" hidden></progress>
+      <div id="issues"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function h(tag, attrs) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'on') { for (var ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); } else e.setAttribute(k, attrs[k]); }
+  for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null || c === false) continue; e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
+  return e;
+}
+var fmtSize = function (b) { if (!b && b !== 0) return ''; if (b < 1024) return b + ' B'; var u = ['KB','MB','GB','TB'], i = -1; do { b /= 1024; i++; } while (b >= 1024 && i < 3); return b.toFixed(b < 10 ? 1 : 0) + ' ' + u[i]; };
+var fmtDate = function (t) { if (!t) return ''; var d = new Date(t); return isNaN(d) ? '' : d.toISOString().slice(0, 16).replace('T', ' '); };
+var extOf = function (n) { var m = /\.([A-Za-z0-9]+)$/.exec(n); return m ? m[1].toLowerCase() : ''; };
+var TEXT_EXT = 'html htm js mjs css json webmanifest txt md toml log diff xml svg csv yml yaml ini conf htaccess env php sql map'.split(' ');
+var IMG_EXT = 'png jpg jpeg gif webp svg ico bmp avif'.split(' ');
+var isText = function (n) { var e = extOf(n.name); return TEXT_EXT.indexOf(e) >= 0 || /^\.(env|htaccess|gitignore|gitattributes|editorconfig)/.test(n.name) || n.name === 'LICENSE'; };
+
+/* ───────── model ───────── */
+var root = null, byPath = new Map(), lower = new Map(), src = { kind: '', label: '', base: '' }, sel = null, filterFn = null, issues = [], expandAll = false;
+
+function node(name, dir, parent) {
+  return { name: name, dir: dir, parent: parent || null, children: dir ? [] : null, size: 0, mtime: 0, open: false, limit: 300,
+           path: '', skipped: false, file: null, handle: null, url: null, nFiles: 0, nDirs: 0, flags: [] };
+}
+function ensureDir(parent, name) {
+  for (var i = 0; i < parent.children.length; i++) if (parent.children[i].dir && parent.children[i].name === name) return parent.children[i];
+  var d = node(name, true, parent); parent.children.push(d); return d;
+}
+function addFile(rootN, parts, meta) {
+  var cur = rootN;
+  for (var i = 0; i < parts.length - 1; i++) cur = ensureDir(cur, parts[i]);
+  var n = node(parts[parts.length - 1], false, cur);
+  for (var k in meta) n[k] = meta[k];
+  cur.children.push(n); return n;
+}
+function skipList() { return $('#iSkip').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean); }
+
+function finalize(name) {
+  root.name = name || root.name || '(root)';
+  byPath = new Map(); lower = new Map();
+  (function walk(n, path) {
+    n.path = path;
+    if (path) { byPath.set(path, n); var l = path.toLowerCase(); if (!lower.has(l)) lower.set(l, []); lower.get(l).push(n); }
+    if (n.dir) {
+      n.size = 0; n.nFiles = 0; n.nDirs = 0; n.mtime = n.mtime || 0;
+      n.children.forEach(function (c) {
+        walk(c, path ? path + '/' + c.name : c.name);
+        n.size += c.size; if (c.dir) { n.nDirs += 1 + c.nDirs; n.nFiles += c.nFiles; } else n.nFiles++;
+        if (c.mtime > n.mtime) n.mtime = c.mtime;
+      });
+    }
+  })(root, '');
+  sortAll(root);
+  root.open = true;
+  var pick = $('#iWeb'); if (!pick.value) pick.value = '';
+}
+function cmp(a, b) {
+  if (a.dir !== b.dir) return a.dir ? -1 : 1;
+  var k = $('#sSort').value;
+  if (k === 'size' && a.size !== b.size) return b.size - a.size;
+  if (k === 'mtime' && a.mtime !== b.mtime) return b.mtime - a.mtime;
+  if (k === 'ext') { var x = extOf(a.name), y = extOf(b.name); if (x !== y) return x < y ? -1 : 1; }
+  return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0;
+}
+function sortAll(n) { if (!n.dir) return; n.children.sort(cmp); n.children.forEach(sortAll); }
+
+/* ───────── status ───────── */
+function say(msg, cls) { var s = $('#status'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function progress(el, v, max) { el.hidden = v == null; if (v != null) { el.max = max || 100; el.value = v; } }
+
+/* ───────── scanners ───────── */
+var count = 0;
+async function scanHandle(dh, n, skips) {
+  for await (var pair of dh.entries()) {
+    var name = pair[0], hd = pair[1];
+    if (hd.kind === 'directory') {
+      var d = node(name, true, n); n.children.push(d);
+      if (skips.indexOf(name) >= 0) d.skipped = true; else await scanHandle(hd, d, skips);
+    } else {
+      var f = node(name, false, n); n.children.push(f);
+      try { var file = await hd.getFile(); f.size = file.size; f.mtime = file.lastModified; f.file = file; } catch (e) { f.flags.push('unreadable'); }
+      if (++count % 100 === 0) say('Scanning… ' + count + ' files'); 
+    }
+  }
+}
+async function pickFs() {
+  if (!window.showDirectoryPicker) { say('This browser has no folder picker. Use “Choose folder (any browser)” or drag the folder here.', 'err'); return; }
+  try {
+    var dh = await window.showDirectoryPicker({ mode: 'read' });
+    count = 0; say('Scanning…'); root = node(dh.name, true); await scanHandle(dh, root, skipList());
+    src = { kind: 'folder', label: dh.name, base: '' }; done(dh.name);
+  } catch (e) { if (e && e.name !== 'AbortError') say('Could not read the folder: ' + e.message, 'err'); }
+}
+function fromFileList(files) {
+  var skips = skipList(); root = node('', true); var rname = '';
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], rel = f.webkitRelativePath || f.name, parts = rel.split('/');
+    if (!rname) rname = parts[0];
+    parts = parts.slice(1); if (!parts.length) continue;
+    var sk = -1; for (var j = 0; j < parts.length - 1; j++) if (skips.indexOf(parts[j]) >= 0) { sk = j; break; }
+    if (sk >= 0) { var dd = root; for (var q = 0; q <= sk; q++) dd = ensureDir(dd, parts[q]); dd.skipped = true; continue; }
+    addFile(root, parts, { size: f.size, mtime: f.lastModified, file: f });
+  }
+  src = { kind: 'folder', label: rname, base: '' }; done(rname);
+}
+function readEntries(dirEntry) {
+  return new Promise(function (res) {
+    var rd = dirEntry.createReader(), all = [];
+    (function next() { rd.readEntries(function (b) { if (!b.length) res(all); else { all = all.concat(b); next(); } }, function () { res(all); }); })();
+  });
+}
+async function scanEntry(en, n, skips) {
+  var list = await readEntries(en);
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i];
+    if (e.isDirectory) { var d = node(e.name, true, n); n.children.push(d); if (skips.indexOf(e.name) >= 0) d.skipped = true; else await scanEntry(e, d, skips); }
+    else { var f = node(e.name, false, n); n.children.push(f);
+      await new Promise(function (r) { e.file(function (file) { f.size = file.size; f.mtime = file.lastModified; f.file = file; r(); }, function () { r(); }); });
+      if (++count % 100 === 0) say('Scanning… ' + count + ' files'); }
+  }
+}
+async function onDrop(ev) {
+  ev.preventDefault(); $('#drop').classList.remove('over');
+  var it = ev.dataTransfer && ev.dataTransfer.items && ev.dataTransfer.items[0];
+  var en = it && it.webkitGetAsEntry && it.webkitGetAsEntry();
+  if (!en || !en.isDirectory) { say('Drop a folder, not a file.', 'err'); return; }
+  count = 0; say('Scanning…'); root = node(en.name, true); await scanEntry(en, root, skipList());
+  src = { kind: 'folder', label: en.name, base: '' }; done(en.name);
+}
+
+/* server: directory listing */
+function baseUrl() {
+  var v = $('#iUrl').value.trim();
+  if (!v && /^https?:/.test(location.protocol)) v = new URL('../', location.href).href;
+  if (!/^https?:\/\//i.test(v)) return null;
+  return v.endsWith('/') ? v : v + '/';
+}
+async function listDir(url, n, skips, depth) {
+  var res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+  var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+  var links = $$('a[href]', doc), seen = 0, subs = [];
+  links.forEach(function (a) {
+    var href = a.getAttribute('href');
+    if (!href || href[0] === '?' || href[0] === '#' || /^(https?:|mailto:|\/)/i.test(href) || href.indexOf('../') === 0) return;
+    var dir = /\/$/.test(href), name; try { name = decodeURIComponent(href.replace(/\/$/, '')); } catch (e) { name = href.replace(/\/$/, ''); }
+    if (!name || name.indexOf('/') >= 0) return;
+    var row = a.closest('tr'), txt = row ? row.textContent : (a.nextSibling ? String(a.nextSibling.textContent).split('\n')[0] : '');
+    var dm = /(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(txt), sm = /\s(\d+(?:\.\d+)?[KMG]?)\s*$/.exec(txt.trim() ? ' ' + txt.replace(/\s+/g, ' ').trim() : '');
+    var c = node(name, dir, n); n.children.push(c); seen++;
+    if (dm) c.mtime = Date.parse(dm[1] + 'T' + dm[2] + ':00');
+    if (!dir && sm) { var m = /^([\d.]+)([KMG]?)$/.exec(sm[1]); if (m) c.size = Math.round(parseFloat(m[1]) * ({ '': 1, K: 1024, M: 1048576, G: 1073741824 })[m[2]]); }
+    c.url = new URL(href, url).href;
+    if (dir) { if (skips.indexOf(name) >= 0) c.skipped = true; else subs.push(c); }
+  });
+  if (!seen && depth === 0) throw new Error('No listing found at ' + url + '. Directory listing is probably disabled: use “Crawl from index.html”.');
+  for (var i = 0; i < subs.length; i++) { say('Reading ' + subs[i].url); await listDir(subs[i].url, subs[i], skips, depth + 1); }
+}
+async function scanListing() {
+  var b = baseUrl(); if (!b) { say('Enter an http(s) address, for example http://edu-dash.test/ (not possible from file://).', 'err'); return; }
+  try { root = node(new URL(b).host, true); root.url = b; await listDir(b, root, skipList(), 0); src = { kind: 'listing', label: b, base: b }; done(root.name); }
+  catch (e) { say('Listing failed: ' + e.message + (location.protocol === 'file:' ? '\nfile:// pages cannot fetch http addresses reliably.' : ''), 'err'); }
+}
+
+/* server: crawl */
+var CRAWL_EXT = 'html htm js mjs css json png jpg jpeg gif svg webp ico webmanifest txt md woff woff2 pdf xml'.split(' ');
+function extractRefs(text, ext) {
+  var out = [], m, re;
+  function push(s) { if (!s) return; s = s.trim(); if (!s || /^(https?:|\/\/|mailto:|tel:|data:|javascript:|blob:|#)/i.test(s) || s.indexOf('${') >= 0 || s.indexOf('{{') >= 0) return; out.push(s); }
+  if (ext === 'html' || ext === 'htm') { re = /\b(?:src|href|data-include|poster|action)\s*=\s*["']([^"']+)["']/gi; while ((m = re.exec(text))) push(m[1]); }
+  if (ext === 'css' || ext === 'html' || ext === 'htm') { re = /url\(\s*["']?([^"')]+)["']?\s*\)/gi; while ((m = re.exec(text))) push(m[1]); re = /@import\s+["']([^"']+)["']/gi; while ((m = re.exec(text))) push(m[1]); }
+  if (ext === 'js' || ext === 'mjs' || ext === 'html' || ext === 'htm') {
+    re = /(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g; while ((m = re.exec(text))) push(m[1]);
+    re = /new\s+URL\(\s*["']([^"']+)["']/g; while ((m = re.exec(text))) push(m[1]);
+    re = /\bfetch\(\s*["']([^"']+)["']/g; while ((m = re.exec(text))) push(m[1]);
+  }
+  if (ext !== 'css') { re = /["'`](\/[^"'`\s<>\\()]*\.[A-Za-z0-9]{1,5})(?:[?#][^"'`\s]*)?["'`]/g; while ((m = re.exec(text))) push(m[1]); }
+  if (ext === 'json' || ext === 'webmanifest') { re = /"(?:src|start_url|scope|icon|path|url)"\s*:\s*"([^"]+)"/g; while ((m = re.exec(text))) push(m[1]); }
+  return out;
+}
+function resolveRef(fromPath, ref, webPrefix) {
+  var r = ref.split('#')[0].split('?')[0]; if (!r) return null;
+  try { r = decodeURIComponent(r); } catch (e) { /* keep */ }
+  var parts;
+  if (r[0] === '/') parts = r.slice(1).split('/');
+  else { parts = fromPath.split('/'); parts.pop(); parts = parts.concat(r.split('/')); if (webPrefix && fromPath.indexOf(webPrefix) !== 0) return null; }
+  var o = [];
+  for (var i = 0; i < parts.length; i++) { var p = parts[i]; if (p === '' || p === '.') continue; if (p === '..') { o.pop(); continue; } o.push(p); }
+  return o.join('/') + (/\/$/.test(r) ? '/' : '');
+}
+async function crawl() {
+  var b = baseUrl(); if (!b) { say('Enter an http(s) address, for example http://edu-dash.test/ (not possible from file://).', 'err'); return; }
+  root = node(new URL(b).host, true); root.url = b;
+  var queue = ['index.html', 'apps.json', 'sw.js', 'offline.html'], seen = new Set(queue), found = 0, miss = [];
+  var CAP = 6000; progress($('#prog'), 0, 100);
+  async function work() {
+    while (queue.length && found < CAP) {
+      var p = queue.shift(), url = new URL(p.split('/').map(encodeURIComponent).join('/'), b).href, ext = extOf(p);
+      var isDirIdx = /\/$/.test(p); if (isDirIdx) { url = new URL(p, b).href; }
+      try {
+        var res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) { miss.push(p + ' (' + res.status + ')'); continue; }
+        var ct = res.headers.get('content-type') || '', len = parseInt(res.headers.get('content-length') || '0', 10), lm = Date.parse(res.headers.get('last-modified') || '') || 0, text = null;
+        if (CRAWL_EXT.indexOf(ext) >= 0 || isDirIdx) { if (/text|json|javascript|xml|css|html/i.test(ct) || isDirIdx) { text = await res.text(); if (!len) len = text.length; } }
+        var parts = (isDirIdx ? p + 'index.html' : p).split('/').filter(Boolean);
+        var f = addFile(root, parts, { size: len, mtime: lm, url: url }); found++;
+        if (text) extractRefs(text, isDirIdx ? 'html' : ext).forEach(function (r) {
+          var q = resolveRef(p, r, ''); if (!q || seen.has(q)) return;
+          var e2 = extOf(q); if (!/\/$/.test(q) && CRAWL_EXT.indexOf(e2) < 0) return;
+          seen.add(q); queue.push(q);
+        });
+        if (found % 10 === 0) { say('Crawling… ' + found + ' reached, ' + queue.length + ' queued'); progress($('#prog'), found, found + queue.length); }
+      } catch (e) { miss.push(p + ' (' + e.message + ')'); }
+    }
+  }
+  try { await Promise.all([work(), work(), work(), work(), work(), work()]); } catch (e) { say('Crawl failed: ' + e.message, 'err'); return; }
+  src = { kind: 'crawl', label: b, base: b, missing: miss };
+  progress($('#prog'), null); done(root.name);
+  if (miss.length) say('Crawled ' + found + ' reachable files. ' + miss.length + ' referenced paths did not answer (see Inspection).\nOnly files reachable from index.html are shown.', 'ok');
+}
+
+/* ───────── after a scan ───────── */
+function done(name) {
+  finalize(name); progress($('#prog'), null);
+  $('#result').hidden = false; sel = null; issues = []; $('#issueCount').textContent = ''; $('#issues').textContent = '';
+  $('#inspect').replaceChildren(h('p', { class: 'muted', text: 'Select a file or folder to inspect it.' }));
+  say('Scanned “' + root.name + '” — ' + root.nFiles + ' files in ' + root.nDirs + ' folders, ' + fmtSize(root.size) + '.', 'ok');
+  draw(); renderText(); renderStats();
+}
+
+/* ───────── tree view ───────── */
+function parseFilter(s) {
+  s = s.trim(); if (!s) return null;
+  var m = /^\/(.+)\/([gimsuy]*)$/.exec(s);
+  if (m) { try { var re = new RegExp(m[1], m[2] || 'i'); return function (n) { return re.test(n.path); }; } catch (e) { return null; } }
+  var q = s.toLowerCase(); return function (n) { return n.path.toLowerCase().indexOf(q) >= 0; };
+}
+function markHits(n) { n._hit = (n !== root && filterFn(n)); if (n.dir) n.children.forEach(function (c) { if (markHits(c)) n._hit = true; }); return n._hit || n === root; }
+function badgeFor(n) { var f = n.flags || []; return f.length ? f[0] : ''; }
+function rowFor(n) {
+  var b = h('button', { type: 'button', class: 'row' + (n.dir ? ' dir' : '') + (n.skipped ? ' skip' : ''), role: 'treeitem', 'aria-current': sel === n ? 'true' : 'false' });
+  b._n = n;
+  if (n.dir) b.setAttribute('aria-expanded', n.open ? 'true' : 'false');
+  b.appendChild(h('span', { class: 'tw', text: n.dir ? (n.open ? '▾' : '▸') : ' ' }));
+  b.appendChild(h('span', { class: 'nm', text: (n.dir ? '📁 ' : '') + n.name + (n.skipped ? '  (not opened)' : '') }));
+  var sev = n.sev; if (sev) b.appendChild(h('span', { class: 'bdg ' + sev, text: sev === 'err' ? '!' : sev === 'warn' ? '⚠' : 'i' }));
+  b.appendChild(h('span', { class: 'sz', text: n.dir ? (n.skipped ? '' : n.nFiles + ' files · ' + fmtSize(n.size)) : fmtSize(n.size) }));
+  b.addEventListener('click', function () { select(n); if (n.dir && !n.skipped) { n.open = !n.open; draw(); } else highlight(); });
+  return b;
+}
+function build(n, depth) {
+  var ul = h('ul', { role: 'group' }); var kids = n.children, shown = 0;
+  for (var i = 0; i < kids.length; i++) {
+    var c = kids[i]; if (filterFn && !c._hit) continue;
+    if (shown >= n.limit && !filterFn) { ul.appendChild(h('li', null, h('button', { type: 'button', class: 'row', text: '… ' + (kids.length - shown) + ' more (click to show 500 more)', on: { click: function () { n.limit += 500; draw(); } } }))); break; }
+    shown++;
+    var li = h('li', { role: 'none' }); li.appendChild(rowFor(c));
+    if (c.dir && (c.open || (filterFn && c._hit) || expandAll) && !c.skipped) { if (expandAll) c.open = true; li.appendChild(build(c, depth + 1)); }
+    ul.appendChild(li);
+  }
+  return ul;
+}
+function draw() {
+  var t = $('#tree'), top = t.scrollTop;
+  filterFn = parseFilter($('#iFilter').value); if (filterFn) markHits(root);
+  var head = h('li', { role: 'none' }); head.appendChild(rowFor(root));
+  var kids = build(root, 0); head.appendChild(kids); t.replaceChildren(head); t.scrollTop = top;
+}
+function highlight() { $$('.row[aria-current]').forEach(function (r) { r.setAttribute('aria-current', 'false'); }); }
+function reveal(n) { for (var p = n.parent; p; p = p.parent) p.open = true; $('#iFilter').value = ''; draw(); select(n); var cur = $('.row[aria-current=true]'); if (cur) cur.scrollIntoView({ block: 'center' }); }
+
+/* ───────── inspect one node ───────── */
+async function readText(n, max) {
+  var blob = null;
+  if (n.file) blob = n.file.slice(0, max);
+  else if (n.url) { var r = await fetch(n.url, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); var t = await r.text(); return t.slice(0, max); }
+  else return null;
+  return blob.text();
+}
+function extBreakdown(n, map) { if (!n.dir) { var e = extOf(n.name) || '(none)'; var o = map[e] || (map[e] = { c: 0, b: 0 }); o.c++; o.b += n.size; } else n.children.forEach(function (c) { extBreakdown(c, map); }); return map; }
+async function select(n) {
+  sel = n; highlight(); $$('.row').forEach(function (r) { if (r._n === n) r.setAttribute('aria-current', 'true'); });
+  var box = $('#inspect'), kv = h('dl', { class: 'kv' });
+  function add(k, v) { kv.appendChild(h('dt', { text: k })); kv.appendChild(h('dd', { text: String(v) })); }
+  add('Path', '/' + n.path); add('Type', n.dir ? 'folder' : (extOf(n.name) || 'file')); add('Size', fmtSize(n.size) + (n.size > 1024 ? ' (' + n.size.toLocaleString() + ' bytes)' : ''));
+  if (n.mtime) add('Modified', fmtDate(n.mtime));
+  var parts = [h('h3', { text: n.name || root.name }), kv];
+  if (n.dir) {
+    add('Contains', n.nFiles + ' files, ' + n.nDirs + ' folders');
+    var map = extBreakdown(n, {}), rows = Object.keys(map).sort(function (a, b) { return map[b].b - map[a].b; }).slice(0, 12);
+    var tb = h('table', null, h('tr', null, h('th', { text: 'Type' }), h('th', { class: 'n', text: 'Files' }), h('th', { class: 'n', text: 'Size' })));
+    rows.forEach(function (e) { tb.appendChild(h('tr', null, h('td', { text: e }), h('td', { class: 'n', text: map[e].c }), h('td', { class: 'n', text: fmtSize(map[e].b) }))); });
+    parts.push(h('h3', { text: 'File types' }), tb);
+  } else {
+    var e = extOf(n.name);
+    if (IMG_EXT.indexOf(e) >= 0) {
+      var img = h('img', { class: 'pv', alt: 'Preview of ' + n.name });
+      if (n.file) { img.src = URL.createObjectURL(n.file); } else if (n.url) img.src = n.url;
+      parts.push(img);
+    } else if (isText(n) && n.size <= 5 * 1048576) {
+      var pre = h('pre', { text: 'Reading…' }); parts.push(pre);
+      readText(n, 60000).then(function (t) {
+        if (t == null) { pre.textContent = '(no content available)'; return; }
+        var lines = t.split('\n'); var info = [];
+        if (e === 'json' || e === 'webmanifest') { try { JSON.parse(n.size > 60000 ? t : t); info.push('valid JSON'); } catch (er) { info.push(n.size > 60000 ? 'JSON (preview cut)' : 'INVALID JSON: ' + er.message); } }
+        if (e === 'js' || e === 'mjs') { info.push((t.match(/\bexport\b/g) || []).length + ' export(s)', (t.match(/\bimport\b[^;\n]*\bfrom\b/g) || []).length + ' import(s)'); }
+        if (e === 'html' || e === 'htm') { var tt = /<title[^>]*>([^<]*)/i.exec(t); if (tt) info.push('title: ' + tt[1].trim()); }
+        if (e === 'css') info.push((t.match(/\{/g) || []).length + ' rule block(s)');
+        if (/\r\n/.test(t)) info.push('CRLF line endings'); if (t.charCodeAt(0) === 0xFEFF) info.push('UTF-8 BOM');
+        var fl = n.flags && n.flags.length ? '\n⚠ ' + n.flags.join('; ') : '';
+        pre.textContent = (info.length ? '— ' + info.join(' · ') + ' —\n' : '') + lines.slice(0, 200).join('\n') + (lines.length > 200 || n.size > 60000 ? '\n… (preview only)' : '') + fl;
+      }).catch(function (er) { pre.textContent = 'Cannot read: ' + er.message; });
+    }
+  }
+  var mine = issues.filter(function (i) { return i.node === n || (n.dir && i.node && i.node.path.indexOf(n.path + '/') === 0); });
+  if (mine.length) { parts.push(h('h3', { text: 'Inspection findings (' + mine.length + ')' })); mine.slice(0, 15).forEach(function (i) { parts.push(h('div', { class: 'issue', text: i.msg })); }); }
+  box.replaceChildren.apply(box, parts);
+}
+
+/* ───────── text exports ───────── */
+function visibleNodes(n, depth, maxD, files, fn) {
+  var out = [];
+  (function walk(x, d) { if (maxD && d > maxD) return; x.children.forEach(function (c) { if (!c.dir && !files) return; out.push({ n: c, d: d }); if (c.dir) walk(c, d + 1); }); })(n, 1);
+  return out;
+}
+function renderText() {
+  if (!root) return;
+  var fmt = $('#sFmt').value, files = $('#cFiles').checked, maxD = parseInt($('#iDepth').value, 10) || 0, s = '';
+  if (fmt === 'ascii') {
+    s = root.name + '/\n';
+    (function walk(n, prefix, d) {
+      if (maxD && d > maxD) return;
+      var kids = n.children.filter(function (c) { return files || c.dir; });
+      kids.forEach(function (c, i) { var last = i === kids.length - 1; s += prefix + (last ? '└── ' : '├── ') + c.name + (c.dir ? '/' + (c.skipped ? '  [not opened]' : '') : '') + '\n'; if (c.dir) walk(c, prefix + (last ? '    ' : '│   '), d + 1); });
+    })(root, '', 1);
+  } else {
+    var list = visibleNodes(root, 0, maxD, files);
+    if (fmt === 'md') s = '# ' + root.name + '\n\n' + list.map(function (x) { return new Array(x.d).join('  ') + '- ' + (x.n.dir ? '**' + x.n.name + '/**' : '`' + x.n.name + '`' + (x.n.size ? ' (' + fmtSize(x.n.size) + ')' : '')); }).join('\n');
+    else if (fmt === 'paths') s = list.map(function (x) { return '/' + x.n.path + (x.n.dir ? '/' : ''); }).join('\n');
+    else if (fmt === 'csv') s = 'path,type,bytes,modified\n' + list.map(function (x) { return '"' + x.n.path.replace(/"/g, '""') + '",' + (x.n.dir ? 'dir' : 'file') + ',' + x.n.size + ',' + fmtDate(x.n.mtime); }).join('\n');
+    else s = JSON.stringify({ root: root.name, source: src.kind, files: root.nFiles, bytes: root.size, entries: list.map(function (x) { return { path: x.n.path, type: x.n.dir ? 'dir' : 'file', bytes: x.n.size, modified: x.n.mtime ? new Date(x.n.mtime).toISOString() : null }; }) }, null, 2);
+  }
+  $('#out').textContent = s;
+}
+function download(name, text, type) { var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+
+/* ───────── statistics ───────── */
+function renderStats() {
+  var all = []; (function w(n) { n.children.forEach(function (c) { if (c.dir) w(c); else all.push(c); }); })(root);
+  var map = extBreakdown(root, {}), exts = Object.keys(map).sort(function (a, b) { return map[b].b - map[a].b; });
+  var maxDepth = 0; all.forEach(function (f) { var d = f.path.split('/').length; if (d > maxDepth) maxDepth = d; });
+  var box = $('#stats'), kids = [];
+  var kv = h('dl', { class: 'kv' }); [['Root', root.name], ['Source', src.kind + (src.label && src.kind !== 'folder' ? ' — ' + src.label : '')], ['Files', root.nFiles], ['Folders', root.nDirs], ['Total size', fmtSize(root.size)], ['Deepest path', maxDepth + ' levels']].forEach(function (p) { kv.appendChild(h('dt', { text: p[0] })); kv.appendChild(h('dd', { text: String(p[1]) })); });
+  kids.push(kv);
+  var t1 = h('table', null, h('tr', null, h('th', { text: 'Type' }), h('th', { class: 'n', text: 'Files' }), h('th', { class: 'n', text: 'Size' })));
+  exts.forEach(function (e) { t1.appendChild(h('tr', null, h('td', { text: e }), h('td', { class: 'n', text: map[e].c }), h('td', { class: 'n', text: fmtSize(map[e].b) }))); });
+  kids.push(h('h3', { text: 'By file type' }), t1);
+  var big = all.slice().sort(function (a, b) { return b.size - a.size; }).slice(0, 15), t2 = h('table', null);
+  big.forEach(function (f) { t2.appendChild(h('tr', null, h('td', { text: '/' + f.path }), h('td', { class: 'n', text: fmtSize(f.size) }))); });
+  kids.push(h('h3', { text: 'Largest files' }), t2);
+  var dirs = []; (function w(n) { n.children.forEach(function (c) { if (c.dir) { dirs.push(c); w(c); } }); })(root);
+  var t3 = h('table', null); dirs.sort(function (a, b) { return b.nFiles - a.nFiles; }).slice(0, 12).forEach(function (d) { t3.appendChild(h('tr', null, h('td', { text: '/' + d.path + '/' }), h('td', { class: 'n', text: d.nFiles + ' files' }))); });
+  kids.push(h('h3', { text: 'Busiest folders' }), t3);
+  if (all.some(function (f) { return f.mtime; })) { var nw = all.slice().sort(function (a, b) { return b.mtime - a.mtime; }).slice(0, 10), t4 = h('table', null); nw.forEach(function (f) { t4.appendChild(h('tr', null, h('td', { text: '/' + f.path }), h('td', { class: 'n', text: fmtDate(f.mtime) }))); }); kids.push(h('h3', { text: 'Most recently modified' }), t4); }
+  box.replaceChildren.apply(box, kids);
+}
+
+/* ───────── inspection (issues) ───────── */
+var SENSITIVE = [
+  [/(^|\/)\.env(\.[\w.-]+)?$/i, 'err', 'Environment file with secrets: never deploy it, never commit it.'],
+  [/(^|\/)\.git(\/|$)/, 'err', '.git folder: if deployed, the whole source history can be downloaded.'],
+  [/\.(pem|key|p12|pfx|jks|ppk)$/i, 'err', 'Private key / certificate file.'],
+  [/(^|\/)id_(rsa|dsa|ecdsa|ed25519)$/, 'err', 'SSH private key.'],
+  [/(^|\/)\.htpasswd$/i, 'err', 'Password file.'],
+  [/\.(sql|sqlite|sqlite3|db|dump)$/i, 'err', 'Database file or dump.'],
+  [/(^|\/)(wp-config|config|settings|secrets?)\.(php|ya?ml|ini)$/i, 'warn', 'Configuration file: check it holds no secrets.'],
+  [/\.(bak|old|orig|swp|tmp|zip|7z|rar|tar|gz|tgz)$/i, 'warn', 'Backup / archive file: downloadable if left on the server.'],
+  [/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i, 'warn', 'OS junk file (leaks folder contents).'],
+  [/(^|\/)(composer\.(json|lock)|package(-lock)?\.json|yarn\.lock)$/i, 'info', 'Dependency manifest: reveals versions if deployed.'],
+  [/\.log$/i, 'info', 'Log file: make sure it is meant to be public.']
+];
+var NO_DEPLOY = [
+  [/(^|\/)CHANGES[^/]*\.diff(\.txt)?$/i, 'listed as a working file in docs/TODO.md (do not deploy)'],
+  [/(^|\/)BATCH[^/]*NOTES[^/]*$/i, 'working file (do not deploy)'], [/(^|\/)BATCHES-TEST/i, 'working file (do not deploy)'],
+  [/(^|\/)road-plan\.txt$/i, 'working file (do not deploy)'], [/(^|\/)docs\/all files\.txt$/i, 'working file (do not deploy)'],
+  [/(^|\/)\.xfer(\/|$)/, 'working folder (do not deploy)'], [/(^|\/)arabic\/tools\/templates(\/|$)/, 'working folder (do not deploy)']
+];
+var SECRET_RE = [
+  [/sk_live_[0-9A-Za-z]{10,}/, 'Stripe LIVE secret key'], [/sk_test_[0-9A-Za-z]{10,}/, 'Stripe test secret key'], [/whsec_[0-9A-Za-z]{10,}/, 'Stripe webhook secret'], [/rk_(live|test)_[0-9A-Za-z]{10,}/, 'Stripe restricted key'],
+  [/-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/, 'Private key block'], [/AKIA[0-9A-Z]{16}/, 'AWS access key id'], [/AIza[0-9A-Za-z_\-]{35}/, 'Google API key'],
+  [/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, 'JWT'], [/\bsb_secret_[0-9A-Za-z_]{10,}/, 'Supabase secret key']
+];
+function jwtRole(tok) { try { var p = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.role || ''; } catch (e) { return ''; } }
+function webPrefix() {
+  var v = $('#iWeb').value.trim().replace(/^\/|\/$/g, ''); if (v) return v;
+  var best = null; byPath.forEach(function (n, p) { if (!n.dir && n.name === 'apps.json' && (best === null || p.length < best.length)) best = p; });
+  if (best !== null) return best.replace(/\/?apps\.json$/, '');
+  var idx = null; byPath.forEach(function (n, p) { if (!n.dir && n.name === 'index.html' && (idx === null || p.length < idx.length)) idx = p; });
+  return idx === null ? '' : idx.replace(/\/?index\.html$/, '');
+}
+async function inspect() {
+  if (!root) return; issues = []; byPath.forEach(function (n) { n.sev = ''; n.flags = []; });
+  function add(sev, node, msg, group) { issues.push({ sev: sev, node: node, msg: msg, group: group || '' }); var rank = { err: 3, warn: 2, info: 1, '': 0 }; for (var x = node; x; x = x.parent) if ((rank[sev] || 0) > (rank[x.sev || ''] || 0)) x.sev = sev; if (node) node.flags.push(msg); }
+  var web = webPrefix(), pref = web ? web + '/' : '';
+  var files = []; byPath.forEach(function (n) { if (!n.dir) files.push(n); });
+  var dirsAll = []; byPath.forEach(function (n) { if (n.dir) dirsAll.push(n); });
+  // names and sensitive
+  byPath.forEach(function (n, p) {
+    SENSITIVE.forEach(function (r) { if (r[0].test(p) && !(n.dir && !/\.git$/.test(p) && !/\.xfer$/.test(p))) add(r[1], n, p + ' — ' + r[2], 'Private or risky files'); });
+    NO_DEPLOY.forEach(function (r) { if (r[0].test(p)) add('info', n, '/' + p + ' — ' + r[1], 'Working files'); });
+    if (/ /.test(n.name)) add('warn', n, '/' + p + ' — space in the name: needs %20 in URLs; rename to use hyphens.', 'Names');
+    if (/[^\x00-\x7F]/.test(n.name)) add('info', n, '/' + p + ' — non-ASCII characters in the name.', 'Names');
+    if (!n.dir && n.size === 0 && !n.skipped) add('warn', n, '/' + p + ' — empty file (0 bytes).', 'Empty or huge');
+    if (!n.dir && n.size > 5 * 1048576) add('warn', n, '/' + p + ' — ' + fmtSize(n.size) + ': heavy for a PWA and for the service-worker cache.', 'Empty or huge');
+  });
+  lower.forEach(function (arr, l) { if (arr.length > 1) add('err', arr[0], 'Names that differ only by case (break on Windows): ' + arr.map(function (x) { return '/' + x.path; }).join('  |  '), 'Names'); });
+  // content scan
+  var textFiles = files.filter(function (n) { return isText(n) && n.size <= 1500000; });
+  var refs = new Map(), refered = new Set(), cnt = 0, p2 = $('#prog2'); progress(p2, 0, textFiles.length || 1);
+  var phCount = {};
+  for (var i = 0; i < textFiles.length; i++) {
+    var n = textFiles[i], t = null;
+    try { t = await readText(n, 1500000); } catch (e) { continue; }
+    if (t == null) continue;
+    if (i % 25 === 0) { progress(p2, i, textFiles.length); await new Promise(function (r) { setTimeout(r, 0); }); }
+    var e = extOf(n.name);
+    // secrets
+    SECRET_RE.forEach(function (r) {
+      var m = r[0].exec(t); if (!m) return;
+      if (r[1] === 'JWT') { var role = jwtRole(m[0]); if (role === 'service_role') add('err', n, '/' + n.path + ' — contains a Supabase SERVICE ROLE key (bypasses all row security). Remove and rotate it now.', 'Secrets'); else if (role === 'anon') add('info', n, '/' + n.path + ' — contains a Supabase anon key (public by design; safe only with Row Level Security on).', 'Secrets'); else add('warn', n, '/' + n.path + ' — contains a JWT (role "' + role + '"): check that it is not a secret.', 'Secrets'); }
+      else add(/LIVE|Private|secret|webhook|Supabase secret/i.test(r[1]) ? 'err' : 'warn', n, '/' + n.path + ' — contains a ' + r[1] + '.', 'Secrets');
+    });
+    if (/(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*['"][^'"\s]{8,}['"]/i.test(t) && !/\.md$|\.txt$|\.diff|\.log/.test(n.name) && !/debug\.html|account\.js|auth\.js|profile\.js|file-admin/.test(n.name)) add('warn', n, '/' + n.path + ' — looks like a hard-coded credential (check by hand).', 'Secrets');
+    // references
+    if (['html', 'htm', 'js', 'mjs', 'css', 'json', 'webmanifest'].indexOf(e) < 0) continue;
+    var list = extractRefs(t, e === 'webmanifest' ? 'json' : e), seenHere = new Set();
+    list.forEach(function (r) {
+      var q = r[0] === '/' ? resolveRef('', r, '') : resolveRef(n.path, r, ''); if (!q) return;
+      if (r[0] === '/') q = pref + q;
+      if (seenHere.has(q)) return; seenHere.add(q);
+      var isDir = /\/$/.test(q), key = isDir ? q.replace(/\/$/, '') : q, ex = extOf(key);
+      if (!isDir && !ex) return; if (!isDir && ['html','htm','js','mjs','css','json','png','jpg','jpeg','gif','svg','webp','ico','webmanifest','txt','md','woff','woff2','pdf','xml'].indexOf(ex) < 0) return;
+      var hit = byPath.get(isDir ? key + '/index.html' : key) || (isDir && byPath.get(key));
+      if (hit) { refered.add(hit.path); return; }
+      var lc = lower.get((isDir ? key + '/index.html' : key).toLowerCase());
+      if (lc) { refered.add(lc[0].path); add('err', n, '/' + n.path + ' → "' + r + '" exists only as /' + lc[0].path + ' (different case: fails on Netlify/Linux).', 'References: wrong case'); return; }
+      var rec = refs.get(n.path) || (refs.set(n.path, { node: n, miss: [] }), refs.get(n.path)); rec.miss.push(r);
+    });
+  }
+  progress(p2, null);
+  refs.forEach(function (rec, path) {
+    var lessons = rec.miss.filter(function (r) { return /lesson|module/i.test(r) && /\.html$/i.test(r); }), others = rec.miss.filter(function (r) { return lessons.indexOf(r) < 0; });
+    if (others.length) add(others.some(function (r) { return /\.(js|css|json|webmanifest)$/i.test(r) || /sw\.js|apps\.json|config/.test(path); }) ? 'err' : 'warn', rec.node, '/' + path + ' → ' + others.length + ' missing file(s): ' + others.slice(0, 8).join(', ') + (others.length > 8 ? ' …' : ''), 'References: missing files');
+    if (lessons.length) add('info', rec.node, '/' + path + ' → ' + lessons.length + ' lesson page(s) not in this scan (expected when lessons live elsewhere, e.g. Drive; placeholders are by design).', 'References: lesson pages');
+  });
+  if (src.kind === 'crawl' && src.missing) src.missing.forEach(function (m) { add('warn', null, 'Crawl: ' + m, 'References: missing files'); });
+  // unreferenced assets
+  files.forEach(function (n) { var e = extOf(n.name); if (['png','jpg','jpeg','gif','webp','css','svg'].indexOf(e) >= 0 && !refered.has(n.path)) add('info', n, '/' + n.path + ' — not referenced by any scanned file.', 'Unreferenced assets'); });
+  // security-ish structure
+  var hasNetlify = byPath.has(pref + 'netlify.toml'), hasHt = byPath.has(pref + '.htaccess');
+  if (!hasNetlify && !hasHt) add('info', null, 'No netlify.toml or .htaccess found: security headers must come from the host (see tools/file-admin.html).', 'Deployment');
+  if (byPath.has(pref + 'shared/debug.html')) add('warn', byPath.get(pref + 'shared/debug.html'), '/' + pref + 'shared/debug.html — dev-only page exposes origin-wide storage; keep it off production (see netlify.toml comment).', 'Deployment');
+  if (byPath.has(pref + 'tools/file-admin.html')) add('info', byPath.get(pref + 'tools/file-admin.html'), '/' + pref + 'tools/file-admin.html and tools/tree.html are admin tools: block /tools/ in production.', 'Deployment');
+  renderIssues(); draw();
+  $('#issueCount').textContent = '(' + issues.length + ')';
+}
+function renderIssues() {
+  var box = $('#issues'), sevF = $('#sSev').value, groups = {}, kids = [];
+  var order = { err: 0, warn: 1, info: 2 }, label = { err: 'ERROR', warn: 'WARN', info: 'NOTE' };
+  var c = { err: 0, warn: 0, info: 0 }; issues.forEach(function (i) { c[i.sev]++; });
+  kids.push(h('p', { text: c.err + ' errors · ' + c.warn + ' warnings · ' + c.info + ' notes (' + (webPrefix() ? 'web root = /' + webPrefix() : 'web root = scan root') + ')' }));
+  var list = issues.filter(function (i) { return !sevF || i.sev === sevF; }).sort(function (a, b) { return order[a.sev] - order[b.sev] || (a.group < b.group ? -1 : 1); });
+  list.forEach(function (i) { (groups[i.group] = groups[i.group] || []).push(i); });
+  Object.keys(groups).forEach(function (g) {
+    kids.push(h('h3', { text: g + ' (' + groups[g].length + ')' }));
+    groups[g].slice(0, 300).forEach(function (i) {
+      var d = h('div', { class: 'issue' }); d.appendChild(h('span', { class: 'bdg ' + i.sev, text: label[i.sev] })); d.appendChild(document.createTextNode(' '));
+      if (i.node) d.appendChild(h('button', { type: 'button', class: 'link', text: i.msg, on: { click: function () { reveal(i.node); $$('.tabs button')[0].click(); } } })); else d.appendChild(document.createTextNode(i.msg));
+      kids.push(d);
+    });
+  });
+  if (!list.length) kids.push(h('p', { class: 'muted', text: 'Nothing to report.' }));
+  box.replaceChildren.apply(box, kids);
+}
+
+/* ───────── wiring ───────── */
+$('#bPick').addEventListener('click', pickFs);
+$('#bPickAny').addEventListener('click', function () { $('#fAny').click(); });
+$('#fAny').addEventListener('change', function (e) { if (e.target.files.length) { say('Reading ' + e.target.files.length + ' entries…'); setTimeout(function () { fromFileList(e.target.files); }, 20); } });
+var drop = $('#drop');
+['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+drop.addEventListener('drop', onDrop);
+$('#bList').addEventListener('click', scanListing);
+$('#bCrawl').addEventListener('click', crawl);
+$$('.tabs button').forEach(function (b) { b.addEventListener('click', function () {
+  $$('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+  $$('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== b.getAttribute('data-tab'); });
+}); });
+var t0; $('#iFilter').addEventListener('input', function () { clearTimeout(t0); t0 = setTimeout(function () { if (root) draw(); }, 200); });
+$('#sSort').addEventListener('change', function () { if (root) { sortAll(root); draw(); } });
+$('#bExpand').addEventListener('click', function () { expandAll = true; draw(); expandAll = false; });
+$('#bCollapse').addEventListener('click', function () { byPath.forEach(function (n) { n.open = false; }); root.open = true; draw(); });
+['sFmt', 'cFiles', 'iDepth'].forEach(function (id) { $('#' + id).addEventListener('input', renderText); });
+$('#bCopy').addEventListener('click', function () { var t = $('#out').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { say('Copied.', 'ok'); }, function () { var r = document.createRange(); r.selectNodeContents($('#out')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); say('Selected: press Ctrl+C.', 'ok'); }); });
+$('#bSave').addEventListener('click', function () { var f = $('#sFmt').value, ext = { ascii: 'txt', md: 'md', paths: 'txt', csv: 'csv', json: 'json' }[f]; download('tree-' + (root ? root.name : 'root').replace(/[^\w.-]+/g, '_') + '.' + ext, $('#out').textContent); });
+$('#bInspect').addEventListener('click', function () { say('Inspecting…'); inspect().then(function () { say('Inspection finished: ' + issues.length + ' findings.', 'ok'); }, function (e) { say('Inspection failed: ' + e.message, 'err'); }); });
+$('#sSev').addEventListener('change', renderIssues);
+if (/^https?:/.test(location.protocol)) { $('#iUrl').value = new URL('../', location.href).href; $('#iUrl').placeholder = $('#iUrl').value; }
+else { $('#bList').disabled = true; $('#bCrawl').disabled = true; $('#iUrl').disabled = true; $('#iUrl').placeholder = 'only when this page is opened over http(s), e.g. Laragon'; }
+})();
+</script>
+</body>
+</html>

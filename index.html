@@ -324,13 +324,13 @@
   <script src="/register-sw.js" defer></script>
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
-    import { initInstallButton } from '/shared/install.js';
+    import { initInstallButton } from '/shared/ui.js';
     import { applyI18n }         from '/shared/i18n.js';
     import { prefs }             from '/shared/store.js';
     import { loadApps }          from '/shared/config.js';   // the app list: /apps.json
     import { html, mount }        from '/shared/dom.js';   // html`` escapes every ${value}
     import '/shared/i18n.js';   // side-effect: applyI18n on DOMContentLoaded
-    import { applyCardPalettes as applyPalettes } from '/shared/palette.js';
+    import { applyCardPalettes as applyPalettes } from '/shared/config.js';
 
     // ?goto=<appId> opens that app directly (e.g. /?goto=philo). Same-origin app links only.
     const gotoId = new URLSearchParams(location.search).get('goto');
@@ -397,7 +397,7 @@
       applyCardPalettes(prefs.get().mode || 'light');
     }
 
-    // 3. Per-card palette: shared/palette.js (hue/luminance-driven shadows)
+    // 3. Per-card palette: shared/config.js (hue/luminance-driven shadows)
     const applyCardPalettes = (theme) => applyPalettes(theme);
 
     // 4. React to language + theme changes

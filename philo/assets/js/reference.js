@@ -3,7 +3,7 @@
 // Cards are native <button>/<a> elements, so keyboard and screen readers work without ARIA tricks.
 import { prefs } from '/shared/store.js';
 import { initHeader, externalAppLink } from '/shared/ui.js';
-import { initInstallButton } from '/shared/install.js';
+import { initInstallButton } from '/shared/ui.js';
 import { applyI18n } from '/shared/i18n.js';
 import { mount, raw } from '/shared/dom.js';
 
