@@ -515,7 +515,7 @@ test(5, 'Merged files: install.js into ui.js, palette.js into config.js', async 
     '/philo/y3s/eco/module1/submodule1/lesson1/PhiH_3SY_secEco_module1_submodule1_lesson1.html'];
   for (const p of pages) {
     let t; try { t = await getText(p); } catch (e) { info(`${p}: not checked (${e.message})`); continue; }
-    const stale = t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*|<!--)/.test(l) && /\/shared\/(install|palette)\.js/.test(l));
+    const stale = t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*|<[!]--)/.test(l) && /\/shared\/(install|palette)\.js/.test(l));
     const calls = /initInstallButton\(/.test(t);
     const okImport = !calls || /initInstallButton[^\n]*from\s*['"]\/shared\/ui\.js['"]/.test(t) || /import\s*\{[^}]*initInstallButton[^}]*\}\s*from\s*['"]\/shared\/ui\.js['"]/.test(t);
     check(!stale.length && okImport, `${p}: imports are up to date`, `${p}: ${stale.length ? 'still references install.js / palette.js' : 'initInstallButton is not imported from /shared/ui.js'}`);
