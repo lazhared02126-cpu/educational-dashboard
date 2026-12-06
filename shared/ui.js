@@ -255,6 +255,8 @@ function showIfWired(i18nKey) {
 }
 
 export function initInstallButton() {
+  // Lesson pages have no <link rel="manifest"> and Chrome only offers installation to pages with one: add the app's manifest.
+  if (document.body?.dataset.lesson && !document.querySelector('link[rel="manifest"]')) { const app = location.pathname.split('/')[1]; if (app) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = `/${app}/manifest.webmanifest`; document.head.appendChild(l); } }
   const run = () => {
     const btn = document.getElementById('install-btn');
     if (!btn || installInited.has(btn)) return;

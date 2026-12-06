@@ -511,3 +511,4 @@
   - Every page, lesson and generated lesson imports initInstallButton from '/shared/ui.js'; index.html imports applyCardPalettes from '/shared/config.js'. tools/lesson-generator.html writes the new import.
   - install.js and palette.js moved to _dev/shared/ (not deployed). shared/ goes from 17 to 15 JS files.
   - sw.js v24: SHELL no longer lists them. debug.html file list updated. FALLBACK_VERSION 0.0.46.
+  - Lesson pages have no manifest link, so the browser never offered installation there: initInstallButton() now adds the app's manifest link on lesson pages.
