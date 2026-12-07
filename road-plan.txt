@@ -1,6 +1,6 @@
 EDU DASH — ROAD PLAN
 How to modify, add or delete things in the project.
-Last updated: 2026-12-03 (version 0.0.37).
+Last updated: 2026-12-06 (version 0.0.47). Status of work (done / to do / abandoned): docs/TODO.md.
 =====================================================================
 
 GOLDEN RULES (read first)
@@ -256,6 +256,9 @@ D. MODIFY
     (every page includes them, so one edit updates all pages).
     Footer texts live in each page's window.I18N and in shared/i18n.js
     (SHARED_STRINGS) for the "Visit also" strings.
+  - Footer VERSION: never type the number. Pages and footer.html say just "Version" and
+    shared/pwa.js adds the last entry of versions.log at run time (lesson-tools.js FALLBACK_VERSION
+    is the only number kept by hand; tools/build.mjs and debug.html warn when it is stale).
 
 ---------------------------------------------------------------------
 E. DELETE
@@ -335,8 +338,8 @@ H. FILE MAP (quick reference)
 ---------------------------------------------------------------------
   index.html, apps.json ........ main launcher + the app list
   sw.js, register-sw.js ...................... offline/PWA (bump VERSION)
-  shared/config.js ........................... app list + backend switch
-  shared/ui.js, account.js ................... header controls, sign-in dialog, sign-up screen, welcome bar
+  shared/config.js ........................... backend switch, loadApps(), card colours (applyCardPalettes)
+  shared/ui.js, account.js ................... header controls + install button, sign-in dialog, sign-up screen, welcome bar
   shared/i18n.js ............................. translation engine + shared strings
   arabic/index.html .......................... Arabic launcher (modal)
   arabic/data_curriculum.js .................. THE curriculum (edit this)
@@ -345,9 +348,10 @@ H. FILE MAP (quick reference)
   tools/lesson-generator.html ................ makes lesson pages
   tools/add-app.html ......................... creates + registers a new app (offline page, see C1)
   tools/build.mjs ............................ deploy checks + preview images (reads apps.json)
-  shared/data.js, store.js ................... the single edu:data storage and its API
+  shared/store.js ............................ the single edu:data storage (data layer + prefs/appData/activity facade; was data.js + store.js)
+  shared/auth.js ............................. sign-in logic + avatar / sign-up profile helpers (was auth.js + avatar.js)
   shared/lesson-tools.js/.css ................ PDF, Share, print header/footer
-  shared/search.js, palette.js, dom.js ....... search box, card colours, safe rendering
+  shared/search.js, dom.js ................... search box, safe rendering
   shared/pwa.js ........................ footer version, banners, offline guard (was version.js, pwa-status.js, net.js)
   <app>/<year>/<cat>/<module>/module.css|js .. category kit of the converted lessons (C9b)
   versions.log, docs/changes/ ................ changelog archive
@@ -368,8 +372,9 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
      index.html (hub) + offline.html  main launcher, /?goto=<id>, offline fallback
      netlify.toml                     headers (manifest, partial caching, CSP Report-Only), build checks
      versions.log                     one version for the whole site; footers show its last entry
-     shared/config.js                 siteUrl, backend (local|supabase), defaultLang, apps map
-     shared/data.js + store.js        ONE storage object "edu:data" = { prefs, users:{ <userId>:
+     shared/config.js                 siteUrl, backend (local|supabase), defaultLang, loadApps(); card colours
+                                      (applyCardPalettes: class app-card, data-card-id)
+     shared/store.js                  ONE storage object "edu:data" = { prefs, users:{ <userId>:
                                       { info, apps:{ <appId>:... }, activity } } }. The app writes only
                                       under its own appId (appSet/appGet/bumpCount/activity.track).
                                       edu:session (sign-in) and __edu_errors__ stay separate.
@@ -377,10 +382,9 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
      shared/i18n.js                   data-i18n engine + SHARED_STRINGS (footer strings)
      shared/include.js                data-include partials, fires "partials:ready"
      shared/ui.js                     initHeader: theme (#theme-btn), language (#lang-sel), user chip,
-                                      skip link, cross-app links
-     shared/install.js                install button (#install-btn), one prompt per app
+                                      skip link, cross-app links; initInstallButton: install button
+                                      (#install-btn), one prompt per app
      shared/pwa.js                    offline / "new version" banners, offline guard for the backend, footer version
-     shared/palette.js                card colours (class app-card, data-card-id)
      shared/dom.js                    html`` + render(): the only way to put HTML on a page
      shared/search.js + ui.css (section 4)    search box (optional, needs the app's curriculum)
      shared/lesson-tools.js + css     PDF + Share + print header/footer on lesson pages
@@ -447,7 +451,7 @@ PWA POLISH (v0.0.22)
 - Error log: register-sw.js writes to localStorage '__edu_errors__'; read/clear it at /shared/debug.html (dev page, do not ship publicly).
 - Banners: shared/pwa.js (offline + update). Update detection relies on sw.js skipWaiting + controllerchange.
 - shared/pwa.js (offline guard section) guards backend calls offline; it only matters once CONFIG.backend = 'supabase'.
-- shared/palette.js is the single card-colour implementation; reuse it for any new card grid (class app-card, data-card-id).
+- applyCardPalettes() in shared/config.js is the single card-colour implementation; reuse it for any new card grid (class app-card, data-card-id).
 - /?goto=<appId> on the hub; per-app manifest shortcuts must stay inside that app's scope.
 - Periodic sync only runs in Chromium for installed PWAs; elsewhere it is simply skipped.
 - Still to port from the old dashboard (not done): external-link cards (31), animation creator.

@@ -1,0 +1,6 @@
+Delete these files from the repo after unzipping (0.0.48):
+  shared/data.js
+  shared/avatar.js
+
+Then: search the full repo for "/shared/data.js" and "/shared/avatar.js" (must be 0 hits),
+open tools/api.html and press "Rescan folder", deploy, open /shared/debug.html -> "Latest changes".

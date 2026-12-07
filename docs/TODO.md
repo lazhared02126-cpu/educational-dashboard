@@ -1,107 +1,109 @@
-# Edu Dash — to-do list and status
+# Edu Dash — plan: done · to do · abandoned
 
-Last updated: 2026-12-05 (version 0.0.46). Update this file at the end of every batch.
-Version history lives in `versions.log`. Live site: https://educ-dash.netlify.app
+Last updated: 2026-12-07 (version 0.0.48). This is the ONE plan file. Update it at the end of every batch.
+Version history lives in `versions.log`. How to add / change / delete things: `road-plan.txt`. Live site: https://educ-dash.netlify.app
 
-## 1. What we have now
+How to use it: a new idea goes under **To do**. When it is finished, move it to **Done** with its version number. If we decide not to do it, move it to **Abandoned / parked** with the reason, so nobody proposes it again by accident.
+
+## 1. Done
 
 **Apps and structure**
-- Launcher (home) + two apps: **Arabic Edu** and **Philo Edu**, each an installable PWA, working offline.
-- One list of apps: `apps.json` only (ids, paths, colours, launcher card text, `"curriculum": true` for apps with lessons; read with `loadApps()` in `shared/config.js`). `data_apps.js` was deleted in 0.0.39. One service worker (`sw.js`).
-- Languages: English, French, Arabic (right-to-left). Light and dark mode.
+- Launcher (home) + two apps, **Arabic Edu** and **Philo Edu**, each an installable PWA that works offline. English, French, Arabic (right-to-left), light and dark mode.
+- One list of apps: `apps.json` (ids, paths, colours, launcher card text, `"curriculum": true` for apps with lessons), read with `loadApps()` in `shared/config.js`. `data_apps.js` deleted (0.0.39). One service worker (`sw.js`).
+- Shared header/footer, language and mode switch, install button.
 
-**Batch 1–2 (foundations, accounts)**
-- Shared header/footer, install button, language and mode switch.
-- Sign-in / register dialog (local, device only for now). Session user can carry `official_registered`.
+**Accounts**
+- Sign-in / register dialog (local, device only for now); the session user can carry `official_registered`.
+- Sign-up questions + avatar/photo + welcome bar (0.0.37). One account per e-mail, password checked at sign-in (0.0.38; local test mode only).
+- `/profile.html` + `shared/profile.js` (0.0.38): name, photo, birthday, role, level, source, language, mode, password, activity. The e-mail cannot be changed (the account id comes from it).
 
-**Batch 3 (data)**
-- One storage place for everything, `edu:data` (`shared/data.js`), with activity events and cross-tab sync.
-- Visit and progress counters (device only).
-
-**Batch 4 (safety)**
-- `shared/dom.js`: every piece of text is escaped before it reaches the page (no direct innerHTML).
-- Content-Security-Policy in **Report-Only** mode (nothing blocked, violations logged).
-- Same site address everywhere (`siteUrl`), preview-image fixing at deploy time.
+**Data and safety**
+- One storage object `edu:data` (`shared/store.js`: data layer + facade, since 0.0.48) with activity events and cross-tab sync; visit and progress counters (device only).
+- `shared/dom.js`: all text escaped before it reaches the page (no direct innerHTML).
+- Content-Security-Policy in Report-Only mode (nothing blocked, violations logged). One site address (`siteUrl`), preview-image fixing at deploy time.
 
 **Lessons**
-- Lesson generator (`tools/lesson-generator.html`) and link tester (in `shared/debug.html`).
-- Arabic curriculum: about 4440 lesson links, 884 are placeholder pages. Philo curriculum: 172 lessons, all with a page.
-- Lesson tools: Download PDF (browser print, A4, header/footer/page numbers, only for `official_registered` users) and Share.
+- Lesson generator (`tools/lesson-generator.html`), link tester (in `shared/debug.html`), lesson tools: Download PDF (A4, header/footer, only for `official_registered`) and Share.
+- Arabic curriculum: about 4440 lesson links, 884 placeholder pages. Philo: 172 lessons, all with a page.
+- Year 1 secondary samples (0.0.29): Literature, Communication, Language, Rhetoric, Writing (module 1, lesson 1), each the model for its siblings, with category kits `module.css` / `module.js`.
+- Search box on both home pages (en/fr/ar, accents ignored) and Philo print layout (0.0.28).
 
-**Batch 5 (this one)**
-- Search box above the year cards on both home pages (names in en/fr/ar, accents ignored, placeholders not listed).
-- Philo print layout (`@media print` in `philo/assets/css/styles.css`).
-- This to-do file.
+**Pages and tools**
+- Contact (0.0.32, social links 0.0.33, images in `/assets/contact/` 0.0.34), Privacy (0.0.35), Terms (0.0.36): all footer pages exist. Back link on contact / privacy / terms / profile (0.0.45).
+- `tools/add-app.html` (0.0.31): the only add-app tool (`add-app.mjs` removed in 0.0.41), templates rewritten (0.0.30).
+- `tools/build.mjs` (0.0.41) replaces `check-links.mjs` + `resolve-og.mjs`; it runs on every Netlify deploy.
 
-**Accounts, round 2 (0.0.38)**
-- `/profile.html` (+ `shared/profile.js`): edit name, avatar/photo, birthday, role, level, source, language, mode; change password; activity figures. "Profile" link in every header while signed in. The e-mail cannot be changed (account id comes from it).
-- One account per e-mail, password checked at sign-in (local test mode only). Birthday added. Photos: any browser-readable image, 20 MB max, saved as small JPEG.
-- Lesson pre-paint script and og/canonical host fixed (generator + `tools/build.mjs`). The fixes are applied at every deploy by `tools/build.mjs` (step og); running it once locally (`node tools/build.mjs og`, needs Node) would also fix the files in the repo, optional.
-- Before Supabase: birthday = personal data of possible minors (consent, privacy page section 1/2), e-mail change flow, account deletion, "forgot password".
+**Fewer shared files (`shared/` went from 17 to 15 JS files with the 0.0.46 merges)**
+- `shared/ui.css` + `pages.css` replaced six small css files (0.0.40); the stub files are deleted.
+- `shared/pwa.js` replaced `pwa-status.js`, `net.js`, `version.js` (0.0.42).
+- `shared/account.js` replaced `auth-modal.js`, `auth-modal.i18n.js`, `auth-signup.js`, `welcome.js` (0.0.44).
+- `install.js` merged into `ui.js` and `palette.js` into `config.js` (0.0.46); the old files are in `_dev/shared/`. Lesson pages now get their manifest link from `initInstallButton()`, so the install button can appear there.
 
-**Year 1 secondary lesson conversion (0.0.29)**
-- Converted samples (one per category, each the model for its siblings): Literature, Communication, Language, Rhetoric, Writing (module 1, lesson 1), with category kits `module.css` / `module.js` and links in `arabic/data_curriculum.js`.
-- Sign-up (0.0.37): questions + avatar/photo + welcome bar built (local mode, not browser-tested). Before Supabase: photo storage, consent for minors, privacy page update, server-side validation. Local mode now refuses a second sign-up with the same e-mail and checks the password (0.0.38; still test mode, device only).
-- Privacy page (0.0.35): `privacyPolicy.html` + `pages.css` (was legal.css). Review section 4 wording; rewrite sections 1, 2, 5 when Supabase accounts go live. Terms page done (0.0.36, old text unchanged; review before real accounts). All footer pages exist.
-- Contact page (0.0.32): `contact.html` + `data_contact.js`. Social links ported (0.0.33); images + photo go in `/assets/contact/` (0.0.34). Privacy and Terms pages are still missing (footer links 404).
-- `tools/add-app.html` (0.0.31): offline admin page that creates and registers an app. Since 0.0.41 it is the only add-app tool (add-app.mjs removed).
-- add-app templates rewritten (0.0.30): current page conventions, registers + patches shared files.
-- Docs: `road-plan.txt` has the full "add a new app" guide and the shared-vs-own list; README refreshed.
+**Tests and documents**
+- `/shared/debug.html`: "Latest changes" after each release (light), "Quick test" now and then, "Link scan only" only on a good connection. "Curriculum links" can time out on Netlify at 180 s; that is not a real failure. A test exists for the 0.0.46 merge.
+- `tools/api.html` data kept in step by hand for 0.0.46.
+- Footer version is now dynamic (0.0.47): pages say just "Version" and `shared/pwa.js` adds the last `versions.log` entry. Only `FALLBACK_VERSION` in `shared/lesson-tools.js` is still typed by hand (build and debug warn when it is stale).
+- This file is now the single plan (0.0.47); `road-plan.txt` stays as the how-to manual.
 
-**Test page:** `/shared/debug.html` → “Run all”, or one batch at a time. Use “Copy report” to send me results.
-(“Curriculum links” can time out on Netlify at 180 s; that is not a real failure.)
+## 2. To do
 
-## 2. Next (small batches)
+**0. Fewer `shared/` files (owner request, started in 0.0.48)**
+Goal: as few files in `/shared` as is safe. Counted in the uploaded copy: 14 JS files before 0.0.48, 12 after.
+What limits it:
+- About 1,560 lesson pages (plus the 884 placeholders) import only `/shared/ui.js`, `/shared/i18n.js` and `/shared/lesson-tools.js`, and load `/shared/include.js`. Those four paths cannot change without a bulk find/replace over all lesson pages.
+- `tools/build.mjs` (siteUrl) and `tools/file-admin.html` (key scan) read `shared/config.js`; file-admin's innerHTML check has an allow-list with `shared/dom.js`. So `config.js` and `dom.js` stay as they are unless those tools are rewritten with them.
+- `lesson-tools.js` (PDF, only for official users), `profile.js` (only profile.html) and `search.js` (only the two home pages) stay separate: merged into ui.js they would be downloaded and parsed on every page.
+Steps (each one: code + `sw.js` SHELL and VERSION + `debug.html` test + versions.log + this file + `tools/api.html` "Rescan folder" + zip):
+- [x] **Step 1 (0.0.48):** `data.js` into `store.js`, `avatar.js` into `auth.js`. No lesson page touched. 14 to 12.
+- [ ] **Step 2:** `account.js` into `ui.js` (ui.js already imports it on every page, so no extra download); `lesson-tools.js` and `profile.js` re-point their import to ui.js. No lesson page touched. 12 to 11.
+- [ ] **Step 3 (needs one bulk edit of the lesson pages):** put the `applyI18n` side effect and `SHARED_STRINGS` into `ui.js`, delete the line `import '/shared/i18n.js';` from every lesson page (find/replace over the whole project, the lesson generator and its template too), then delete `i18n.js`. The home pages also import `applyI18n` from i18n.js: change them to ui.js. 11 to 10.
+- [ ] **Step 4 (optional, only if you accept rewriting the tools):** `config.js` + `dom.js` into one `core.js`; needs build.mjs, file-admin.html, debug.html and every page that imports them to change. 10 to 9. Not recommended unless you want the absolute minimum.
+Target after step 3: `include.js`, `config.js`, `dom.js`, `store.js`, `auth.js`, `ui.js`, `lesson-tools.js`, `profile.js`, `search.js`, `pwa.js` (10 files, from 14).
+Before every deploy of a step: search the whole real repo (not only the uploaded part) for the old file names, for example `/shared/data.js`, and run debug.html "Latest changes".
 
-1. **Philo: the four section programmes** (Economy, Maths, Sciences, Letters) for Year 3 and Year 4: real module/lesson structure instead of the shared one.
+**Next, small batches**
+1. **Philo: the four section programmes** (Economy, Maths, Sciences, Letters) for Years 3 and 4: real module/lesson structure instead of the shared one.
 2. **Lesson template from your sample pages**: one final look for Arabic and Philo lessons; the generator then writes it. After that, the Content-Security-Policy can be enforced (scripts in external files).
 3. **Philo print layout, round 2**: adjust after you try printing real lessons (send a screenshot of the preview).
 4. **Arabic print layout** (same idea as Philo), if wanted.
-5. **Search, round 2**: search inside lesson text, “recent searches”, count a visit when a result is opened.
-
+5. **Search, round 2**: search inside lesson text, "recent searches", count a visit when a result is opened.
 6. **Lesson conversion, next**: remaining lessons and modules of each Year 1 category (reuse the kits), then other years. Supply `images/tahaddum_al_aasab.png` for the Communication lesson. Enable the next-lesson links when lesson 2 exists.
 7. **Content to check with the author** (not changed): Literature answer 1 ("5-12" vs 5-10, typo "منتتفض"); Language Ex. 4 item 2; Rhetoric header placeholders "غير معروف"; Writing typo "اكمس" and the verse "حمن/حوان".
-8. ~~App lists in code~~ **Done in 0.0.39**: `lesson-generator.html`, `lesson-tools.js`, `debug.html`, `build.mjs` and `add-app` read `apps.json`. Still named by hand: footer "Visit also" links, `footer.<id>` strings in `shared/i18n.js`, per-app files in `sw.js` SHELL (all done automatically by `add-app`), and the Philo-only lesson folder layout in the generator.
+8. `offline.html`: add `data-back` to its back link (send the file).
+9. **Port from the old dashboard**: external-link cards (31), animation creator.
+10. Year 7 key rename `year7/module1` → `y7b/module1` where old data still exists.
+11. Replace placeholder lessons with real content as it is written.
+12. Review privacy page section 4 wording and the terms text before real accounts.
 
-9. **Step 2 done (0.0.40)**: `shared/ui.css` and `pages.css` replace six small css files. Later: delete the stub files (`shared/auth-modal.css`, `avatar.css`, `lesson-tools.css`, `search.css`, `contact.css`, `legal.css`) once the debug.html test "Shared stylesheets" is green on the live site; optionally add the `ui.css` link to old lesson pages (not needed: lesson-tools.js adds it).
+**Later**
+- Move accounts, progress and counters to **Supabase** (login, real `official_registered`, shared counters); see `docs/SUPABASE.md`. Before that: consent for minors (birthday is personal data), e-mail change flow, account deletion, "forgot password", photo storage, server-side validation, rewrite privacy sections 1, 2, 5.
+- Enforce the Content-Security-Policy (after item 2).
 
-10. **Step 5 done (0.0.41)**: `tools/build.mjs` replaces `check-links.mjs` + `resolve-og.mjs`; `add-app.mjs` removed (add-app.html stays, no Node needed). Delete the three old files after the first green deploy. Check the Netlify deploy log shows both "build og" and "build: links" lines.
+## 3. Abandoned / parked
 
-11. **Step 3, release 1 done (0.0.42)**: `shared/pwa.js` replaces `pwa-status.js`, `net.js`, `version.js` (only register-sw.js loaded them). Delete those three files. Not merged on purpose: `include.js` (classic script that must run before the modules), `i18n.js`/`dom.js`/`ui.js` (lesson pages import them by exact path). Next: `account.js` (auth-modal, auth-signup, avatar, welcome, profile).
-
-12. **debug.html (0.0.43)**: use "Latest changes" after each release (light), "Quick test" now and then, "Link scan only" only on a good connection.
-
-13. **Step 3, release 2 done (0.0.44)**: `shared/account.js` replaces `auth-modal.js`, `auth-modal.i18n.js`, `auth-signup.js`, `welcome.js`. Delete those four files. `avatar.js` stays (auth.js needs its helpers) and `profile.js` stays (only the profile page loads it). Step 3 is finished; next Step 4 (per-app duplicates).
-
-14. **Back link (0.0.45)**: contact / privacy / terms / profile return to the page you came from. `offline.html` still needs `data-back` on its link (send me the file).
-
-15. **Fewer shared files (0.0.46)**: `install.js` is merged into `ui.js` and `palette.js` into `config.js` (17 -> 15 JS files in `shared/`). Pages and lessons import `initInstallButton` from `/shared/ui.js`; `index.html` imports `applyCardPalettes` from `/shared/config.js`. The old files are in `_dev/shared/`. `sw.js` is now `v24`.
-
-## 3. Later
-
-- Move accounts, progress and counters to **Supabase** (login, real `official_registered`, shared counters). Today everything stays on the device.
-- Year 7 key rename `year7/module1` → `y7b/module1` where old data still exists.
-- Replace placeholder lessons with real content as it is written.
-- Old pages cleanup (see section 5).
-- Admin console, push notifications, analytics (parked on purpose).
-- Enforce the Content-Security-Policy (after item 2 above).
-
-## 4. Parked / keep as is
-
-- Placeholder lessons stay (they keep the curriculum complete).
-- `official_registered` gate for printing is client-side only (hides the feature; real protection comes with Supabase).
-- `sw.js` VERSION is bumped by hand at each delivery (now `v18`).
-- Counters are per device.
+**Abandoned (decided not to do)**
+- `edu-dash-batch5.zip`, the CSP build: do not use it; the used build is `edu-dash-batch5-search-print.zip`.
 - Never port `ED-general-encrypted-backup.js`.
+- Terminal scripts `add-app.mjs`, `check-links.mjs`, `resolve-og.mjs`: replaced by `tools/add-app.html` and `tools/build.mjs`.
+- More merges of shared files, judged not worth it at the 0.0.46 review (the owner asked for more merges in 0.0.48, see To do item 0; the items below stay unmerged on purpose): `account.js` + `profile.js` (every page would load both), `lesson-tools.js` / `search.js` into other files (they load only where needed), `pwa.js` into `register-sw.js` (plain script vs module, tests name the file), `include.js` (a plain script that must run before the modules), `i18n.js` / `dom.js` / `ui.js` into each other (lesson pages import them by exact path). `avatar.js` stays because `auth.js` needs its helpers.
 
-## 5. Open items for you
+**Parked on purpose**
+- Admin console, push notifications, analytics.
+- Placeholder lessons stay (they keep the curriculum complete).
+- The `official_registered` gate for printing is client-side only (hides the feature; real protection comes with Supabase).
+- Counters are per device.
+- `sw.js` VERSION is bumped by hand at each delivery.
 
-- Delete the old root `lesson-generator.html` (the real one is `tools/lesson-generator.html`).
-- Do not deploy these (working files): `.git/`, `.xfer/`, `CHANGES*.diff`, `BATCH*-NOTES.txt`, `BATCHES-TEST.txt`, `road-plan.txt`, `docs/all files.txt`, `arabic/tools/templates/`.
-- Do not use the old zip `edu-dash-batch5.zip` (the abandoned CSP build). Use `edu-dash-batch5-search-print.zip`.
+## 4. Open items for you
 
-## 6. Rules
+- Make sure `/shared/install.js` and `/shared/palette.js` are not in the published folder (debug.html warns).
+- Check that the old files are gone from the repo: `pwa-status.js`, `net.js`, `version.js`, `auth-modal.js`, `auth-modal.i18n.js`, `auth-signup.js`, `welcome.js`, the root `lesson-generator.html`, `add-app.mjs`, `check-links.mjs`, `resolve-og.mjs`.
+- Do not deploy these working files: `.git/`, `.xfer/`, `_dev/`, `CHANGES*.diff`, `BATCH*-NOTES.txt`, `BATCHES-TEST.txt`, `road-plan.txt`, `docs/all files.txt`, `arabic/tools/templates/`.
+- `docs/all files.txt` still lists `install.js` and `palette.js` (it is a working file; refresh when convenient).
+
+## 5. Rules
 
 - Year 7 id is `y7b` everywhere.
 - Development phase: resetting sessions and progress is fine.
 - Small batches, files delivered with their original paths, test in the browser with `/shared/debug.html`.
+- Never type the footer version in a page: leave "Version" and let `shared/pwa.js` fill it.

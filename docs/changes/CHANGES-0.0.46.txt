@@ -1,5 +1,0 @@
-Change note 0.0.46 (2026-12-05) - summary, not a diff
-install.js -> ui.js, palette.js -> config.js
-
-Complete files delivered: shared/ui.js, shared/config.js, index.html, tools/lesson-generator.html, sw.js (v24), shared/debug.html, versions.log, shared/lesson-tools.js, docs/TODO.md, README.md
-Done earlier in the repo: import rewrite in all lessons and pages. Moved to _dev/shared/: install.js, palette.js.

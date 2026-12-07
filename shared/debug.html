@@ -203,7 +203,7 @@ const DEEP = new Set(['Curriculum links (every app, every level)']);
 const LATEST = new Set(['Deployment fingerprint (are the Batch 1 files live?)', 'Version (footer, log, fallbacks)', 'Service worker and caches',
   'Registry (apps.json is the only list of apps)', 'Manifests (start_url, icons, shortcuts)', 'Curriculum links, quick sample',
   'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Back link (contact, legal, profile)', 'Browser state and errors',
-  'Merged files: install.js into ui.js, palette.js into config.js']);
+  'Merged files: install.js into ui.js, palette.js into config.js', 'Merged files: data.js into store.js, avatar.js into auth.js']);
 function test(batch, name, fn) { TESTS.push({ batch, name, fn, deep: DEEP.has(name), latest: LATEST.has(name) }); }
 
 /* ── Batch 1 ── */
@@ -311,10 +311,10 @@ test(1, 'Sign-in ids (changes your session, restores it after)', async () => {
     const b = await auth.signIn(' test.user@example.com ', 'password1');
     check(a.id === b.id, 'same email (case/space) gives the same id', 'same email gave different ids');
     await auth.updateProfile({ name: 'Edited', role: 'student', level: 'secondary', birthday: '2010-05-17' });
-    const ai = (await import('/shared/data.js')).getUserInfo(a.id);
+    const ai = (await import('/shared/store.js')).getUserInfo(a.id);
     check(ai.name === 'Edited' && ai.birthday === '2010-05-17' && ai.level === 'secondary' && ai.email === 'Test.User@Example.com', 'updateProfile saves the edited fields and keeps the e-mail', 'updateProfile lost or changed a field: ' + JSON.stringify(ai));
     await auth.updateProfile({ name: 'Edited', birthday: '2999-01-01' });
-    check(!(await import('/shared/data.js')).getUserInfo(a.id).birthday, 'a future birthday is dropped', 'a future birthday was saved');
+    check(!(await import('/shared/store.js')).getUserInfo(a.id).birthday, 'a future birthday is dropped', 'a future birthday was saved');
     await auth.changePassword('password1', 'password3');
     check(await rejects(auth.signIn('test.user@example.com', 'password1'), 'BAD_PASSWORD'), 'old password refused after change', 'old password still works after change');
     await auth.signUp('other.user@example.com', 'password1');
@@ -453,6 +453,36 @@ test(2, 'Back link (contact, legal, profile)', async () => {
     check(/<a [^>]*href="\/"[^>]*data-back|<a [^>]*data-back[^>]*href="\/"/.test(t), `${p}: back link is marked data-back`, `${p}: back link has no data-back (it always goes to the launcher)`);
   }
   info('Manual: open a lesson, click "Contact" in the footer, then the back link: you should land on the same lesson.');
+});
+
+test(5, 'Merged files: data.js into store.js, avatar.js into auth.js', async () => {
+  // 1. the old files are gone, the new homes have the code
+  for (const f of ['/shared/data.js', '/shared/avatar.js']) {
+    check(!(await exists(f)), `${f} is no longer published`, `${f} is still published (move it to _dev/: nothing uses it any more)`, 'warn');
+  }
+  const storeSrc = await getText('/shared/store.js'), authSrc = await getText('/shared/auth.js');
+  check(['readCount', 'bumpCount', 'appGet', 'getUserInfo', 'prefs', 'appData', 'activity'].every((n) => new RegExp('export (async )?(function|const) ' + n + '\\b').test(storeSrc)), 'store.js exports the data layer and the facade', 'store.js lacks part of the data layer or the facade');
+  check(['AVATARS', 'cleanProfile', 'avatarView', 'fileToAvatar', 'auth'].every((n) => new RegExp('export (async )?(function|const) ' + n + '\\b').test(authSrc)), 'auth.js exports the avatar helpers and auth', 'auth.js lacks part of the avatar helpers or auth');
+  check(!/^\s*import\b[^\n]*['"]\.\/(data|avatar)\.js['"]/m.test(storeSrc + '\n' + authSrc), 'store.js and auth.js do not import the old files', 'store.js or auth.js still imports data.js / avatar.js');
+  // 2. nothing in the project still imports the old files
+  const users = ['/shared/account.js', '/shared/profile.js', '/shared/ui.js', '/shared/i18n.js', '/shared/search.js', '/shared/lesson-tools.js', '/arabic/assets/js/counters.js', '/philo/assets/js/counters.js', '/arabic/assets/js/app.js', '/philo/assets/js/app.js', '/index.html', '/arabic/index.html', '/philo/index.html', '/profile.html', '/contact.js'];
+  for (const f of users) {
+    const t = await getText(f);
+    check(!/from\s+['"](\.|\/shared)\/(data|avatar)\.js['"]/.test(t), `${f} does not import data.js / avatar.js`, `${f} still imports data.js or avatar.js: change it to store.js / auth.js`);
+  }
+  // 3. the modules load and nothing was lost
+  let s, a;
+  try { s = await import('/shared/store.js?t=' + Date.now()); } catch (e) { return fail('shared/store.js cannot be loaded: ' + (e.message || e)); }
+  try { a = await import('/shared/auth.js?t=' + Date.now()); } catch (e) { return fail('shared/auth.js cannot be loaded: ' + (e.message || e)); }
+  const need = ['load', 'save', 'appGet', 'appSet', 'readCount', 'bumpCount', 'track', 'summary', 'buildFromLegacy', 'removeUser', 'exportJson', 'getUserInfo', 'createUser', 'getCred'];
+  check(need.every((n) => typeof s[n] === 'function') && s.prefs && s.appData && s.activity, 'store.js loads: data layer and facade are there', 'store.js is missing: ' + need.filter((n) => typeof s[n] !== 'function').join(', '));
+  check(Array.isArray(a.AVATARS) && typeof a.cleanProfile === 'function' && typeof a.avatarView === 'function' && a.auth && typeof a.auth.signIn === 'function', 'auth.js loads: avatar helpers and auth are there', 'auth.js is missing exports');
+  // 4. service worker and log
+  const sw = await swSource(), shell = shellOf(sw);
+  check(!shell.some((x) => /\/shared\/(data|avatar)\.js$/.test(x)), 'sw.js SHELL does not list data.js / avatar.js', 'sw.js SHELL still lists data.js or avatar.js');
+  check(shell.includes('/shared/store.js') && shell.includes('/shared/auth.js'), 'sw.js SHELL lists store.js and auth.js', 'sw.js SHELL lacks store.js or auth.js');
+  const log = await getText('/versions.log');
+  check(/data\.js/.test(log) && /0\.0\.48/.test(log), 'versions.log has the 0.0.48 entry', 'versions.log has no 0.0.48 entry');
 });
 
 test(5, 'Merged files: install.js into ui.js, palette.js into config.js', async () => {
@@ -641,7 +671,7 @@ test(2, 'Shared stylesheets (ui.css, pages.css) and old-name stubs', async () =>
     const t = await r.text();
     check(t.includes('@import') && t.includes(now), `${old} is a stub that imports ${now}`, `${old} still has its own styles: it should only contain @import url('${now}');`);
   }
-  for (const f of ['/shared/account.js', '/shared/avatar.js', '/shared/lesson-tools.js']) {
+  for (const f of ['/shared/account.js', '/shared/auth.js', '/shared/lesson-tools.js']) {
     const t = await getText(f);
     check(!/function ensureStyles|function ensureAvatarStyles|auth-modal\.css|avatar\.css|lesson-tools\.css/.test(t.replace(/\/\/.*$/gm, '')), `${f} no longer loads its own css file`, `${f} still loads an old css file or has ensureStyles()`);
   }
@@ -658,16 +688,16 @@ test(3, 'Deployment fingerprint (are the Batch 3 files live?)', async () => {
   const sw = await swSource();
   const v = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
   check(parseInt((v || 'v0').slice(1), 10) >= 14, `sw.js is ${v}`, `sw.js is ${v}, expected v14 or newer: Batch 3 is not deployed (or the old copy is cached)`);
-  check(/\/shared\/data\.js/.test(sw), 'sw.js caches /shared/data.js', 'sw.js does not list /shared/data.js');
+  check(/\/shared\/store\.js/.test(sw), 'sw.js caches /shared/store.js', 'sw.js does not list /shared/store.js');
   const log = await getText('/versions.log');
   check(/^0\.0\.(2[5-9]|[3-9]\d)$/.test(latestVersion(log)), `versions.log latest entry ${latestVersion(log)}`, `versions.log latest entry is ${latestVersion(log)}, expected 0.0.25 or newer`);
 });
 
 test(3, 'One storage object (edu:data): migration, per-user data, activity', async () => {
   let d;
-  try { d = await import('/shared/data.js?t=' + Date.now()); } catch (e) { return fail('shared/data.js cannot be loaded: ' + (e.message || e)); }
+  try { d = await import('/shared/store.js?t=' + Date.now()); } catch (e) { return fail('shared/store.js cannot be loaded: ' + (e.message || e)); }
   const need = ['load', 'save', 'appGet', 'appSet', 'readCount', 'bumpCount', 'track', 'summary', 'buildFromLegacy', 'removeUser', 'exportJson'];
-  check(need.every((n) => typeof d[n] === 'function'), 'data.js exports the expected functions', 'data.js is missing: ' + need.filter((n) => typeof d[n] !== 'function').join(', '));
+  check(need.every((n) => typeof d[n] === 'function'), 'store.js exports the expected data functions', 'store.js is missing: ' + need.filter((n) => typeof d[n] !== 'function').join(', '));
   // 1. migration (pure function, nothing in your browser is touched)
   const m = d.buildFromLegacy({ 'edu:mode': '"dark"', 'edu:lang': '"fr"', 'arabic:visits': '3', 'arabic:progress:y7b/module1': '{"lessons":{"l1":true}}', 'philo:visits:y3s-eco:m1': '2', 'other:x': '1' }, 'u1');
   check(m.v === 1 && m.prefs.mode === 'dark' && m.prefs.lang === 'fr', 'migration: preferences land in prefs', 'migration: preferences wrong ' + JSON.stringify(m.prefs));
@@ -698,10 +728,10 @@ test(3, 'One storage object (edu:data): migration, per-user data, activity', asy
 test(3, 'Code uses the single object', async () => {
   for (const f of ['/arabic/assets/js/counters.js', '/philo/assets/js/counters.js']) {
     const t = await getText(f);
-    check(/bumpCount/.test(t) && !/localStorage\.(get|set)Item/.test(t), `${f} uses shared/data.js`, `${f} still touches localStorage directly (old copy?)`);
+    check(/bumpCount/.test(t) && !/localStorage\.(get|set)Item/.test(t), `${f} uses the store.js data layer`, `${f} still touches localStorage directly (old copy?)`);
   }
   const st = await getText('/shared/store.js');
-  check(/from '\.\/data\.js'/.test(st) && !/localStorage/.test(st), 'store.js delegates to data.js', 'store.js is the old copy');
+  check(/export function bumpCount/.test(st) && !/from '\.\/data\.js'/.test(st), 'store.js holds the data layer (no data.js import)', 'store.js is the old copy');
   for (const f of ['/shared/ui.js', '/shared/i18n.js']) { const t = await getText(f); check(!/e\.key === 'edu:(mode|lang)'/.test(t), `${f} listens through prefs.onChange`, `${f} still watches the old edu:mode/edu:lang keys`); }
   for (const f of ['/index.html', '/arabic/index.html', '/philo/index.html']) { const t = await getText(f); check(/edu:data/.test(t), `${f} pre-paint reads edu:data`, `${f} pre-paint script is the old copy`); }
   const a = await getText('/arabic/assets/js/app.js'), p = await getText('/philo/assets/js/app.js');

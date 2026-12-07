@@ -1,7 +1,7 @@
 // arabic/assets/js/counters.js — synchronous visit counters.
 // The one deliberate exception to the "always use appData" contract:
 // click tracking must complete before navigation fires, so it uses the
-// synchronous layer (shared/data.js: one JSON object, counts kept per user).
+// synchronous layer (shared/store.js, data layer: one JSON object, counts kept per user).
 //
 // Counter key shapes (all prefixed with "arabic:" internally):
 //   visits                                       → app
@@ -11,7 +11,7 @@
 //   visits:<year>:<cat>:<module>:<sub>           → subsection (or "_" when direct)
 //   visits:<year>:<cat>:<module>:<sub>:<lesson>  → lesson
 
-import { readCount, bumpCount } from '/shared/data.js';
+import { readCount, bumpCount } from '/shared/store.js';
 
 const APP = 'arabic';
 

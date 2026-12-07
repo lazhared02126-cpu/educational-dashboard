@@ -92,7 +92,7 @@ Debug cross-app state: open `/shared/debug.html`.
 ## Files at a glance
     versions.log          progression log (last "0.0.N" line = current version shown in footers)
     road-plan.txt         how to add / modify / delete (apps, years, modules, lessons); shared vs own
-    docs/TODO.md          status and next steps; docs/SUPABASE.md backend plan
+    docs/TODO.md          THE plan: done / to do / abandoned; docs/SUPABASE.md backend plan
     netlify.toml          headers, CSP (Report-Only), build checks
     apps.json             THE list of apps: launcher cards, service worker, tools (data_apps.js was removed in 0.0.39)
     pages.css             styles of contact.html and the legal pages (replaces contact.css + legal.css, 0.0.40)
@@ -100,7 +100,7 @@ Debug cross-app state: open `/shared/debug.html`.
     index.html            launcher (not installable); offline.html fallback
     register-sw.js        registration for every page
     sw.js                 single root-scoped service worker (SHELL list + VERSION)
-    shared/               cross-app modules: config, data, store, auth, account (sign-in dialog, sign-up, welcome bar), avatar, profile, i18n, include, ui,
+    shared/               cross-app modules: config, store (data layer + facade), auth (+ avatar helpers), account (sign-in dialog, sign-up, welcome bar), profile, i18n, include, ui,
                           pwa, dom, search, lesson-tools, debug.html
                           (install button code is in ui.js, card palettes are in config.js)
     tools/                add-app.html, build.mjs, lesson-generator.html, templates/

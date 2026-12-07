@@ -248,7 +248,7 @@ Start with `try/catch + console.warn` (as in the old plan) and add the outbox wh
 ## Phase 9 — Avatars (Storage)
 - Bucket `avatars`, **private** (or public if you accept guessable-URL exposure: use non-guessable names).
 - Path `{user_id}/avatar`; policies: `insert/update/delete` for `auth.uid()::text = (storage.foldername(name))[1]`; `select` the same (use signed URLs).
-- Limit size (e.g. 512 KB) and types (`image/webp`, `image/jpeg`); resize client-side with the existing avatar helper (`shared/avatar.js`) before upload.
+- Limit size (e.g. 512 KB) and types (`image/webp`, `image/jpeg`); resize client-side with the existing avatar helper (top of `shared/auth.js`, was `avatar.js`) before upload.
 - `profiles.avatar_url` stores the path, not a public URL.
 
 ## Phase 10 — Headers, CSP and the service worker

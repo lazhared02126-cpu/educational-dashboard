@@ -1,0 +1,23 @@
+0.0.48 - Fewer shared files, step 1 (2026-12-07)
+
+NEW / CHANGED CODE
+  shared/store.js     = data.js (data layer) + store.js (facade). Imports only ./config.js.
+                        In the facade, data.X(...) calls became X(...). Export list = data.js exports + store.js exports (checked).
+  shared/auth.js      = avatar.js (helpers) + auth.js. Imports ./config.js, ./store.js, ./dom.js.
+  shared/account.js   import line: prefs + getUserInfo from ./store.js; auth + avatar helpers from ./auth.js; comment updated.
+  shared/profile.js   import lines: prefs + getUserInfo + getActivity from ./store.js; auth + avatar helpers from ./auth.js.
+  arabic/assets/js/counters.js, philo/assets/js/counters.js   readCount, bumpCount from /shared/store.js.
+  sw.js               VERSION v24c -> v25; SHELL without /shared/data.js and /shared/avatar.js.
+  shared/lesson-tools.js   FALLBACK_VERSION 0.0.48.
+  shared/debug.html   new test + 4 tests re-pointed (see versions.log).
+
+DELETE FROM THE REPO
+  shared/data.js
+  shared/avatar.js
+
+DOCS
+  versions.log, README.md, road-plan.txt, docs/TODO.md (plan item 0), docs/SUPABASE.md.
+
+NOT DONE (do by hand)
+  tools/api.html: open it and press "Rescan folder" to refresh its file list and line numbers.
+  Search the full repo for '/shared/data.js' and '/shared/avatar.js' (only part of the repo was available when this was made).

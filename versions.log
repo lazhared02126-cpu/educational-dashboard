@@ -506,9 +506,31 @@
   - sw.js v23 (ui.js, i18n.js, profile.html changed). FALLBACK_VERSION 0.0.45.
 
 0.0.46  Fewer shared files: install.js -> ui.js, palette.js -> config.js  — 2026-12-05
-  - The code of shared/install.js (initInstallButton and the install-prompt listeners) is now at the end of shared/ui.js.
-  - The code of shared/palette.js (hexToRgb, getLuminance, getHue, cardTokens, applyCardPalettes) is now at the end of shared/config.js.
-  - Every page, lesson and generated lesson imports initInstallButton from '/shared/ui.js'; index.html imports applyCardPalettes from '/shared/config.js'. tools/lesson-generator.html writes the new import.
-  - install.js and palette.js moved to _dev/shared/ (not deployed). shared/ goes from 17 to 15 JS files.
-  - sw.js v24: SHELL no longer lists them. debug.html file list updated. FALLBACK_VERSION 0.0.46.
-  - Lesson pages have no manifest link, so the browser never offered installation there: initInstallButton() now adds the app's manifest link on lesson pages.
+  - shared/install.js (initInstallButton and the install-prompt listeners) is now at the end of shared/ui.js; shared/palette.js (hexToRgb, getLuminance, getHue, cardTokens, applyCardPalettes) is now at the end of shared/config.js. shared/ goes from 17 to 15 JS files. The old files moved to _dev/shared/ (not deployed).
+  - Inside ui.js three install variables were renamed to avoid clashes: isIos -> installIsIos, inited -> installInited, deferredPrompt -> installPrompt. Behaviour is unchanged.
+  - Every page, every lesson (about 1,560) and the lesson generator import initInstallButton from '/shared/ui.js'; index.html imports applyCardPalettes from '/shared/config.js'. New lessons made by tools/lesson-generator.html get the new import.
+  - Fix: lesson pages have no manifest link, so the browser never offered installation there. initInstallButton() now adds the app's manifest link (/<app>/manifest.webmanifest) on lesson pages that have none.
+  - sw.js: install.js and palette.js removed from SHELL, cache name bumped. debug.html: file list updated and a new test 'Merged files: install.js into ui.js, palette.js into config.js' (Batch 5, also in Latest changes) checks exports, palette maths, the install button, the imports of pages and lessons, sw.js SHELL and this log.
+  - tools/api.html: the built-in data now lists the moved functions under ui.js and config.js (new line numbers), and the two old file entries are removed. Line 71 text updated.
+  - README.md, docs/TODO.md and lesson-tools.js (FALLBACK_VERSION 0.0.46) updated. Details: docs/changes/CHANGES-0.0.46.txt.
+
+0.0.47  Footer version is dynamic; one plan file  — 2026-12-06
+  - The static footer version (0.0.28) is removed from index.html, arabic/index.html, philo/index.html, arabic/footer.html, philo/footer.html, philo/assets/js/strings.js and tools/lesson-generator.html (also in the lesson template it writes). Like contact.html they now say just "Version" / "الإصدار"; shared/pwa.js adds the last versions.log entry at run time. The debug.html version warnings for these files are gone.
+  - tools/lesson-generator.html: the "Generator version 0.0.28" line now says to see the last entry of versions.log.
+  - docs/TODO.md is now the single plan file: Done / To do / Abandoned-parked / Open items / Rules. road-plan.txt stays the how-to manual and no longer names install.js and palette.js.
+  - FALLBACK_VERSION 0.0.47. tools/api.html sizes updated.
+
+0.0.48  Fewer shared files, step 1: data.js into store.js, avatar.js into auth.js  — 2026-12-07
+  - shared/store.js now holds two sections: the synchronous data layer (was data.js: edu:data, counters, users, activity) and the async facade
+    prefs / appData / activity (was store.js). The circular import data.js <-> store.js is gone. Same code, same exports; inside the facade
+    the calls data.appGet(...) became appGet(...).
+  - shared/auth.js now holds the avatar / sign-up profile helpers (was avatar.js: AVATARS, ROLES, cleanProfile, avatarView, fileToAvatar, ...)
+    followed by the auth object. Same code, same exports. auth.js imports html from dom.js (avatar.js did).
+  - Importers changed: account.js, profile.js (imports from './store.js' and './auth.js'), arabic/assets/js/counters.js and philo/assets/js/counters.js
+    (readCount, bumpCount now from /shared/store.js). No lesson page, home page or other page imported data.js or avatar.js.
+  - Old files to delete: shared/data.js, shared/avatar.js. shared/ goes from 14 to 12 JS files.
+  - sw.js v25: SHELL no longer lists data.js and avatar.js. FALLBACK_VERSION 0.0.48.
+  - shared/debug.html: new test 'Merged files: data.js into store.js, avatar.js into auth.js' (Batch 5, also in Latest changes); four older tests
+    now point at store.js / auth.js.
+  - Plan for the next steps (account.js into ui.js, i18n.js into ui.js, ...): docs/TODO.md, section 2, item 0.
+  - Docs: README, road-plan.txt, docs/TODO.md, docs/SUPABASE.md. Details: docs/changes/CHANGES-0.0.48.txt.

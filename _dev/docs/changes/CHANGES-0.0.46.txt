@@ -1,0 +1,7 @@
+Change note 0.0.46 (2026-12-05) - summary, not a diff
+install.js -> ui.js, palette.js -> config.js; install button on lesson pages
+
+Code: shared/ui.js (install code appended, manifest link for lessons), shared/config.js (palette code appended), index.html, tools/lesson-generator.html, all pages and lessons (import line only), sw.js (SHELL, cache name), shared/lesson-tools.js (FALLBACK_VERSION).
+Tests and docs: shared/debug.html (new Merged files test), tools/api.html (data and line 71), versions.log, docs/TODO.md, README.md.
+Moved to _dev/shared/: install.js, palette.js.
+Known leftovers: 7 hard-coded footer versions (0.0.28) give warnings in debug.html; /shared/install.js and /shared/palette.js must not be deployed.

@@ -3,12 +3,10 @@
 // The e-mail is shown but cannot be edited here: the account id is made from it (see auth.js).
 // Later (Supabase) this page is also where per-lesson progress will be shown: see the "activity" card.
 import { loadApps } from './config.js';
-import { prefs } from './store.js';
-import { auth } from './auth.js';
-import { getUserInfo, getActivity } from './data.js';
+import { prefs, getUserInfo, getActivity } from './store.js';
 import { html, mount, ensureUiCss } from './dom.js';
 import { openAuthModal, authError, AUTH_STRINGS } from './account.js';
-import { AVATARS, ROLES, LEVELS, SOURCES, PHOTO_ACCEPT, avatarName, avatarView, fileToAvatar, todayISO, cleanBirthday, ageFrom } from './avatar.js';
+import { auth, AVATARS, ROLES, LEVELS, SOURCES, PHOTO_ACCEPT, avatarName, avatarView, fileToAvatar, todayISO, cleanBirthday, ageFrom } from './auth.js';
 
 const T = {
   title:    { en: 'My profile', fr: 'Mon profil', ar: 'ملفي الشخصي' },

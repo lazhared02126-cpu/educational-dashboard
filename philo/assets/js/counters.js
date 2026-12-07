@@ -1,7 +1,7 @@
 // philo/assets/js/counters.js — synchronous visit counters.
 // The one deliberate exception to the "always use appData" contract:
 // click tracking must complete before navigation fires, so it uses the
-// synchronous layer (shared/data.js: one JSON object, counts kept per user).
+// synchronous layer (shared/store.js, data layer: one JSON object, counts kept per user).
 //
 // Counter key shapes (all prefixed with "philo:" internally; Philo has no category level):
 //   visits                                  → app
@@ -12,7 +12,7 @@
 //   visits:<year>:<module>:<sub>:<lesson>:<text> → text
 // <year> is "<yearId>-<sectionId>" for modules and below, so sections count separately.
 
-import { readCount, bumpCount } from '/shared/data.js';
+import { readCount, bumpCount } from '/shared/store.js';
 
 const APP = 'philo';
 

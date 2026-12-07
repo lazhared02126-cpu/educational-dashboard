@@ -1,7 +1,7 @@
 // shared/include.js — <div data-include="/arabic/header.html"></div> loader.
 const cache = new Map();
 
-// Readiness contract: ui.js / install.js wait for this so their inits
+// Readiness contract: ui.js waits for this so its inits
 // don't run before the header partial has been injected into the DOM.
 window.__partialsLoaded = false;
 let _resolveReady;

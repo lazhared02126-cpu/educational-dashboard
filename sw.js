@@ -1,15 +1,15 @@
 /* Edu Dash — single service worker, scope "/". */
-const VERSION = 'v24b';
+const VERSION = 'v25';
 const CACHE   = `edu-dash-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;   // network-first: after this, answer from cache if there is a copy
 const MAX_ENTRIES = 400;           // cap for the cache; oldest non-shell entries are purged first
 const SHELL = [
   '/', '/index.html', '/offline.html', '/apps.json', '/register-sw.js', '/versions.log',
-  '/shared/config.js', '/shared/dom.js', '/shared/search.js', '/shared/ui.css', '/shared/data.js', '/shared/store.js', '/shared/auth.js',
+  '/shared/config.js', '/shared/dom.js', '/shared/search.js', '/shared/ui.css', '/shared/store.js', '/shared/auth.js',
   '/shared/i18n.js', '/shared/include.js',
   '/shared/ui.js', '/shared/pwa.js', 
   '/shared/lesson-tools.js',
-  '/shared/account.js', '/shared/avatar.js',
+  '/shared/account.js',
   '/profile.html', '/shared/profile.js',
   '/arabic/header.html', '/arabic/footer.html', '/arabic/data_curriculum.js',
   '/arabic/assets/css/styles.css', '/arabic/assets/js/app.js', '/arabic/assets/js/counters.js',

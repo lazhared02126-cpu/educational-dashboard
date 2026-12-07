@@ -4,15 +4,13 @@
 //                                                              registerAuthMode, authError
 //   3. two-step "Create account"    (was auth-signup.js)       registers the 'signUp' screen (runs when this file loads)
 //   4. "Welcome, <name>!" bar       (was welcome.js)           initWelcome(), started by initHeader() in ui.js
-// Kept separate on purpose: avatar.js (pure helpers that auth.js also needs), profile.js (only the profile page loads it),
-// auth.js / store.js / data.js (the Supabase seam).
+// Kept separate on purpose: profile.js (only the profile page loads it), and auth.js / store.js (the Supabase seam).
+// The avatar helpers now live at the top of auth.js (0.0.48); the data layer is inside store.js.
 // Look: ui.css. Backend: auth.js. Text changes: section 1 below.
 import { CONFIG } from './config.js';
-import { prefs } from './store.js';
-import { auth } from './auth.js';
-import { getUserInfo } from './data.js';
+import { prefs, getUserInfo } from './store.js';
 import { html, mount, ensureUiCss } from './dom.js';
-import { AVATARS, ROLES, LEVELS, SOURCES, PHOTO_ACCEPT, avatarName, avatarView, fileToAvatar, todayISO, cleanBirthday } from './avatar.js';
+import { auth, AVATARS, ROLES, LEVELS, SOURCES, PHOTO_ACCEPT, avatarName, avatarView, fileToAvatar, todayISO, cleanBirthday } from './auth.js';
 
 // ═══ 1. Dialog texts ════════════════════════════════════════════════
 // Every user-visible string of the auth dialog. Add a key here (en / fr / ar) and use it with t('key') in section 2.
