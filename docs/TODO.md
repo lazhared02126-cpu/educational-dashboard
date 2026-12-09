@@ -1,11 +1,20 @@
 # Edu Dash — plan: done · to do · abandoned
 
-Last updated: 2026-12-07 (version 0.0.48). This is the ONE plan file. Update it at the end of every batch.
+Last updated: 2026-12-09 (version 0.0.55). This is the ONE plan file. Update it at the end of every batch.
 Version history lives in `versions.log`. How to add / change / delete things: `road-plan.txt`. Live site: https://educ-dash.netlify.app
 
 How to use it: a new idea goes under **To do**. When it is finished, move it to **Done** with its version number. If we decide not to do it, move it to **Abandoned / parked** with the reason, so nobody proposes it again by accident.
 
 ## 1. Done
+
+- Hardening (0.0.55): `X-Frame-Options: DENY`; failed saves are reported (`saveFailed()`, error log, `edu:save-failed`); activity day uses the local date; second corrupt backup keeps the first; one storage listener for prefs; session write errors become `SAVE_FAILED`; `sw.js` v29 records precache failures; debug.html test added.
+
+- `tools/api.html` (0.0.54): rescans skip `_dev`, `dev`, `.git`, `node_modules`; built-in data is the real rescan of 2026-12-08.
+
+- Step 3 finished (0.0.52): lessons and pages no longer import `i18n.js` (batch run done by the owner), the file is deleted, `sw.js` v28. `/shared` has 10 JS files.
+- Step 3a (0.0.51): translation engine merged into `ui.js`; `i18n.js` is now a one-line stub; `tools/add-app.html` patches `ui.js`. Next: 3b (batch run) and 3c (delete the stub).
+
+- `tools/batch-edit.html` (0.0.50): safe batch find / replace (scan, pilot, ZIP + UNDO ZIP, log with checksums). How to use: `road-plan.txt`, section I.
 
 **Apps and structure**
 - Launcher (home) + two apps, **Arabic Edu** and **Philo Edu**, each an installable PWA that works offline. English, French, Arabic (right-to-left), light and dark mode.
@@ -36,7 +45,7 @@ How to use it: a new idea goes under **To do**. When it is finished, move it to 
 **Fewer shared files (`shared/` went from 17 to 15 JS files with the 0.0.46 merges)**
 - `shared/ui.css` + `pages.css` replaced six small css files (0.0.40); the stub files are deleted.
 - `shared/pwa.js` replaced `pwa-status.js`, `net.js`, `version.js` (0.0.42).
-- `shared/account.js` replaced `auth-modal.js`, `auth-modal.i18n.js`, `auth-signup.js`, `welcome.js` (0.0.44).
+- `shared/account.js` replaced `auth-modal.js`, `auth-modal.i18n.js`, `auth-signup.js`, `welcome.js` (0.0.44); it is now inside `shared/ui.js` (0.0.49).
 - `install.js` merged into `ui.js` and `palette.js` into `config.js` (0.0.46); the old files are in `_dev/shared/`. Lesson pages now get their manifest link from `initInstallButton()`, so the install button can appear there.
 
 **Tests and documents**
@@ -48,20 +57,22 @@ How to use it: a new idea goes under **To do**. When it is finished, move it to 
 ## 2. To do
 
 **0. Fewer `shared/` files (owner request, started in 0.0.48)**
-Goal: as few files in `/shared` as is safe. Counted in the uploaded copy: 14 JS files before 0.0.48, 12 after.
+Goal: as few files in `/shared` as is safe. Counted in the uploaded copy: 14 JS files before 0.0.48, 12 after 0.0.48, 11 after 0.0.49, 10 after 0.0.52.
 What limits it:
-- About 1,560 lesson pages (plus the 884 placeholders) import only `/shared/ui.js`, `/shared/i18n.js` and `/shared/lesson-tools.js`, and load `/shared/include.js`. Those four paths cannot change without a bulk find/replace over all lesson pages.
+- About 1,560 lesson pages (plus the 884 placeholders) import only `/shared/ui.js` and `/shared/lesson-tools.js`, and load `/shared/include.js`. Those paths cannot change without a bulk find/replace over all lesson pages.
 - `tools/build.mjs` (siteUrl) and `tools/file-admin.html` (key scan) read `shared/config.js`; file-admin's innerHTML check has an allow-list with `shared/dom.js`. So `config.js` and `dom.js` stay as they are unless those tools are rewritten with them.
 - `lesson-tools.js` (PDF, only for official users), `profile.js` (only profile.html) and `search.js` (only the two home pages) stay separate: merged into ui.js they would be downloaded and parsed on every page.
 Steps (each one: code + `sw.js` SHELL and VERSION + `debug.html` test + versions.log + this file + `tools/api.html` "Rescan folder" + zip):
 - [x] **Step 1 (0.0.48):** `data.js` into `store.js`, `avatar.js` into `auth.js`. No lesson page touched. 14 to 12.
-- [ ] **Step 2:** `account.js` into `ui.js` (ui.js already imports it on every page, so no extra download); `lesson-tools.js` and `profile.js` re-point their import to ui.js. No lesson page touched. 12 to 11.
-- [ ] **Step 3 (needs one bulk edit of the lesson pages):** put the `applyI18n` side effect and `SHARED_STRINGS` into `ui.js`, delete the line `import '/shared/i18n.js';` from every lesson page (find/replace over the whole project, the lesson generator and its template too), then delete `i18n.js`. The home pages also import `applyI18n` from i18n.js: change them to ui.js. 11 to 10.
+- [x] **Step 2 (0.0.49):** `account.js` into `ui.js`; `lesson-tools.js` and `profile.js` import from ui.js. No lesson page touched. 12 to 11.
+- [x] **Step 3 (DONE 0.0.52; needed one bulk edit of the lesson pages; tool ready since 0.0.50: `tools/batch-edit.html`, preset "Step 3"):** put the `applyI18n` side effect and `SHARED_STRINGS` into `ui.js`, delete the line `import '/shared/i18n.js';` from every lesson page (find/replace over the whole project, the lesson generator and its template too), then delete `i18n.js`. The home pages also import `applyI18n` from i18n.js: change them to ui.js. 11 to 10.
 - [ ] **Step 4 (optional, only if you accept rewriting the tools):** `config.js` + `dom.js` into one `core.js`; needs build.mjs, file-admin.html, debug.html and every page that imports them to change. 10 to 9. Not recommended unless you want the absolute minimum.
+  Procedure for step 3: (3a, DONE in 0.0.51) code release: `ui.js` gets the i18n code (`applyI18n`, `SHARED_STRINGS`, the DOMContentLoaded side effect) and `i18n.js` becomes a one-line re-export stub (`export { applyI18n } from './ui.js';`) so nothing breaks while lessons still import it; deploy. (3b) open `tools/batch-edit.html`, preset "Step 3": scan, pilot 5 files, test them, apply the rest, scan again until "nothing to apply" (it also fixes the home pages, `offline.html`, `reference.js`, the lesson generator and `add-app.html` templates; the project check refuses to run before 3a). (3c) audit with the "Audit" preset (no hits), delete the `i18n.js` stub, update sw.js SHELL, debug.html and docs.
 Target after step 3: `include.js`, `config.js`, `dom.js`, `store.js`, `auth.js`, `ui.js`, `lesson-tools.js`, `profile.js`, `search.js`, `pwa.js` (10 files, from 14).
 Before every deploy of a step: search the whole real repo (not only the uploaded part) for the old file names, for example `/shared/data.js`, and run debug.html "Latest changes".
 
 **Next, small batches**
+0. **Assessment follow-ups** (from the 0.0.54 review): (a) memoised `load()` in `store.js`, with a test first; (b) merge guest progress into a new account on sign-up; (c) a visible, translated notice when `edu:save-failed` fires (needs the wording from you); (d) Supabase stub `getUser()` must not throw; (e) replace `alert`/`prompt` in `ui.js` and `lesson-tools.js` with in-page notices; (f) a "who does what" map in `README.md`.
 1. **Philo: the four section programmes** (Economy, Maths, Sciences, Letters) for Years 3 and 4: real module/lesson structure instead of the shared one.
 2. **Lesson template from your sample pages**: one final look for Arabic and Philo lessons; the generator then writes it. After that, the Content-Security-Policy can be enforced (scripts in external files).
 3. **Philo print layout, round 2**: adjust after you try printing real lessons (send a screenshot of the preview).

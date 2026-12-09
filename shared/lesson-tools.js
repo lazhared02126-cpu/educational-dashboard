@@ -14,13 +14,13 @@
 // NOTE: the registered-user check is client-side (hides the feature, it is not security).
 import { CONFIG, loadApps } from './config.js';
 import { auth } from './auth.js';
-import { openAuthModal } from './account.js';
+import { openAuthModal } from './ui.js';
 import { ensureUiCss } from './dom.js';
 
 const REQUIRED_KEY = 'official_registered';          // key in the session user object
 const REQUIRE_OFFICIAL = CONFIG.requireOfficialToPrint !== false;
 const DEVELOPER = 'Mejri Ziad';
-const FALLBACK_VERSION = '0.0.48';
+const FALLBACK_VERSION = '0.0.55';
 
 const T = {
   en: { pdf: 'Download PDF', share: 'Share', tools: 'Lesson tools', needLogin: 'PDF download is reserved for registered members. Please sign in.',

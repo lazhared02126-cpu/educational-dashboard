@@ -1,0 +1,16 @@
+Text to add for 0.0.55 (the tracking files could not be opened in this run; paste as described, then delete this file).
+
+1) versions.log - append at the end:
+
+0.0.55  NEW tools/index.html: the four admin tools on one page  - 2026-12-08
+  - Tab bar: Add an app, Lesson generator, Folder tree, File admin; each tool stays its own file and is loaded in a frame the first time its tab
+    opens (address /tools/index.html#add-app, #lessons, #tree, #admin). Links to Batch edit and API reference.
+  - Next (0.0.56): one shared 'choose project folder' step for all tools. Details: docs/changes/CHANGES-0.0.55.txt.
+
+2) shared/lesson-tools.js - change  FALLBACK_VERSION = '0.0.54'  to  '0.0.55'.
+
+3) docs/TODO.md - under "## 1. Done" add:
+- `tools/index.html` (0.0.55): the four admin tools on one page (tabs). Next: one shared "choose project folder" step.
+  and in the To do list add: [ ] shared folder picker for the tools (0.0.56).
+
+4) README.md and road-plan.txt - in the tools list add:  tools/index.html  (all admin tools on one page).

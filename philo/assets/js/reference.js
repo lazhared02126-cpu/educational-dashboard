@@ -4,7 +4,7 @@
 import { prefs } from '/shared/store.js';
 import { initHeader, externalAppLink } from '/shared/ui.js';
 import { initInstallButton } from '/shared/ui.js';
-import { applyI18n } from '/shared/i18n.js';
+import { applyI18n } from '/shared/ui.js';
 import { mount, raw } from '/shared/dom.js';
 
 const TYPE = document.body.dataset.refType;

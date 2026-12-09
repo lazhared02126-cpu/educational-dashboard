@@ -126,7 +126,7 @@ export function avatarView(avatar, fallback, large = false) {
 // official_registered: true  → may use the "Download PDF" button (see lesson-tools.js).
 //   For now every local account gets it; later set it only for verified/official members.
 //
-// Errors are thrown as Error(code). The dialogs translate the code (authError() in account.js):
+// Errors are thrown as Error(code). The dialogs translate the code (authError() in ui.js):
 //   REQUIRED · PW_SHORT · ACCOUNT_EXISTS · NO_ACCOUNT · BAD_PASSWORD · NOT_SIGNED_IN · SAVE_FAILED
 //
 // LOCAL (TEST) MODE: accounts live only in this browser (edu:data). A salted password check is stored with the
@@ -188,7 +188,7 @@ async function checkPw(pw, cred) {
 // ── session ─────────────────────────────────────────────────────
 function writeSession(id, email, name) {
   const user = { id, email, name, official_registered: true };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch { throw fail('SAVE_FAILED'); }   // storage full or blocked: an error code the dialogs translate
   return user;
 }
 const nameFrom = (name, email) => String(name || '').trim().slice(0, MAX_NAME) || String(email).split('@')[0];
@@ -254,7 +254,7 @@ const localAuth = {
     if (!setCred(cur.id, await makeCred(newPassword))) throw fail('SAVE_FAILED');
   },
   async signOut() {
-    localStorage.removeItem(SESSION_KEY);
+    try { localStorage.removeItem(SESSION_KEY); } catch { throw fail('SAVE_FAILED'); }
     await prefs.setProfile(null);
     notify();
   },

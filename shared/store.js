@@ -76,7 +76,8 @@ export function load() {
       const o = JSON.parse(raw);
       if (isObj(o) && o.v === VERSION && isObj(o.users)) { if (!isObj(o.prefs)) o.prefs = {}; return o; }
     } catch { /* fall through to backup */ }
-    try { localStorage.setItem(DATA_KEY + ':corrupt', raw); } catch { /* ignore */ }
+    // Keep the FIRST backup untouched; a second corruption goes to ":corrupt:2" so one is never overwritten by the next.
+    try { localStorage.setItem(localStorage.getItem(DATA_KEY + ':corrupt') == null ? DATA_KEY + ':corrupt' : DATA_KEY + ':corrupt:2', raw); } catch { /* ignore */ }
   }
   // First run (or corrupt): import the old separate keys, then remove them.
   const legacy = {}, toRemove = [];
@@ -92,8 +93,24 @@ export function load() {
   return d;
 }
 
+// A failed write (storage full, private mode, blocked) used to be invisible. Now: save() still returns false, and the first
+// failure also sets saveFailed(), writes one line to the local error log and fires "edu:save-failed" (a page may show a notice).
+let lastSaveFailed = false;
+/** True when the last write to localStorage failed (progress or counters may not be saved). */
+export function saveFailed() { return lastSaveFailed; }
+function logSaveFailure() {
+  try {
+    const K = '__edu_errors__', list = JSON.parse(localStorage.getItem(K) || '[]');
+    list.push({ t: new Date().toISOString(), type: 'storage', page: location.pathname, msg: 'edu:data could not be saved (storage full or blocked)' });
+    localStorage.setItem(K, JSON.stringify(list.slice(-50)));
+  } catch { /* storage is full or blocked: nothing more we can do */ }
+}
 export function save(d) {
-  try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); return true; } catch { return false; }
+  try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); lastSaveFailed = false; return true; }
+  catch {
+    if (!lastSaveFailed) { lastSaveFailed = true; logSaveFailure(); try { window.dispatchEvent(new CustomEvent('edu:save-failed')); } catch { /* ignore */ } }
+    return false;
+  }
 }
 
 // ── prefs (device-wide) ─────────────────────────────────────────
@@ -131,7 +148,8 @@ export function bumpCount(app, key, event = null, uid = currentUserId()) {
 
 // ── activity ────────────────────────────────────────────────────
 function mark(u, app, event) {
-  const a = u.activity, now = Date.now(), day = new Date(now).toISOString().slice(0, 10);
+  const a = u.activity, now = Date.now(), dt = new Date(now), p2 = (n) => String(n).padStart(2, '0');
+  const day = `${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}`;   // LOCAL date (UTC would flip the day at 01:00 in Morocco)
   a.firstSeen = a.firstSeen || now; a.lastSeen = now; a.total = (a.total || 0) + 1;
   if (!isObj(a.byApp)) a.byApp = {};
   if (!isObj(a.byApp[app])) a.byApp[app] = {};
@@ -177,16 +195,19 @@ export function summary() {
 }
 export function removeUser(uid) { const d = load(); delete d.users[uid]; return save(d); }
 export function exportJson() { return JSON.stringify(load(), null, 2); }
-export function resetAll() { try { localStorage.removeItem(DATA_KEY); localStorage.removeItem(DATA_KEY + ':corrupt'); return true; } catch { return false; } }
+export function resetAll() { try { localStorage.removeItem(DATA_KEY); localStorage.removeItem(DATA_KEY + ':corrupt'); localStorage.removeItem(DATA_KEY + ':corrupt:2'); return true; } catch { return false; } }
 
 /** Cross-tab: call cb({mode, lang}) only when the device preferences changed in another tab. */
+const prefListeners = [];   // ONE storage listener for all callers (before: one more listener on every call)
 export function onPrefsChanged(cb) {
+  prefListeners.push(cb);
+  if (prefListeners.length > 1) return;
   window.addEventListener('storage', (e) => {
     if (e.key !== DATA_KEY) return;
     const p = (s) => { try { return (JSON.parse(s) || {}).prefs || {}; } catch { return {}; } };
     const o = p(e.oldValue), n = p(e.newValue);
     const mode = o.mode !== n.mode, lang = o.lang !== n.lang;
-    if (mode || lang) cb({ mode, lang });
+    if (mode || lang) prefListeners.forEach((f) => { try { f({ mode, lang }); } catch { /* one bad callback must not stop the others */ } });
   });
 }
 

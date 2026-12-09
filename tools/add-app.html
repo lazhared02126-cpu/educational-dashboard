@@ -185,7 +185,6 @@ const indexHtml = `${headHtml(name, '', `
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
     import { initInstallButton } from '/shared/ui.js';
-    import '/shared/i18n.js';
     import { trackVisit }        from '/${id}/assets/js/app.js';
     initHeader(); initInstallButton(); trackVisit();
   <\/script>
@@ -402,7 +401,6 @@ const lessonHtml = `${headHtml('Lesson 1 — ' + name, `
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
     import { initInstallButton } from '/shared/ui.js';
-    import '/shared/i18n.js';
     import { attachCanvas }      from '/${id}/sample-module/draw.js';
     initHeader(); initInstallButton();
     import('/shared/lesson-tools.js');          // PDF + Share buttons and print header/footer
@@ -442,7 +440,7 @@ const lessonHtml = `${headHtml('Lesson 1 — ' + name, `
     modified.set('apps.json', withEol(JSON.stringify(data, null, 2) + '\n', eolOf(src)));
     done.push('apps.json: app added');
   }
-  await patch('shared/i18n.js', `add the footer.${id} string`, (s, e) => {
+  await patch('shared/ui.js', `add the footer.${id} string`, (s, e) => {
     if (s.includes(`'footer.${id}'`)) return s;
     const a = s.indexOf('const SHARED_STRINGS');
     const open = a < 0 ? -1 : s.indexOf('{', a);
@@ -478,7 +476,7 @@ const lessonHtml = `${headHtml('Lesson 1 — ' + name, `
   });
   const left = [
     `Put 4 square PNG icons in ${id}/assets/icons/ : icon-96x96.png, icon-144x144.png, icon-192x192.png, icon-512x512.png`,
-    `Edit the launcher card text (en/fr/ar) in apps.json and the footer.${id} strings in shared/i18n.js (they only repeat the name for now)`,
+    `Edit the launcher card text (en/fr/ar) in apps.json and the footer.${id} strings in shared/ui.js (section 3) (they only repeat the name for now)`,
     'Add an entry to versions.log (append-only) and update docs/TODO.md',
     `If the app gets a data_curriculum.js and generated lessons: add "curriculum": true to its entry in apps.json (the lesson generator, lesson-tools, the build checks and debug.html then include it by themselves) and add its files to the sw.js SHELL list`,
     'Test: after the deploy, open /shared/debug.html and press "Run all" (the Netlify build log also lists the checks of tools/build.mjs)',

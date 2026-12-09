@@ -1,0 +1,8 @@
+0.0.54 - tools/api.html (2026-12-08)
+
+  tools/api.html          SKIP now also matches _dev and dev; built-in data from the owner's rescan (63 files, no _dev entries); page note updated.
+  shared/lesson-tools.js  FALLBACK_VERSION 0.0.54.
+  versions.log, docs/TODO.md.
+
+BY HAND
+  Optional: press 'Rescan folder...' again; the result now has no _dev files (about 6,030 files instead of 6,062).

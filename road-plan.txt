@@ -93,7 +93,7 @@ C. ADD
           apps.json            id, name, short_name, path, lang, dir, theme_color, icon, light + dark palette,
                                en/fr/ar name + description (launcher card)  [the ONLY list of apps]
         It PATCHES the files that still name apps:
-          shared/i18n.js           'footer.math' in SHARED_STRINGS
+          shared/ui.js             'footer.math' in SHARED_STRINGS
           arabic/footer.html, philo/footer.html (every app in apps.json)   "Visit also" link to math
           sw.js                    SHELL gets /math/header.html, footer.html, assets/css/styles.css,
                                    assets/js/app.js ; VERSION raised ('v17b' -> 'v18')
@@ -107,7 +107,7 @@ C. ADD
 
       STEP 3 - Texts (you write)
         - apps.json: the card description is generic ("Lessons and activities for ..."): write en/fr/ar.
-        - shared/i18n.js: 'footer.math' repeats the name in 3 languages: translate it.
+        - shared/ui.js (SHARED_STRINGS): 'footer.math' repeats the name in 3 languages: translate it.
         - math/index.html: replace the welcome <main> with the real home page. Use shared/dom.js (no innerHTML),
           data-i18n for every text, and appData / activity from shared/store.js for data (appId "math").
 
@@ -251,10 +251,10 @@ D. MODIFY
     modules, lessons). Categories show in the object key order.
   - Change colours / look of everything: arabic/assets/css/styles.css
     (and philo/assets/css/styles.css). Sign-in dialog: shared/ui.css (section 1).
-  - Change texts of the sign-in dialog: AUTH_STRINGS at the top of shared/account.js.
+  - Change texts of the sign-in dialog: AUTH_STRINGS at the top of shared/ui.js.
   - Change footer / header: arabic/footer.html, arabic/header.html
     (every page includes them, so one edit updates all pages).
-    Footer texts live in each page's window.I18N and in shared/i18n.js
+    Footer texts live in each page's window.I18N and in shared/ui.js (SHARED_STRINGS)
     (SHARED_STRINGS) for the "Visit also" strings.
   - Footer VERSION: never type the number. Pages and footer.html say just "Version" and
     shared/pwa.js adds the last entry of versions.log at run time (lesson-tools.js FALLBACK_VERSION
@@ -282,7 +282,7 @@ E. DELETE
       in YEAR_CODE/YEAR_DIR, delete the folder /arabic/<yearFolder>/ and any
       flat AH_<code>_*.html files.
   E6. Delete an APP: remove its folder; remove its entry from apps.json; remove the "Visit also" links to it in other apps'
-      footers and its footer.<id> string in shared/i18n.js; remove its files from the
+      footers and its footer.<id> string in shared/ui.js; remove its files from the
       sw.js SHELL list; (the tools read apps.json, nothing else to edit);
       raise sw.js VERSION (old cache is dropped on activate). Data already saved on devices
       (edu:data ... apps.<id>) stays there; it is harmless.
@@ -339,14 +339,14 @@ H. FILE MAP (quick reference)
   index.html, apps.json ........ main launcher + the app list
   sw.js, register-sw.js ...................... offline/PWA (bump VERSION)
   shared/config.js ........................... backend switch, loadApps(), card colours (applyCardPalettes)
-  shared/ui.js, account.js ................... header controls + install button, sign-in dialog, sign-up screen, welcome bar
-  shared/i18n.js ............................. translation engine + shared strings
+  shared/ui.js ............................... header controls + install button, sign-in dialog, sign-up screen, welcome bar (was ui.js + account.js)
   arabic/index.html .......................... Arabic launcher (modal)
   arabic/data_curriculum.js .................. THE curriculum (edit this)
   arabic/header.html, footer.html ............ shared by all Arabic pages
   arabic/assets/css/styles.css ............... Arabic look
   tools/lesson-generator.html ................ makes lesson pages
   tools/add-app.html ......................... creates + registers a new app (offline page, see C1)
+  tools/batch-edit.html ...................... safe batch find / replace over many files (scan, pilot, ZIP + UNDO ZIP; offline page, see I)
   tools/build.mjs ............................ deploy checks + preview images (reads apps.json)
   shared/store.js ............................ the single edu:data storage (data layer + prefs/appData/activity facade; was data.js + store.js)
   shared/auth.js ............................. sign-in logic + avatar / sign-up profile helpers (was auth.js + avatar.js)
@@ -378,8 +378,8 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
                                       { info, apps:{ <appId>:... }, activity } } }. The app writes only
                                       under its own appId (appSet/appGet/bumpCount/activity.track).
                                       edu:session (sign-in) and __edu_errors__ stay separate.
-     shared/auth.js + account.js      one account for all apps; #user-chip opens the dialog
-     shared/i18n.js                   data-i18n engine + SHARED_STRINGS (footer strings)
+     shared/auth.js + ui.js           one account for all apps; #user-chip opens the dialog
+     shared/ui.js (section 3)         data-i18n engine + SHARED_STRINGS (footer strings)
      shared/include.js                data-include partials, fires "partials:ready"
      shared/ui.js                     initHeader: theme (#theme-btn), language (#lang-sel), user chip,
                                       skip link, cross-app links; initInstallButton: install button
@@ -409,7 +409,7 @@ WHAT IS SHARED vs WHAT IS OWN (new app <-> main site and the other apps)
 
   3. SHARED BUT LISTS THE APP BY NAME (add-app.html edits them; see C1)
      apps.json ........................................ automatic
-     shared/i18n.js (footer.<id>), other apps' footers  automatic
+     shared/ui.js (footer.<id>), other apps' footers  automatic
      sw.js SHELL + VERSION ............................ automatic
      tools/*, shared/lesson-tools.js, shared/debug.html  read apps.json (nothing to edit); for an app with a
                                                        data_curriculum.js add "curriculum": true in apps.json
@@ -470,3 +470,17 @@ CHECKS (tools/build.mjs, step links; no dependencies)
     node tools/build.mjs og --dry           show the preview-image changes without writing
   It checks: curriculum links vs real files (exact case), apps.json completeness (card text, palettes, entry page, manifest),
   manifest start_url / shortcuts / icons, the SW SHELL list, legacy "year7" strings, versions.log.
+
+---------------------------------------------------------------------
+I. BATCH EDIT (tools/batch-edit.html) - change the same thing in many files
+---------------------------------------------------------------------
+  Use it when one line must change in hundreds of pages (for example an import line in every lesson). Never use a plain editor
+  "replace in files" on the lesson folders.
+  1. Double-click tools/batch-edit.html. Choose the project root (the folder with apps.json).
+  2. Pick a preset (or edit the JSON rule). Press Scan: nothing is written. Read the lists: "will change" shows the exact lines.
+     "unexpected" / "skipped" / "verify failed" files are never touched: look at them by hand.
+  3. Pilot: apply to 5 files, test them in the browser, scan again, then apply the rest (files already done are skipped).
+  4. Apply = download the ZIP (changed files + log in docs/changes/ + a separate UNDO ZIP) or, in Chrome / Edge, write into the folder
+     (backup in _dev/batch-backup/, read-back check, automatic rollback). Then Scan again: "nothing to apply".
+  5. Afterwards: versions.log entry, docs/TODO.md, sw.js VERSION if needed (the tool does not edit them), debug.html "Latest changes".
+  Rule fields are listed in the page ("Rule fields"). Press "Run self-test of the engine" after changing the tool itself.

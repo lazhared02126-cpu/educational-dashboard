@@ -534,3 +534,70 @@
     now point at store.js / auth.js.
   - Plan for the next steps (account.js into ui.js, i18n.js into ui.js, ...): docs/TODO.md, section 2, item 0.
   - Docs: README, road-plan.txt, docs/TODO.md, docs/SUPABASE.md. Details: docs/changes/CHANGES-0.0.48.txt.
+
+0.0.49  Fewer shared files, step 2: account.js into ui.js  — 2026-12-07
+  - shared/ui.js now holds two sections: the sign-in code (was account.js: AUTH_STRINGS, sign in / sign up / sign out dialog, two-step sign-up screen,
+    welcome bar) and the header controls (was ui.js). Same code, same exports. ui.js already imported account.js on every page, so pages download
+    the same amount as before. The duplicate currentLang() of account.js is gone (ui.js has the same function).
+  - Importers changed: lesson-tools.js and profile.js import openAuthModal / authError / AUTH_STRINGS from './ui.js'. No page, lesson or tool imported account.js.
+    Lesson pages are unchanged.
+  - Old file to delete: shared/account.js. shared/ goes from 12 to 11 JS files.
+  - sw.js v26: SHELL no longer lists account.js. FALLBACK_VERSION 0.0.49.
+  - shared/debug.html: new test 'Merged files: account.js into ui.js' (Batch 5, also in Latest changes); the pwa/account fingerprint test and three file lists now read ui.js.
+  - Docs: README, road-plan.txt, docs/TODO.md (step 2 done). Details: docs/changes/CHANGES-0.0.49.txt.
+
+0.0.50  NEW tools/batch-edit.html: safe batch find / replace (needed for step 3 of the shared-file merge)  — 2026-12-07
+  - One offline page like add-app.html (no Node.js, nothing uploaded). Choose the project root; rules are JSON (presets: Step 3, Audit, Custom).
+    Scan reads only and sorts every file: will change / no match / already done / skipped / unexpected / verify failed / error.
+  - Safety: whole-line rules limited to named folders; a file changes only when the match count is the expected one (normally exactly 1);
+    preconditions per file (requires / forbids) and per project (projectChecks, e.g. ui.js must already contain applyI18n); strict UTF-8,
+    BOM and CRLF/LF kept, byte-identical decode/encode round trip, exact line count, script/body/html tag counts unchanged, a second run must find nothing;
+    pilot mode (first N files); typed APPLY + backup checkbox; built-in self-test button.
+  - Output: ZIP of the changed files + docs/changes/batch-<time>.json (checksums) + an UNDO ZIP of the originals. Chrome / Edge can also write into the
+    folder: every file is first backed up to _dev/batch-backup/<time>/, re-checked against the scan, verified by reading it back, and all writes are rolled
+    back if one fails.
+  - Preset "Step 3" has five rules for removing the i18n.js imports once ui.js contains applyI18n (lessons and pages, add-app.html templates, offline.html,
+    named imports on home pages and reference.js, lesson-generator.html). On the uploaded files it would change 13 files (9 pages and lessons, offline.html, reference.js, add-app.html, lesson-generator.html) and skip none.
+  - Nothing else changes in the site: sw.js stays v26. FALLBACK_VERSION 0.0.50. debug.html: new test 'Batch-edit tool'.
+  - Docs: README, road-plan.txt, docs/TODO.md (step 3 procedure). Details: docs/changes/CHANGES-0.0.50.txt.
+
+0.0.51  Step 3a: the translation engine moves from i18n.js into ui.js; i18n.js becomes a stub  — 2026-12-07
+  - shared/ui.js: new section 3 = the whole old i18n.js (applyI18n, SHARED_STRINGS, the language-change listeners, the DOMContentLoaded start).
+    ui.js no longer imports i18n.js. (Its helper was renamed i18nLang inside ui.js because ui.js already has a currentLang with another fallback.)
+  - shared/i18n.js: now one line, export { applyI18n } from './ui.js';  so every page that still has import '/shared/i18n.js'; works unchanged.
+  - tools/add-app.html: the footer.<id> string is now added to shared/ui.js (was i18n.js).
+  - sw.js v27. FALLBACK_VERSION 0.0.51. debug.html: new test 'Merged files: i18n.js into ui.js', 'Back link' test reads ui.js.
+  - NEXT (3b): tools/batch-edit.html, preset 'Step 3' (scan, pilot 5, apply the rest). Then (3c) audit, delete the stub i18n.js. Details: docs/changes/CHANGES-0.0.51.txt.
+
+0.0.52  Step 3c: shared/i18n.js deleted; /shared now has 10 JS files  — 2026-12-07
+  - The owner ran tools/batch-edit.html (preset 'Step 3') over the whole project: lessons, pages, home pages, offline.html, reference.js and the
+    lesson generator no longer import /shared/i18n.js; a new scan said 'nothing to apply'.
+  - Delete shared/i18n.js (see DELETE-THESE-FILES.txt). sw.js v28 (i18n.js removed from the shell list), FALLBACK_VERSION 0.0.52.
+  - tools/add-app.html: its two page templates no longer write the i18n import (new apps start clean).
+  - debug.html: the i18n test now expects the file to be gone and the home pages not to mention it; two file lists no longer name it.
+  - Docs: README, road-plan.txt, docs/TODO.md updated. Details: docs/changes/CHANGES-0.0.52.txt.
+
+0.0.53  tools/api.html brought up to date with the merged shared files  — 2026-12-07
+  - The built-in data of tools/api.html (scan of 2026-12-05) still listed account.js, i18n.js, data.js and avatar.js. It was patched, not rescanned:
+    the items of those files moved into ui.js / store.js / auth.js with their new line numbers, 'used in' lists and imports point to the new files,
+    the ~11 side-effect i18n imports of the sample pages are gone, and tools/batch-edit.html was added. Line numbers of ui.js, store.js and auth.js
+    are exact; the 'used in' lists of the other files still come from the 2026-12-05 scan. A note on the page says so: press Rescan once for fully fresh numbers.
+  - Text fixes on the page: start-up order, conventions (SHARED_STRINGS now in ui.js), authError(), data layer in store.js, tools list (batch-edit.html).
+  - FALLBACK_VERSION 0.0.53. sw.js unchanged (v28). Details: docs/changes/CHANGES-0.0.53.txt.
+
+0.0.54  tools/api.html: _dev and .git are never scanned; built-in data = your real rescan of 2026-12-08  — 2026-12-08
+  - The folder scan ("Rescan folder" and "Rescan (any browser)") now skips _dev, dev, .git and node_modules (before: only .git and node_modules, so the 28 files
+    of _dev with the old account.js, i18n.js, ... polluted the classes, events and storage lists).
+  - Built-in data replaced by the exact records of your own rescan for the same 63 files (shared, entry pages, tools), without any _dev entry: counts and
+    'used in' lists now cover the whole project. Replaces the patch of 0.0.53.
+  - FALLBACK_VERSION 0.0.54. sw.js unchanged (v28). Details: docs/changes/CHANGES-0.0.54.txt.
+
+0.0.55  Hardening batch: frame header, visible storage failures, local day, session errors, precache report  — 2026-12-09
+  - netlify.toml: X-Frame-Options: DENY (the sign-in dialog could be framed by another site; frame-ancestors lived only in the report-only CSP).
+  - shared/store.js: save() failures are no longer silent (saveFailed(), one line in the local error log, event "edu:save-failed"); the activity
+    day uses the LOCAL date (was UTC); a second corrupt edu:data keeps the first backup (new copy goes to edu:data:corrupt:2); onPrefsChanged
+    registers one storage listener instead of one per call.
+  - shared/auth.js: writing/removing the session reports SAVE_FAILED (translated by the dialogs) instead of a raw storage error.
+  - sw.js v29: files that could not be precached are listed with console.warn and kept in the cache as /__edu-precache-failed.
+  - shared/debug.html: new test "Hardening 0.0.55 ..." (batch 5, in the Latest group). shared/lesson-tools.js: FALLBACK_VERSION 0.0.55.
+  - Not changed on purpose: memoised load(), guest-to-account merge, CSP enforcement. Details: docs/changes/CHANGES-0.0.55.txt.

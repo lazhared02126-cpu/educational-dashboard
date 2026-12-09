@@ -203,7 +203,7 @@ const DEEP = new Set(['Curriculum links (every app, every level)']);
 const LATEST = new Set(['Deployment fingerprint (are the Batch 1 files live?)', 'Version (footer, log, fallbacks)', 'Service worker and caches',
   'Registry (apps.json is the only list of apps)', 'Manifests (start_url, icons, shortcuts)', 'Curriculum links, quick sample',
   'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Back link (contact, legal, profile)', 'Browser state and errors',
-  'Merged files: install.js into ui.js, palette.js into config.js', 'Merged files: data.js into store.js, avatar.js into auth.js']);
+  'Merged files: install.js into ui.js, palette.js into config.js', 'Merged files: data.js into store.js, avatar.js into auth.js', 'Merged files: account.js into ui.js', 'Batch-edit tool (tools/batch-edit.html)', 'Merged files: i18n.js into ui.js', 'Hardening 0.0.55 (frame header, save failure, local day, precache report)']);
 function test(batch, name, fn) { TESTS.push({ batch, name, fn, deep: DEEP.has(name), latest: LATEST.has(name) }); }
 
 /* ── Batch 1 ── */
@@ -225,11 +225,11 @@ test(1, 'Deployment fingerprint (are the Batch 1 files live?)', async () => {
     const o = await fetch(old, { cache: 'no-store' }).catch(() => null);
     if (o && o.ok) warn(`${old} is still published: pwa.js replaces it, delete the file`);
   }
-  const acc = await getText('/shared/account.js');
+  const acc = await getText('/shared/ui.js');
   check(/export const AUTH_STRINGS/.test(acc) && /export function openAuthModal/.test(acc) && /export const initWelcome/.test(acc) && /registerAuthMode\('signUp'/.test(acc),
-    'shared/account.js has the sign-in dialog, the sign-up screen and the welcome bar', 'shared/account.js is incomplete (dialog, sign-up screen or welcome bar missing)');
+    'shared/ui.js has the sign-in dialog, the sign-up screen and the welcome bar', 'shared/ui.js is incomplete (dialog, sign-up screen or welcome bar missing)');
   const uij = await getText('/shared/ui.js');
-  check(/from '\.\/account\.js'/.test(uij), 'ui.js loads account.js', 'ui.js does not import account.js');
+  check(/export function initHeader/.test(uij), 'ui.js has initHeader (sign-in code is inside it)', 'ui.js lacks initHeader');
   for (const old of ['/shared/auth-modal.js', '/shared/auth-modal.i18n.js', '/shared/auth-signup.js', '/shared/welcome.js']) {
     const o = await fetch(old, { cache: 'no-store' }).catch(() => null);
     if (o && o.ok) warn(`${old} is still published: account.js replaces it, delete the file`);
@@ -447,12 +447,51 @@ test(1, 'Curriculum links, quick sample', async () => {
 test(2, 'Back link (contact, legal, profile)', async () => {
   const ui = await getText('/shared/ui.js');
   check(/export function initBackLink/.test(ui) && /initBackLink\(\);/.test(ui), 'ui.js has initBackLink() and initHeader() calls it', 'ui.js lacks initBackLink()');
-  check(/'back\.prev'/.test(await getText('/shared/i18n.js')), 'i18n.js has the "← Back" text (back.prev)', 'i18n.js lacks back.prev');
+  check(/'back\\.prev'/.test(await getText('/shared/ui.js')), 'ui.js has the "← Back" text (back.prev)', 'ui.js lacks back.prev');
   for (const p of ['/contact.html', '/privacyPolicy.html', '/termsOfUse.html', '/profile.html']) {
     const t = await getText(p);
     check(/<a [^>]*href="\/"[^>]*data-back|<a [^>]*data-back[^>]*href="\/"/.test(t), `${p}: back link is marked data-back`, `${p}: back link has no data-back (it always goes to the launcher)`);
   }
   info('Manual: open a lesson, click "Contact" in the footer, then the back link: you should land on the same lesson.');
+});
+
+test(5, 'Batch-edit tool (tools/batch-edit.html)', async () => {
+  check(await exists('/tools/batch-edit.html'), 'tools/batch-edit.html exists', 'tools/batch-edit.html is missing');
+  const t = await getText('/tools/batch-edit.html');
+  check(/function processText/.test(t) && /function runRule/.test(t) && /function selfTest/.test(t) && /projectChecks/.test(t), 'the tool has the engine, the self-test and the project checks', 'tools/batch-edit.html is incomplete');
+  check(!/\.(inner|outer)HTML\s*(\+?=)/.test(t), 'the tool does not assign innerHTML', 'the tool assigns innerHTML');
+  const log = await getText('/versions.log');
+  check(/0\.0\.50/.test(log) && /batch-edit/.test(log), 'versions.log has the 0.0.50 entry', 'versions.log has no 0.0.50 entry');
+});
+
+test(5, 'Merged files: i18n.js into ui.js', async () => {
+  const ui = await getText('/shared/ui.js');
+  check(/export function applyI18n/.test(ui) && /const SHARED_STRINGS/.test(ui) && /DOMContentLoaded/.test(ui), 'ui.js has applyI18n, SHARED_STRINGS and the DOMContentLoaded start', 'ui.js lacks the translation engine');
+  check(!/from\s+['"]\.\/i18n\.js['"]/.test(ui), 'ui.js does not import i18n.js', 'ui.js still imports i18n.js');
+  check(!(await exists('/shared/i18n.js')), 'shared/i18n.js is gone (deleted in 0.0.52)', 'shared/i18n.js still exists: delete it (lessons no longer import it)');
+  for (const p of ['/index.html', '/arabic/index.html', '/philo/index.html', '/offline.html', '/profile.html', '/contact.html']) {
+    check(!/\/shared\/i18n\.js/.test(await getText(p)), `${p} does not mention i18n.js`, `${p} still mentions /shared/i18n.js`);
+  }
+});
+
+test(5, 'Merged files: account.js into ui.js', async () => {
+  check(!(await exists('/shared/account.js')), '/shared/account.js is no longer published', '/shared/account.js is still published (move it to _dev/: nothing uses it any more)', 'warn');
+  const ui = await getText('/shared/ui.js');
+  check(/export const AUTH_STRINGS/.test(ui) && /export function openAuthModal/.test(ui) && /export const initWelcome/.test(ui) && /registerAuthMode\('signUp'/.test(ui), 'ui.js has the sign-in dialog, the sign-up screen and the welcome bar', 'ui.js lacks part of the sign-in code');
+  check(/export function initHeader/.test(ui) && /export function initInstallButton/.test(ui) && /export function initBackLink/.test(ui), 'ui.js still has the header controls', 'ui.js lost a header function');
+  check(!/^\s*import\b[^\n]*['"]\.\/account\.js['"]/m.test(ui), 'ui.js does not import account.js', 'ui.js still imports account.js');
+  for (const f of ['/shared/lesson-tools.js', '/shared/profile.js']) {
+    const t = await getText(f);
+    check(!/['"]\.\/account\.js['"]/.test(t) && /from '\.\/ui\.js'/.test(t), `${f} imports from ui.js`, `${f} still imports account.js`);
+  }
+  let m;
+  try { m = await import('/shared/ui.js?t=' + Date.now()); } catch (e) { return fail('shared/ui.js cannot be loaded: ' + (e.message || e)); }
+  const need = ['openAuthModal', 'closeAuthModal', 'isAuthModalOpen', 'refreshAuthModal', 'registerAuthMode', 'authError', 'initWelcome', 'initHeader', 'initInstallButton', 'initBackLink', 'initTheme', 'initLang', 'initUserChip'];
+  check(need.every((n) => typeof m[n] === 'function') && m.AUTH_STRINGS && m.AUTH_STRINGS.title !== undefined || need.every((n) => typeof m[n] === 'function'), 'ui.js loads and exports the sign-in and header functions', 'ui.js is missing: ' + need.filter((n) => typeof m[n] !== 'function').join(', '));
+  const sw = await swSource(), shell = shellOf(sw);
+  check(!shell.some((x) => /\/shared\/account\.js$/.test(x)) && shell.includes('/shared/ui.js'), 'sw.js SHELL has ui.js and not account.js', 'sw.js SHELL still lists account.js or lacks ui.js');
+  const log = await getText('/versions.log');
+  check(/0\.0\.49/.test(log) && /account\.js/.test(log), 'versions.log has the 0.0.49 entry', 'versions.log has no 0.0.49 entry');
 });
 
 test(5, 'Merged files: data.js into store.js, avatar.js into auth.js', async () => {
@@ -465,7 +504,7 @@ test(5, 'Merged files: data.js into store.js, avatar.js into auth.js', async () 
   check(['AVATARS', 'cleanProfile', 'avatarView', 'fileToAvatar', 'auth'].every((n) => new RegExp('export (async )?(function|const) ' + n + '\\b').test(authSrc)), 'auth.js exports the avatar helpers and auth', 'auth.js lacks part of the avatar helpers or auth');
   check(!/^\s*import\b[^\n]*['"]\.\/(data|avatar)\.js['"]/m.test(storeSrc + '\n' + authSrc), 'store.js and auth.js do not import the old files', 'store.js or auth.js still imports data.js / avatar.js');
   // 2. nothing in the project still imports the old files
-  const users = ['/shared/account.js', '/shared/profile.js', '/shared/ui.js', '/shared/i18n.js', '/shared/search.js', '/shared/lesson-tools.js', '/arabic/assets/js/counters.js', '/philo/assets/js/counters.js', '/arabic/assets/js/app.js', '/philo/assets/js/app.js', '/index.html', '/arabic/index.html', '/philo/index.html', '/profile.html', '/contact.js'];
+  const users = ['/shared/profile.js', '/shared/ui.js', '/shared/search.js', '/shared/lesson-tools.js', '/arabic/assets/js/counters.js', '/philo/assets/js/counters.js', '/arabic/assets/js/app.js', '/philo/assets/js/app.js', '/index.html', '/arabic/index.html', '/philo/index.html', '/profile.html', '/contact.js'];
   for (const f of users) {
     const t = await getText(f);
     check(!/from\s+['"](\.|\/shared)\/(data|avatar)\.js['"]/.test(t), `${f} does not import data.js / avatar.js`, `${f} still imports data.js or avatar.js: change it to store.js / auth.js`);
@@ -671,7 +710,7 @@ test(2, 'Shared stylesheets (ui.css, pages.css) and old-name stubs', async () =>
     const t = await r.text();
     check(t.includes('@import') && t.includes(now), `${old} is a stub that imports ${now}`, `${old} still has its own styles: it should only contain @import url('${now}');`);
   }
-  for (const f of ['/shared/account.js', '/shared/auth.js', '/shared/lesson-tools.js']) {
+  for (const f of ['/shared/ui.js', '/shared/auth.js', '/shared/lesson-tools.js']) {
     const t = await getText(f);
     check(!/function ensureStyles|function ensureAvatarStyles|auth-modal\.css|avatar\.css|lesson-tools\.css/.test(t.replace(/\/\/.*$/gm, '')), `${f} no longer loads its own css file`, `${f} still loads an old css file or has ensureStyles()`);
   }
@@ -732,7 +771,7 @@ test(3, 'Code uses the single object', async () => {
   }
   const st = await getText('/shared/store.js');
   check(/export function bumpCount/.test(st) && !/from '\.\/data\.js'/.test(st), 'store.js holds the data layer (no data.js import)', 'store.js is the old copy');
-  for (const f of ['/shared/ui.js', '/shared/i18n.js']) { const t = await getText(f); check(!/e\.key === 'edu:(mode|lang)'/.test(t), `${f} listens through prefs.onChange`, `${f} still watches the old edu:mode/edu:lang keys`); }
+  for (const f of ['/shared/ui.js']) { const t = await getText(f); check(!/e\.key === 'edu:(mode|lang)'/.test(t), `${f} listens through prefs.onChange`, `${f} still watches the old edu:mode/edu:lang keys`); }
   for (const f of ['/index.html', '/arabic/index.html', '/philo/index.html']) { const t = await getText(f); check(/edu:data/.test(t), `${f} pre-paint reads edu:data`, `${f} pre-paint script is the old copy`); }
   const a = await getText('/arabic/assets/js/app.js'), p = await getText('/philo/assets/js/app.js');
   check(/activity\.track\(APP, 'visit'\)/.test(a) && /activity\.track\(APP, 'visit'\)/.test(p), 'both apps record visit activity', 'app.js does not record activity');
@@ -773,7 +812,7 @@ test(4, 'Safe rendering helper (shared/dom.js)', async () => {
 });
 
 test(4, 'No direct innerHTML in page code', async () => {
-  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/account.js', '/shared/pwa.js', '/shared/ui.js', ];
+  const files = ['/index.html', '/arabic/index.html', '/philo/index.html', '/philo/assets/js/reference.js', '/shared/pwa.js', '/shared/ui.js', ];
   for (const f of files) {
     let t; try { t = await getText(f); } catch (e) { warn(`${f}: ${e.message}`); continue; }
     const hits = t.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\s*\(/.test(l) && !/^\s*(\/\/|\*)/.test(l));
@@ -866,6 +905,43 @@ test(5, 'Philo print layout (CSS present)', async () => {
   check(/@media print/.test(css), 'Philo styles.css has a print block', 'Philo styles.css has no @media print block (old copy?)');
   check(/@media print[\s\S]*blockquote/.test(css), 'print block styles quotations', 'print block does not style blockquote');
   info('Manual check: open a Philo lesson, sign in with an official_registered user, click “Download PDF” (or Ctrl+P) and look at the preview.');
+});
+
+test(5, 'Hardening 0.0.55 (frame header, save failure, local day, precache report)', async () => {
+  // 1. clickjacking header (only meaningful on the deployed site; a local server does not send netlify.toml headers)
+  try {
+    const r = await fetch('/', { cache: 'no-store' });
+    check(/^(deny|sameorigin)$/i.test(r.headers.get('x-frame-options') || ''), 'X-Frame-Options is sent (DENY)', 'no X-Frame-Options header (deploy netlify.toml; on a local server this is expected)', 'warn');
+  } catch (e) { warn('could not request / : ' + (e.message || e)); }
+  // 2. store.js: a failed write is no longer silent (simulated with a throwing setItem; nothing is written)
+  let d;
+  try { d = await import('/shared/store.js?t=' + Date.now()); } catch (e) { return fail('shared/store.js cannot be loaded: ' + (e.message || e)); }
+  check(typeof d.saveFailed === 'function', 'store.js exports saveFailed()', 'store.js has no saveFailed() (old copy?)');
+  if (typeof d.saveFailed === 'function') {
+    const orig = Storage.prototype.setItem; let ev = 0; const on = () => { ev++; }; window.addEventListener('edu:save-failed', on);
+    let r1;
+    try { Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; r1 = d.save({ v: 1, prefs: {}, users: {} }); }
+    finally { Storage.prototype.setItem = orig; window.removeEventListener('edu:save-failed', on); }
+    check(r1 === false && d.saveFailed() === true && ev === 1, 'a failed write returns false, sets saveFailed() and fires edu:save-failed once', `failed write not reported (result ${r1}, flag ${d.saveFailed()}, events ${ev})`);
+    check(d.save(d.load()) === true && d.saveFailed() === false, 'the next good write clears the flag (your data was re-saved unchanged)', 'flag not cleared after a good write');
+  }
+  // 3. source checks
+  const st = await getText('/shared/store.js');
+  check(!/toISOString\(\)\.slice\(0, ?10\)/.test(st), 'activity day uses the local date', 'store.js still builds the day from toISOString() (UTC)');
+  check(/:corrupt:2/.test(st), 'a second corruption keeps the first backup', 'store.js can still overwrite the first corrupt backup');
+  check(/prefListeners/.test(st), 'onPrefsChanged registers one storage listener', 'onPrefsChanged still adds a listener per call');
+  const au = await getText('/shared/auth.js');
+  check(/function writeSession[\s\S]*?try \{[^}]*setItem[\s\S]*?SAVE_FAILED/.test(au) && /try \{ localStorage\.removeItem\(SESSION_KEY\); \} catch \{ throw fail\('SAVE_FAILED'\)/.test(au), 'sign-in/out session writes report SAVE_FAILED instead of a raw error', 'auth.js session writes are not wrapped');
+  // 4. service worker precache report
+  const sw = await swSource();
+  const vn = parseInt(((sw.match(/const VERSION = '([^']+)'/) || [])[1] || '').replace(/\D/g, ''), 10);
+  check(vn >= 29 && /__edu-precache-failed/.test(sw), 'sw.js records files it could not precache', 'sw.js is older than v29 (no precache report)');
+  try {
+    let found = null;
+    for (const k of await caches.keys()) { if (!k.startsWith('edu-dash-')) continue; const m = await (await caches.open(k)).match('/__edu-precache-failed'); if (m) found = await m.json(); }
+    if (found) warn(`the service worker could not store ${found.failed.length} shell file(s) (${found.v}): ${found.failed.slice(0, 8).join(', ')}. Offline mode is incomplete until they exist on the server.`);
+    else pass('no precache failures recorded');
+  } catch (e) { info('cache report not readable: ' + (e.message || e)); }
 });
 
 function wanted(t, batch) {

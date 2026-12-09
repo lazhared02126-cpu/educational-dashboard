@@ -5,7 +5,7 @@
 import { loadApps } from './config.js';
 import { prefs, getUserInfo, getActivity } from './store.js';
 import { html, mount, ensureUiCss } from './dom.js';
-import { openAuthModal, authError, AUTH_STRINGS } from './account.js';
+import { openAuthModal, authError, AUTH_STRINGS } from './ui.js';
 import { auth, AVATARS, ROLES, LEVELS, SOURCES, PHOTO_ACCEPT, avatarName, avatarView, fileToAvatar, todayISO, cleanBirthday, ageFrom } from './auth.js';
 
 const T = {

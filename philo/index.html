@@ -411,13 +411,12 @@
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
     import { initInstallButton } from '/shared/ui.js';
-    import { applyI18n }         from '/shared/i18n.js';
+    import { applyI18n }         from '/shared/ui.js';
     import { prefs }             from '/shared/store.js';
     import { mount, raw }         from '/shared/dom.js';   // the only way HTML reaches the page
     import { initSearch }         from '/shared/search.js';
     import { trackVisit }        from '/philo/assets/js/app.js';
     import { readSync, bumpSync, fmt, keys } from '/philo/assets/js/counters.js';
-    import '/shared/i18n.js';
 
     initHeader();
     initInstallButton();

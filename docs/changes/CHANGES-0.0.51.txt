@@ -1,0 +1,14 @@
+0.0.51 - step 3a: i18n.js merged into ui.js (2026-12-07)
+
+  shared/ui.js        + section 3 (old i18n.js), - import of ./i18n.js.
+  shared/i18n.js      now only: export { applyI18n } from './ui.js';
+  tools/add-app.html  footer.<id> strings are patched into shared/ui.js.
+  sw.js               v27.
+  shared/lesson-tools.js  FALLBACK_VERSION 0.0.51.
+  shared/debug.html   new test 'Merged files: i18n.js into ui.js'.
+  versions.log, docs/TODO.md, road-plan.txt.
+
+BY HAND
+  1. Unzip over the project, deploy.
+  2. Open /shared/debug.html: all tests green. Open a lesson and a home page: texts/language switch still work.
+  3. Then tools/batch-edit.html -> preset 'Step 3' (project check now passes).

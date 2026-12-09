@@ -1,0 +1,16 @@
+0.0.55 - hardening batch (2026-12-09)
+
+  netlify.toml           + X-Frame-Options = "DENY" in the /* headers.
+  shared/store.js        saveFailed(); save() logs the first failure and fires "edu:save-failed"; local-date activity day;
+                         edu:data:corrupt:2 for a second corruption; one storage listener in onPrefsChanged; resetAll() also removes :corrupt:2.
+  shared/auth.js         writeSession() and signOut() throw Error('SAVE_FAILED') when storage fails.
+  sw.js                  VERSION v29; precache failures -> console.warn + /__edu-precache-failed in the cache.
+  shared/lesson-tools.js FALLBACK_VERSION 0.0.55.
+  shared/debug.html      new test "Hardening 0.0.55 ..." (batch 5, Latest group).
+  versions.log, docs/TODO.md
+
+BY HAND
+  1. Unzip over the project and deploy.
+  2. Open /shared/debug.html and press "Latest". The new test should be all green. The X-Frame-Options line only passes on the deployed site.
+     (It briefly makes localStorage.setItem throw to test the failure path, then restores it and re-saves your data unchanged.)
+  3. After the first visit sw.js v29 installs; if the new test warns about shell files, those files are missing on the server.

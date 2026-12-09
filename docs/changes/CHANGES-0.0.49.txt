@@ -1,0 +1,15 @@
+0.0.49 - Fewer shared files, step 2 (2026-12-07)
+
+  shared/ui.js            = account.js (sign-in) + ui.js (header). Imports config, store, dom, auth, i18n. Duplicate currentLang removed.
+  shared/lesson-tools.js  openAuthModal from ./ui.js; FALLBACK_VERSION 0.0.49.
+  shared/profile.js       openAuthModal, authError, AUTH_STRINGS from ./ui.js.
+  shared/auth.js          comment only (authError lives in ui.js).
+  sw.js                   VERSION v25 -> v26; SHELL without /shared/account.js.
+  shared/debug.html       new test + re-pointed lists.
+  versions.log, README.md, road-plan.txt, docs/TODO.md.
+
+DELETE FROM THE REPO
+  shared/account.js
+
+BY HAND
+  tools/api.html: "Rescan folder". Search the full repo for '/shared/account.js' (0 hits expected).

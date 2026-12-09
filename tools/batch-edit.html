@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Edu Dash — Batch edit (admin tool)</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f1eb; --fg:#1e293b; --card:#fff; --line:#cfc8bd; --muted:#4b5b6c; --accent:#1d4ed8; --ok:#14612f; --err:#a11919; --warn:#8a5a00; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171a20; --fg:#e2e4ea; --card:#23262f; --line:#454952; --muted:#b0b5c2; --accent:#9cc2ff; --ok:#7bd88f; --err:#ff9b9b; --warn:#f0c36a; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
+h1 { margin:.2rem 0 .3rem; font-size:1.5rem; } h2 { font-size:1.1rem; margin:0 0 .6rem; }
+.muted { color: var(--muted); }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.2rem; margin:1rem 0; }
+label { display:block; font-weight:600; font-size:.9rem; margin-bottom:.2rem; }
+select, input[type=text], input[type=number], textarea { width:100%; padding:.5rem .6rem; border:1.5px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; }
+textarea { font: .82rem/1.4 ui-monospace, Consolas, monospace; min-height: 21rem; white-space: pre; }
+input[type=number] { width: 6rem; }
+.hint { font-size:.82rem; color:var(--muted); margin:.2rem 0 0; }
+button { font:inherit; font-weight:600; padding:.55rem 1rem; border-radius:8px; border:1.5px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+@media (prefers-color-scheme: dark) { button { color:#0b1220; } }
+button.secondary { background:transparent; color:var(--accent); }
+button.danger { background:var(--err); border-color:var(--err); color:#fff; }
+button[disabled] { opacity:.5; cursor:not-allowed; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.actions { display:flex; flex-wrap:wrap; gap:.6rem; margin:.8rem 0 0; align-items:center; }
+.status { margin:.8rem 0 0; padding:.6rem .8rem; border-radius:8px; border:1px solid var(--line); min-height:2.4rem; white-space: pre-wrap; }
+.status.ok { border-color: var(--ok); color: var(--ok); } .status.err { border-color: var(--err); color: var(--err); } .status.warn { border-color: var(--warn); color: var(--warn); }
+table { border-collapse: collapse; width:100%; font-size:.9rem; } th, td { border-bottom:1px solid var(--line); padding:.3rem .5rem; text-align:start; vertical-align: top; }
+details { margin:.4rem 0; } summary { cursor:pointer; font-weight:600; }
+code, pre { font: .82rem/1.4 ui-monospace, Consolas, monospace; }
+pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:.6rem; overflow:auto; max-height:320px; margin:.3rem 0; white-space:pre-wrap; }
+.del { color: var(--err); } .add { color: var(--ok); }
+progress { width:100%; height:.8rem; }
+.skip { position:absolute; inset-inline-start:-999px; } .skip:focus { inset-inline-start:.5rem; top:.5rem; background:var(--card); padding:.4rem; }
+ol.steps li { margin:.15rem 0; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <h1>Batch edit — admin tool</h1>
+  <p class="muted">Safe find / replace over many project files. Works offline: one file, no internet, nothing is uploaded, no Node.js.
+    Admin only: keep it on your computer, do not link it from the public site.</p>
+
+  <section aria-labelledby="s0">
+    <h2 id="s0">How it keeps your files safe</h2>
+    <ol class="steps">
+      <li><b>Scan first, change nothing.</b> The scan only reads. Every file ends in one class: will change · no match · skipped · unexpected · error.</li>
+      <li><b>Rules are exact.</b> A rule works on whole lines, only in the folders you name, and a file changes only if the number of matches is the number you expect (normally exactly 1). Anything else is listed and left alone.</li>
+      <li><b>Preconditions.</b> A rule can require (or forbid) other text in the same file, and the project can be checked first (for example "ui.js must already contain applyI18n"). If a check fails, you cannot apply.</li>
+      <li><b>Every change is verified in memory before it is offered:</b> line endings and encoding preserved, the file decodes and re-encodes byte for byte, line count is exactly as expected, script/body/html tag counts unchanged, and a second run of the rules finds nothing more to do.</li>
+      <li><b>Pilot first.</b> Apply to the first few files, test them in the browser, then run again: files already done are skipped automatically.</li>
+      <li><b>Undo is built in.</b> You always get a ZIP of the changed files, an UNDO ZIP of the originals and a log with checksums (saved as <code>docs/changes/batch-…json</code>). Writing into the folder first backs up every file to <code>_dev/batch-backup/</code>, re-checks that the file did not change since the scan, verifies each write by reading it back, and rolls everything back if one write fails.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">1. Project folder</h2>
+    <p class="muted">Choose the project root (the folder that contains <code>apps.json</code>). Nothing is written until step 4.</p>
+    <div class="actions"><button type="button" id="pick">Choose project folder…</button></div>
+    <input type="file" id="fallback" webkitdirectory multiple hidden>
+    <p id="folder" class="hint" role="status">No folder chosen.</p>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">2. Rules</h2>
+    <label for="preset">Preset</label>
+    <select id="preset"></select>
+    <p class="hint" id="presetNote"></p>
+    <label for="spec" style="margin-top:.6rem">Rules (JSON — you can edit it; a rule file is an array of rules, or an object with <code>projectChecks</code> and <code>rules</code>)</label>
+    <textarea id="spec" spellcheck="false" aria-describedby="specHelp"></textarea>
+    <details id="specHelp"><summary>Rule fields</summary>
+<pre>id            name shown in the report
+title         one line, what it does
+include       globs of files it may touch, default ["**/*"]   (** any folders, * inside one folder)
+exclude       globs it must never touch
+find          text to find (matched inside ONE line; never across lines)
+regex         true = "find" is a regular expression, default false (literal text)
+flags         regex flags, for example "i"
+deleteLine    true = remove every line that is only this (plus optional trailing // comment)
+replace       the new text ($1, $2 allowed when regex is true); ignored when deleteLine or report
+report        true = only list the matches, never change anything
+expect        {"min":1,"max":1} matches allowed per file; outside that the file is left alone
+requires      regexes that must match somewhere in the file, else the file is skipped
+forbids       regexes that must NOT match anywhere in the file, else the file is skipped
+mustMatchAfter / mustNotMatchAfter   regexes checked on the new text
+structural    true = allow script/body/html tag counts to change (default false)
+
+projectChecks [{ "file": "shared/ui.js", "mustMatch": "regex", "mustNotMatch": "regex", "message": "why" }]</pre>
+    </details>
+    <div class="actions">
+      <button type="button" id="selftest" class="secondary">Run self-test of the engine</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3">3. Scan (read only)</h2>
+    <div class="actions">
+      <button type="button" id="scan" disabled>Scan</button>
+      <button type="button" id="stop" class="secondary" disabled>Stop</button>
+    </div>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <div id="status" class="status" role="status" aria-live="polite">Choose a folder, then scan.</div>
+    <div id="report" hidden></div>
+  </section>
+
+  <section aria-labelledby="s4">
+    <h2 id="s4">4. Apply</h2>
+    <p class="muted">Pilot: only the first N files that will change (0 = all of them). Run the scan again after each apply.</p>
+    <div class="actions">
+      <label for="pilot" style="margin:0">Files this time</label><input type="number" id="pilot" min="0" value="5">
+    </div>
+    <div class="actions">
+      <label style="margin:0;font-weight:500"><input type="checkbox" id="backup"> I have a backup or a Git commit of the project</label>
+    </div>
+    <div class="actions">
+      <label for="confirm" style="margin:0">Type APPLY to enable the buttons</label><input type="text" id="confirm" autocomplete="off" style="max-width:10rem">
+    </div>
+    <div class="actions">
+      <button type="button" id="zip" disabled>Download ZIP (changed files + UNDO ZIP + log)</button>
+      <button type="button" id="write" class="danger" disabled>Write into the project folder</button>
+    </div>
+    <p class="hint" id="writeNote"></p>
+    <div id="applyStatus" class="status" role="status" aria-live="polite" hidden></div>
+    <p class="hint">This tool does not touch <code>versions.log</code>, <code>docs/TODO.md</code> or <code>sw.js</code>: update them as usual after a batch (the log file in <code>docs/changes/</code> lists what was changed).</p>
+  </section>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const enc = new TextEncoder();
+const TEXT_EXT = new Set(['html', 'htm', 'js', 'mjs', 'css', 'json', 'webmanifest', 'md', 'txt', 'xml']);
+const SKIP_DIRS = new Set(['.git', 'node_modules', '_dev', '.xfer']);
+const DEFAULT_EXCLUDE = ['.git/**', 'node_modules/**', '_dev/**', '.xfer/**', 'docs/changes/**', '**/*.min.js'];
+const MAX_BYTES = 3 * 1024 * 1024;
+const TAGS = ['<scr' + 'ipt', '<' + '/scr' + 'ipt>', '<body', '</body>', '<html', '</html>', '<head', '</head>'];   // split so the page itself stays valid HTML
+
+// ───────── DOM helper (no innerHTML) ─────────
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k of Object.keys(attrs)) { if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  for (const k of kids) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+function setStatus(box, msg, kind) { box.textContent = msg; box.className = 'status ' + (kind || ''); box.hidden = false; }
+
+// ───────── glob + rule compiler ─────────
+function globToRe(g) {
+  let s = '';
+  for (let i = 0; i < g.length; i++) {
+    const c = g[i];
+    if (c === '*') {
+      if (g[i + 1] === '*') { i++; if (g[i + 1] === '/') { i++; s += '(?:.*/)?'; } else s += '.*'; }
+      else s += '[^/]*';
+    } else if (c === '?') s += '[^/]';
+    else s += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp('^' + s + '$', 'i');
+}
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const rx = (src, flags, what) => { try { return new RegExp(src, flags); } catch (e) { throw new Error(what + ': bad regular expression (' + e.message + ')'); } };
+
+function compileRule(r, i) {
+  const where = 'rule ' + (i + 1);
+  if (!r || typeof r !== 'object') throw new Error(where + ' is not an object');
+  if (typeof r.find !== 'string' || !r.find) throw new Error(where + ': "find" is required');
+  const id = String(r.id || 'rule' + (i + 1));
+  const flags = String(r.flags || '').replace(/[gy]/g, '');
+  const src = r.regex ? r.find : escRe(r.find);
+  const c = { id, title: String(r.title || ''), deleteLine: !!r.deleteLine, report: !!r.report, structural: !!r.structural };
+  c.inc = (Array.isArray(r.include) && r.include.length ? r.include : ['**/*']).map(globToRe);
+  c.exc = (Array.isArray(r.exclude) ? r.exclude : []).map(globToRe);
+  c.re = rx(src, flags + 'g', where);
+  c.lineRe = rx('^\\s*(?:' + src + ')\\s*(?://.*)?$', flags, where);
+  if (new RegExp('^(?:' + src + ')$', flags).test('') || c.re.test('')) throw new Error(where + ': "find" matches empty text; make it more specific');
+  c.re.lastIndex = 0;
+  c.repl = r.regex ? String(r.replace == null ? '' : r.replace) : String(r.replace == null ? '' : r.replace).replace(/\$/g, '$$$$');
+  if (!c.deleteLine && !c.report && r.replace == null) throw new Error(where + ': give "replace", or set "deleteLine": true, or "report": true');
+  const ex = r.expect || {};
+  c.min = ex.min == null ? 1 : Number(ex.min); c.max = ex.max == null ? 1 : Number(ex.max);
+  if (!(c.min >= 0 && c.max >= c.min)) throw new Error(where + ': "expect" is not valid');
+  const list = (a, w) => (Array.isArray(a) ? a : []).map((s) => rx(s, 'm', where + ' ' + w));
+  c.requires = list(r.requires, 'requires'); c.forbids = list(r.forbids, 'forbids');
+  c.after = list(r.mustMatchAfter, 'mustMatchAfter'); c.notAfter = list(r.mustNotMatchAfter, 'mustNotMatchAfter');
+  c.done = r.done ? rx(r.done, 'm', where + ' done') : null;
+  return c;
+}
+function parseSpec(text) {
+  let j; try { j = JSON.parse(text); } catch (e) { throw new Error('The rules are not valid JSON: ' + e.message); }
+  const rules = Array.isArray(j) ? j : j && Array.isArray(j.rules) ? j.rules : null;
+  if (!rules || !rules.length) throw new Error('No rules found.');
+  const checks = !Array.isArray(j) && Array.isArray(j.projectChecks) ? j.projectChecks : [];
+  const seen = new Set(); const compiled = rules.map(compileRule);
+  for (const c of compiled) { if (seen.has(c.id)) throw new Error('Two rules have the id "' + c.id + '"'); seen.add(c.id); }
+  return { rules: compiled, checks };
+}
+
+// ───────── engine (pure: text in, text out) ─────────
+function splitLines(text) { return text.match(/[^\n]*\n|[^\n]+$/g) || []; }
+function runRule(text, c) {
+  const lines = splitLines(text), out = [], changes = []; let count = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i], m = ln.match(/\r?\n$/), eol = m ? m[0] : '', body = eol ? ln.slice(0, ln.length - eol.length) : ln;
+    if (c.deleteLine) {
+      if (c.lineRe.test(body)) { count++; changes.push({ line: i + 1, before: body, after: null }); continue; }
+      out.push(ln); continue;
+    }
+    c.re.lastIndex = 0;
+    const n = (body.match(c.re) || []).length;
+    if (!n) { out.push(ln); continue; }
+    count += n; c.re.lastIndex = 0;
+    const nb = c.report ? body : body.replace(c.re, c.repl);
+    changes.push({ line: i + 1, before: body, after: c.report ? null : nb, reportOnly: c.report });
+    out.push(nb + eol);
+  }
+  return { count, changes, text: out.join('') };
+}
+const tagCounts = (t) => TAGS.map((s) => t.split(s).length - 1).join(',');
+const inScope = (c, path) => c.inc.some((r) => r.test(path)) && !c.exc.some((r) => r.test(path));
+
+function processText(path, text, rules) {
+  const res = { path, status: 'none', steps: [], text, changed: false, notes: [] };
+  let cur = text, expectedLines = splitLines(text).length; const changedRules = [];
+  for (const c of rules) {
+    if (!inScope(c, path)) continue;
+    const run = runRule(cur, c), st = { id: c.id, count: run.count, state: 'none', changes: run.changes };
+    if (run.count === 0) { st.state = c.done && c.done.test(cur) ? 'done' : 'none'; }
+    else if (c.requires.some((r) => !r.test(cur))) { st.state = 'skipped'; st.why = 'a required text is missing: ' + c.requires.filter((r) => !r.test(cur)).map((r) => r.source).join(' | '); }
+    else if (c.forbids.some((r) => r.test(cur))) { st.state = 'skipped'; st.why = 'a forbidden text is present: ' + c.forbids.filter((r) => r.test(cur)).map((r) => r.source).join(' | '); }
+    else if (run.count < c.min || run.count > c.max) { st.state = 'unexpected'; st.why = run.count + ' match(es), expected ' + c.min + (c.max !== c.min ? '–' + c.max : ''); }
+    else if (c.report) { st.state = 'report'; }
+    else { st.state = 'changed'; cur = run.text; if (c.deleteLine) expectedLines -= run.count; changedRules.push(c); }
+    res.steps.push(st);
+  }
+  const states = res.steps.map((s) => s.state);
+  if (changedRules.length) {
+    // verification of the new text, in memory, before anything is offered
+    const bad = [];
+    if (splitLines(cur).length !== expectedLines) bad.push('line count is ' + splitLines(cur).length + ', expected ' + expectedLines);
+    if (!changedRules.some((c) => c.structural) && tagCounts(cur) !== tagCounts(text)) bad.push('script/body/html tag counts changed');
+    for (const c of changedRules) {
+      if (runRule(cur, c).count !== 0) bad.push('rule "' + c.id + '" still matches after the change (not stable)');
+      for (const r of c.after) if (!r.test(cur)) bad.push('rule "' + c.id + '": expected text missing after the change: ' + r.source);
+      for (const r of c.notAfter) if (r.test(cur)) bad.push('rule "' + c.id + '": forbidden text present after the change: ' + r.source);
+    }
+    const again = processTextDry(path, cur, rules);
+    if (again) bad.push(again);
+    if (bad.length) { res.status = 'verify-failed'; res.notes = bad; return res; }
+    res.status = 'changed'; res.changed = true; res.text = cur; res.ruleIds = changedRules.map((c) => c.id); return res;
+  }
+  res.status = states.includes('unexpected') ? 'unexpected' : states.includes('skipped') ? 'skipped' : states.includes('report') ? 'report' : states.includes('done') ? 'done' : 'none';
+  return res;
+}
+// a second pass over the new text: no rule may find anything more to change
+function processTextDry(path, text, rules) {
+  for (const c of rules) { if (c.report || !inScope(c, path)) continue; if (runRule(text, c).count) return 'a second run would change the file again (rule "' + c.id + '")'; }
+  return '';
+}
+
+// ───────── bytes, checksums ─────────
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return ((c ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0'); };
+async function sha256(b) {
+  if (!(window.crypto && crypto.subtle)) return '';
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+  return Array.from(h).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+function decodeStrict(bytes) {
+  const bom = bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+  const body = bom ? bytes.subarray(3) : bytes;
+  let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(body); } catch (e) { return null; }
+  return { text, bom, body };
+}
+const encodeText = (text, bom) => { const b = enc.encode(text); if (!bom) return b; const o = new Uint8Array(b.length + 3); o.set([0xEF, 0xBB, 0xBF]); o.set(b, 3); return o; };
+const sameBytes = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+
+// ───────── folder access ─────────
+function handleIO(root) {
+  const map = new Map();
+  async function walk(dir, prefix) {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'directory') { if (!SKIP_DIRS.has(name)) await walk(h, prefix + name + '/'); }
+      else map.set(prefix + name, h);
+    }
+  }
+  async function dirOf(parts, create) { let d = root; for (const p of parts) d = await d.getDirectoryHandle(p, { create }); return d; }
+  return {
+    canWrite: true, label: root.name,
+    async list() { map.clear(); await walk(root, ''); const out = []; for (const [p, h] of map) out.push({ path: p, size: (await h.getFile()).size }); return out; },
+    async readBytes(p) {
+      const parts = p.split('/'), f = parts.pop(); const d = await dirOf(parts, false);
+      return new Uint8Array(await (await (await d.getFileHandle(f)).getFile()).arrayBuffer());
+    },
+    async exists(p) { try { await this.readBytes(p); return true; } catch (e) { return false; } },
+    async writeBytes(p, bytes) {
+      const parts = p.split('/'), f = parts.pop(); const d = await dirOf(parts, true);
+      const w = await (await d.getFileHandle(f, { create: true })).createWritable(); await w.write(bytes); await w.close();
+    }
+  };
+}
+function listIO(list) {
+  const m = new Map();
+  for (const f of list) { const rp = f.webkitRelativePath || f.name; m.set(rp.slice(rp.indexOf('/') + 1), f); }
+  if (!m.has('apps.json')) {
+    const hit = [...m.keys()].filter((k) => k.endsWith('/apps.json')).sort((a, b) => a.split('/').length - b.split('/').length)[0];
+    if (hit) { const pre = hit.slice(0, hit.length - 'apps.json'.length); const n = new Map(); for (const [k, v] of m) if (k.startsWith(pre)) n.set(k.slice(pre.length), v); m.clear(); n.forEach((v, k) => m.set(k, v)); }
+  }
+  return {
+    canWrite: false, label: list[0] && list[0].webkitRelativePath ? list[0].webkitRelativePath.split('/')[0] : 'folder',
+    async list() { const out = []; for (const [p, f] of m) { if (p.split('/').some((s, i, a) => i < a.length - 1 && SKIP_DIRS.has(s))) continue; out.push({ path: p, size: f.size }); } return out; },
+    async readBytes(p) { const f = m.get(p); if (!f) throw new Error('missing ' + p); return new Uint8Array(await f.arrayBuffer()); },
+    async exists(p) { return m.has(p); },
+    async writeBytes() { throw new Error('Read-only mode: use Download ZIP.'); }
+  };
+}
+
+// ───────── ZIP (store method) ─────────
+function makeZip(entries) {   // entries: { name, bytes }
+  const nameEnc = new TextEncoder(), chunks = [], central = []; let off = 0;
+  const d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of entries) {
+    const nm = nameEnc.encode(e.name), data = e.bytes, crc = parseInt(crc32(data), 16), len = data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true); lh.setUint32(18, len, true);
+    lh.setUint32(22, len, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(lh.buffer), nm, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, len, true); ch.setUint32(24, len, true);
+    ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + len;
+  }
+  const csize = central.reduce((a, c) => a + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+function download(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+
+// ───────── presets ─────────
+const I18N_CHECKS = [
+  { file: 'shared/ui.js', mustMatch: 'export\\s+(?:async\\s+)?(?:function|const)\\s+applyI18n', message: 'shared/ui.js must already export applyI18n: merge i18n.js into ui.js (and keep a re-export stub i18n.js) BEFORE this batch.' },
+  { file: 'shared/ui.js', mustMatch: 'DOMContentLoaded', message: 'shared/ui.js must run applyI18n on DOMContentLoaded (the side effect of the old i18n.js).' }
+];
+const UI_REQ = 'from\\s+[\'"]/shared/ui\\.js[\'"]';
+const STEP3_RULES = [
+  { id: 'i18n-side-effect-import', title: "Pages and lessons: delete the line  import '/shared/i18n.js';", include: ['**/*.html'], exclude: ['tools/**', 'shared/debug.html', 'offline.html'],
+    regex: true, find: "import\\s+['\"]/shared/i18n\\.js['\"]\\s*;?", deleteLine: true, expect: { min: 1, max: 1 }, requires: [UI_REQ],
+    mustNotMatchAfter: ["^\\s*import\\s+['\"]/shared/i18n\\.js['\"]"] },
+  { id: 'i18n-side-effect-import-add-app', title: 'tools/add-app.html: same line, inside its page templates (up to 3 places)', include: ['tools/add-app.html'],
+    regex: true, find: "import\\s+['\"]/shared/i18n\\.js['\"]\\s*;?", deleteLine: true, expect: { min: 1, max: 3 }, requires: [UI_REQ] },
+  { id: 'i18n-offline-page', title: 'offline.html: it only imports i18n.js, so it must import ui.js instead (the side effect now lives there)', include: ['offline.html'],
+    regex: true, find: "import\\s+['\"]/shared/i18n\\.js['\"]", replace: "import '/shared/ui.js'", expect: { min: 1, max: 1 }, forbids: [UI_REQ], mustNotMatchAfter: ["/shared/i18n\\.js"] },
+  { id: 'i18n-named-import', title: "Home pages and scripts: import { applyI18n } from '/shared/i18n.js'  ->  '/shared/ui.js'", include: ['**/*.html', '**/*.js'], exclude: ['shared/**', 'tools/**', 'sw.js', 'register-sw.js'],
+    regex: true, find: "(from\\s+['\"])/shared/i18n\\.js(['\"])", replace: '$1/shared/ui.js$2', expect: { min: 1, max: 1 }, mustNotMatchAfter: ["from\\s+['\"]/shared/i18n\\.js['\"]"] },
+  { id: 'i18n-lesson-generator', title: "tools/lesson-generator.html: stop writing the i18n import into new lessons", include: ['tools/lesson-generator.html'],
+    regex: true, find: "L\\.push\\(\\s*\"\\s*import\\s+'/shared/i18n\\.js';\"\\s*\\);?", deleteLine: true, expect: { min: 1, max: 1 } }
+];
+const PRESETS = [
+  { key: 'step3', name: 'Step 3 — remove the i18n.js imports (all five rules)', note: 'Run only AFTER ui.js contains applyI18n (the project check below enforces it). Then test, then delete shared/i18n.js.',
+    spec: { projectChecks: I18N_CHECKS, rules: STEP3_RULES } },
+  { key: 'audit', name: 'Audit — list every remaining reference to /shared/i18n.js (changes nothing)', note: 'Report only. Use it before and after Step 3; after it the list should be empty.',
+    spec: [{ id: 'audit-i18n', title: 'every line that mentions /shared/i18n.js', include: ['**/*.html', '**/*.js', '**/*.mjs', '**/*.json'], exclude: ['docs/**', 'versions.log', 'tools/api.html', 'tools/batch-edit.html'], regex: true, find: '/shared/i18n\\.js', report: true, expect: { min: 1, max: 100000 } }] },
+  { key: 'custom', name: 'Custom — a rule of your own (example: replace one text by another)', note: 'Edit the JSON. Start with report:true to see what it would match.',
+    spec: [{ id: 'my-rule', title: 'what this rule does', include: ['arabic/**/*.html'], exclude: [], find: 'old text', replace: 'new text', regex: false, expect: { min: 1, max: 1 }, report: true }] }
+];
+
+// ───────── state ─────────
+let io = null, stopFlag = false, last = null;   // last = { items, changed, parsed, checksOk, files }
+
+// ───────── scan ─────────
+async function runChecks(checks) {
+  const out = [];
+  for (const k of checks) {
+    let ok = true, why = k.message || 'check failed';
+    try {
+      const b = await io.readBytes(k.file); const d = decodeStrict(b);
+      if (!d) { ok = false; why = k.file + ' is not valid UTF-8'; }
+      else {
+        if (k.mustMatch && !new RegExp(k.mustMatch, 'm').test(d.text)) ok = false;
+        if (k.mustNotMatch && new RegExp(k.mustNotMatch, 'm').test(d.text)) ok = false;
+      }
+    } catch (e) { ok = false; why = k.file + ' could not be read'; }
+    out.push({ file: k.file, ok, why });
+  }
+  return out;
+}
+async function scan() {
+  let parsed;
+  try { parsed = parseSpec($('spec').value); } catch (e) { setStatus($('status'), e.message, 'err'); return; }
+  stopFlag = false; $('scan').disabled = true; $('stop').disabled = false; $('report').hidden = true; resetApply();
+  const prog = $('prog'); prog.hidden = false; setStatus($('status'), 'Listing files…');
+  let files;
+  try { files = await io.list(); } catch (e) { setStatus($('status'), 'Could not list the folder: ' + e.message, 'err'); $('scan').disabled = false; $('stop').disabled = true; return; }
+  files.sort((a, b) => (a.path < b.path ? -1 : 1));
+  const defExc = DEFAULT_EXCLUDE.map(globToRe);
+  const checks = await runChecks(parsed.checks);
+  const items = []; const counts = { looked: 0, type: 0, scope: 0, big: 0 };
+  prog.max = files.length; prog.value = 0;
+  for (let i = 0; i < files.length; i++) {
+    if (stopFlag) break;
+    if (i % 40 === 0) { prog.value = i; setStatus($('status'), 'Scanning ' + i + ' / ' + files.length + '…'); await new Promise((r) => setTimeout(r, 0)); }
+    const f = files[i], ext = (f.path.split('.').pop() || '').toLowerCase();
+    if (!TEXT_EXT.has(ext)) { counts.type++; continue; }
+    if (defExc.some((r) => r.test(f.path))) { counts.scope++; continue; }
+    if (!parsed.rules.some((c) => inScope(c, f.path))) { counts.scope++; continue; }
+    if (f.size > MAX_BYTES) { counts.big++; items.push({ path: f.path, status: 'error', notes: ['file is larger than 3 MB: not touched'] }); continue; }
+    counts.looked++;
+    let bytes; try { bytes = await io.readBytes(f.path); } catch (e) { items.push({ path: f.path, status: 'error', notes: ['could not be read: ' + e.message] }); continue; }
+    const d = decodeStrict(bytes);
+    if (!d) { items.push({ path: f.path, status: 'error', notes: ['not valid UTF-8: not touched'] }); continue; }
+    const r = processText(f.path, d.text, parsed.rules);
+    if (r.changed) {
+      const back = encodeText(d.text, d.bom);
+      if (!sameBytes(back, bytes)) { items.push({ path: f.path, status: 'error', notes: ['decode/encode round trip is not byte-identical: not touched'] }); continue; }
+      r.beforeBytes = bytes; r.bom = d.bom; r.original = d.text; items.push(r);
+    } else { r.text = null; items.push(r); }
+  }
+  prog.value = prog.max; $('stop').disabled = true; $('scan').disabled = false;
+  const changed = items.filter((x) => x.changed);
+  last = { items, changed, parsed, checks, counts, total: files.length, stopped: stopFlag };
+  renderReport();
+}
+
+// ───────── report ─────────
+const LABEL = { changed: 'WILL CHANGE', none: 'no match (nothing to do)', done: 'already done', skipped: 'SKIPPED (precondition)', unexpected: 'UNEXPECTED match count: left alone', 'verify-failed': 'VERIFY FAILED: left alone', error: 'ERROR: left alone', report: 'listed (report only)' };
+function renderReport() {
+  const box = $('report'); box.textContent = ''; box.hidden = false;
+  const { items, changed, checks, counts, total, stopped } = last;
+  const by = {}; for (const it of items) by[it.status] = (by[it.status] || 0) + 1;
+  const badChecks = checks.filter((c) => !c.ok);
+  const tbl = el('table', { 'aria-label': 'Scan summary' }, el('tbody'));
+  const row = (a, b) => tbl.tBodies[0].append(el('tr', null, el('td', null, a), el('td', null, String(b))));
+  row('Files in the folder', total); row('Looked at (text files in a rule\'s folders)', counts.looked);
+  for (const k of ['changed', 'report', 'done', 'skipped', 'unexpected', 'verify-failed', 'error']) if (by[k]) row(LABEL[k], by[k]);
+  box.append(tbl);
+  for (const c of checks) box.append(el('p', { class: 'status ' + (c.ok ? 'ok' : 'err') }, (c.ok ? 'Project check passed: ' : 'PROJECT CHECK FAILED: ') + (c.ok ? c.file : c.why)));
+  const order = ['changed', 'report', 'verify-failed', 'unexpected', 'skipped', 'error', 'done'];
+  for (const k of order) {
+    const list = items.filter((x) => x.status === k);
+    if (!list.length) continue;
+    const det = el('details', k === 'changed' || k === 'report' || (k !== 'done') ? { open: '' } : null, el('summary', null, LABEL[k] + ': ' + list.length));
+    for (const it of list.slice(0, 300)) {
+      const d2 = el('details', null, el('summary', null, it.path));
+      for (const n of it.notes || []) d2.append(el('p', { class: 'del' }, n));
+      for (const st of it.steps || []) {
+        if (st.state === 'none') continue;
+        d2.append(el('p', { class: 'hint' }, st.id + ' — ' + st.state + (st.why ? ': ' + st.why : '') + ' (' + st.count + ' match' + (st.count === 1 ? '' : 'es') + ')'));
+        const pre = el('pre');
+        for (const ch of st.changes.slice(0, 12)) {
+          pre.append(el('span', { class: 'del' }, ch.line + ' − ' + ch.before + '\n'));
+          if (ch.after != null) pre.append(el('span', { class: 'add' }, ch.line + ' + ' + ch.after + '\n'));
+        }
+        if (st.changes.length > 12) pre.append('… ' + (st.changes.length - 12) + ' more\n');
+        d2.append(pre);
+      }
+      det.append(d2);
+    }
+    if (list.length > 300) det.append(el('p', { class: 'hint' }, '… and ' + (list.length - 300) + ' more (the log lists every changed file).'));
+    box.append(det);
+  }
+  let kind = 'ok', msg = changed.length + ' file(s) will change.';
+  if (stopped) { kind = 'warn'; msg = 'Scan stopped early: the result is incomplete. ' + msg; }
+  if (by['verify-failed'] || by.error) { kind = 'warn'; msg += ' Some files failed a safety check and are left alone (see lists).'; }
+  if (by.unexpected) { kind = 'warn'; msg += ' ' + by.unexpected + ' file(s) have an unexpected match count and are left alone: review them.'; }
+  if (badChecks.length) { kind = 'err'; msg = 'A project check failed: nothing can be applied. ' + badChecks.map((c) => c.why).join(' ') ; }
+  else if (!changed.length) { msg += ' Nothing to apply.'; }
+  setStatus($('status'), msg, kind);
+  updateApplyButtons();
+}
+
+// ───────── apply ─────────
+function resetApply() { $('applyStatus').hidden = true; $('zip').disabled = true; $('write').disabled = true; }
+function selection() {
+  if (!last) return [];
+  const n = Math.max(0, parseInt($('pilot').value, 10) || 0);
+  return n ? last.changed.slice(0, n) : last.changed.slice();
+}
+function updateApplyButtons() {
+  const ok = last && last.changed.length && !last.stopped && last.checks.every((c) => c.ok) && $('backup').checked && $('confirm').value.trim() === 'APPLY';
+  $('zip').disabled = !ok; $('write').disabled = !(ok && io && io.canWrite);
+  $('writeNote').textContent = io && !io.canWrite ? 'This browser cannot write into folders (use Chrome or Edge for that button); the ZIP always works.' : '';
+}
+['backup', 'confirm', 'pilot'].forEach((id) => $(id).addEventListener('input', updateApplyButtons));
+$('backup').addEventListener('change', updateApplyButtons);
+
+async function fileRecords(sel) {
+  const recs = [];
+  for (const it of sel) {
+    const after = encodeText(it.text, it.bom);
+    recs.push({ path: it.path, rules: it.ruleIds, changes: it.steps.filter((s) => s.state === 'changed').reduce((a, s) => a + s.count, 0),
+      before: it.beforeBytes, after, beforeCrc: crc32(it.beforeBytes), afterCrc: crc32(after), beforeSha: await sha256(it.beforeBytes), afterSha: await sha256(after) });
+  }
+  return recs;
+}
+function stamp() { return new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, 'Z'); }
+function logBytes(recs, ts) {
+  const j = { tool: 'tools/batch-edit.html', format: 1, created: new Date().toISOString(), folder: io ? io.label : '', rules: JSON.parse($('spec').value),
+    files: recs.map((r) => ({ path: r.path, rules: r.rules, changes: r.changes, beforeCrc32: r.beforeCrc, afterCrc32: r.afterCrc, beforeSha256: r.beforeSha, afterSha256: r.afterSha })) };
+  return enc.encode(JSON.stringify(j, null, 2) + '\n');
+}
+$('zip').addEventListener('click', async () => {
+  const sel = selection(); if (!sel.length) return;
+  const box = $('applyStatus'); setStatus(box, 'Building the ZIP files…');
+  try {
+    const recs = await fileRecords(sel), ts = stamp(), lp = 'docs/changes/batch-' + ts + '.json', lb = logBytes(recs, ts);
+    download(makeZip([...recs.map((r) => ({ name: r.path, bytes: r.after })), { name: lp, bytes: lb }]), 'edu-dash-batch-' + ts + '.zip');
+    download(makeZip(recs.map((r) => ({ name: r.path, bytes: r.before }))), 'edu-dash-batch-' + ts + '-UNDO.zip');
+    setStatus(box, recs.length + ' file(s) in the ZIP (changed files + the log ' + lp + '). The UNDO ZIP holds the originals: unzip it over the project to go back. Unzip the first ZIP over the project, then press Scan again: the result should be "nothing to apply".', 'ok');
+  } catch (e) { setStatus(box, 'Could not build the ZIP: ' + e.message, 'err'); }
+});
+$('write').addEventListener('click', async () => {
+  const sel = selection(); if (!sel.length || !io || !io.canWrite) return;
+  const box = $('applyStatus'); $('write').disabled = true; $('zip').disabled = true;
+  const ts = stamp(), written = [];
+  try {
+    setStatus(box, 'Preparing…');
+    const recs = await fileRecords(sel);
+    // 1. nothing changed since the scan
+    for (const r of recs) { const now = await io.readBytes(r.path); if (!sameBytes(now, r.before)) throw new Error(r.path + ' changed since the scan: nothing was written. Scan again.'); }
+    // 2. backups, each verified
+    for (const r of recs) { const bp = '_dev/batch-backup/' + ts + '/' + r.path; await io.writeBytes(bp, r.before); if (!sameBytes(await io.readBytes(bp), r.before)) throw new Error('backup of ' + r.path + ' could not be verified: nothing was changed.'); }
+    // 3. write + read back
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i]; setStatus(box, 'Writing ' + (i + 1) + ' / ' + recs.length + '…');
+      await io.writeBytes(r.path, r.after); written.push(r);
+      if (!sameBytes(await io.readBytes(r.path), r.after)) throw new Error(r.path + ' did not read back correctly.');
+    }
+    const lp = 'docs/changes/batch-' + ts + '.json'; await io.writeBytes(lp, logBytes(recs, ts));
+    setStatus(box, recs.length + ' file(s) written and verified. Backups: _dev/batch-backup/' + ts + '/ (not deployed). Log: ' + lp + '. Press Scan again: the result should be "nothing to apply". To undo, copy the files back from the backup folder.', 'ok');
+  } catch (e) {
+    let msg = 'STOPPED: ' + (e.message || e);
+    if (written.length) {
+      let bad = 0;
+      for (const r of written) { try { await io.writeBytes(r.path, r.before); if (!sameBytes(await io.readBytes(r.path), r.before)) bad++; } catch (e2) { bad++; } }
+      msg += bad ? '\nRollback FAILED for ' + bad + ' file(s): restore them from _dev/batch-backup/' + ts + '/.' : '\n' + written.length + ' file(s) were restored to their original content (rollback verified).';
+    }
+    setStatus(box, msg, 'err');
+  }
+  last = null; $('report').hidden = true; $('scan').disabled = false;
+});
+
+// ───────── folder + preset wiring ─────────
+async function onFolder(newIo) {
+  io = newIo; last = null; $('report').hidden = true; resetApply();
+  const has = await io.exists('apps.json');
+  $('folder').textContent = 'Folder: ' + io.label + ' · ' + (has ? 'apps.json found' : 'apps.json NOT found (is this the project root?)') + ' · ' + (io.canWrite ? 'can write directly' : 'read-only (ZIP download)');
+  $('scan').disabled = !has;
+  setStatus($('status'), has ? 'Folder loaded. Check the rules, then press Scan.' : 'apps.json not found in that folder. Choose the project root.', has ? 'ok' : 'err');
+}
+$('pick').addEventListener('click', async () => {
+  if (window.showDirectoryPicker) {
+    try { await onFolder(handleIO(await window.showDirectoryPicker({ mode: 'readwrite' }))); } catch (e) { if (e && e.name !== 'AbortError') setStatus($('status'), 'Could not open the folder: ' + e.message, 'err'); }
+  } else $('fallback').click();
+});
+$('fallback').addEventListener('change', async (ev) => { const list = Array.from(ev.target.files || []); if (list.length) await onFolder(listIO(list)); });
+$('scan').addEventListener('click', scan);
+$('stop').addEventListener('click', () => { stopFlag = true; });
+for (const p of PRESETS) $('preset').append(el('option', { value: p.key }, p.name));
+function loadPreset() { const p = PRESETS.find((x) => x.key === $('preset').value); $('spec').value = JSON.stringify(p.spec, null, 2); $('presetNote').textContent = p.note; last = null; $('report').hidden = true; resetApply(); }
+$('preset').addEventListener('change', loadPreset);
+$('spec').addEventListener('input', () => { last = null; $('report').hidden = true; resetApply(); });
+loadPreset();
+if (!window.showDirectoryPicker) $('writeNote').textContent = 'This browser cannot write into folders: the tool will give you a ZIP to unzip (Chrome or Edge can also write directly).';
+
+// ───────── self-test ─────────
+function selfTest() {
+  const T = []; const t = (name, ok) => T.push({ name, ok: !!ok });
+  const rules = (a) => parseSpec(JSON.stringify(a)).rules;
+  const del = { id: 'del', include: ['**/*.html'], regex: true, find: "import\\s+['\"]/shared/i18n\\.js['\"]\\s*;?", deleteLine: true, requires: ["from\\s+['\"]/shared/ui\\.js['\"]"] };
+  const R = rules([del]);
+  const page = '<html>\r\n<body>\r\n<scr' + 'ipt type="module">\r\n    import { initHeader } from \'/shared/ui.js\';\r\n    import \'/shared/i18n.js\';\r\n    initHeader();\r\n<' + '/scr' + 'ipt>\r\n</body>\r\n</html>\r\n';
+  let r = processText('a/b/lesson.html', page, R);
+  t('removes the line and keeps CRLF', r.changed && r.text === page.replace("    import '/shared/i18n.js';\r\n", '') && !/[^\r]\n/.test(r.text));
+  t('second run finds nothing', processText('a/b/lesson.html', r.text, R).status === 'none');
+  r = processText('a/lesson.html', page.replace("    import { initHeader } from '/shared/ui.js';\r\n", ''), R);
+  t('skips a page that does not import ui.js', r.status === 'skipped' && !r.changed);
+  r = processText('a/lesson.html', page.replace("    initHeader();", "    import '/shared/i18n.js';\r\n    initHeader();"), R);
+  t('two matches are "unexpected" and left alone', r.status === 'unexpected' && !r.changed);
+  r = processText('a/lesson.html', page.replace("import '/shared/i18n.js';", "import '/shared/i18n.js';   // side-effect: applyI18n"), R);
+  t('a trailing // comment is removed with the line', r.changed && !/i18n/.test(r.text));
+  r = processText('a/lesson.html', page.replace("import '/shared/i18n.js';", "// import '/shared/i18n.js';"), R);
+  t('a commented-out import is NOT touched', r.status === 'none');
+  r = processText('x/page.js', page, R);
+  t('files outside include are ignored', r.status === 'none' && r.steps.length === 0);
+  const unstable = rules([{ id: 'grow', find: 'a', replace: 'aa', expect: { min: 1, max: 5 } }]);
+  r = processText('f.txt', 'a\n', unstable);
+  t('a rule that is not stable fails verification', r.status === 'verify-failed' && !r.changed);
+  const rw = rules([{ id: 'rw', regex: true, find: "(from\\s+['\"])/shared/i18n\\.js(['\"])", replace: '$1/shared/ui.js$2', include: ['**/*.html'] }]);
+  r = processText('index.html', "import { applyI18n }         from '/shared/i18n.js';\n", rw);
+  t('regex replace with $1 $2', r.changed && r.text === "import { applyI18n }         from '/shared/ui.js';\n");
+  const lit = rules([{ id: 'lit', find: 'cost $5', replace: 'cost $6', include: ['**/*'] }]);
+  r = processText('n.txt', 'cost $5\n', lit);
+  t('literal replace keeps $ signs', r.changed && r.text === 'cost $6\n');
+  const rep = rules([{ id: 'rep', find: 'x', report: true, expect: { min: 1, max: 9 } }]);
+  r = processText('n.txt', 'x\nx\n', rep);
+  t('report rule never changes a file', r.status === 'report' && !r.changed && r.text === 'x\nx\n');
+  let threw = false; try { rules([{ id: 'e', regex: true, find: 'a*', replace: 'b' }]); } catch (e) { threw = true; }
+  t('a pattern that matches empty text is rejected', threw);
+  t('glob **/*.html', globToRe('**/*.html').test('a/b/c.html') && globToRe('**/*.html').test('c.html') && !globToRe('**/*.html').test('a/c.htm'));
+  t('glob folder/**', globToRe('_dev/**').test('_dev/x/y.js') && !globToRe('_dev/**').test('src/_dev/x.js'));
+  t('glob single *', globToRe('tools/*.html').test('tools/a.html') && !globToRe('tools/*.html').test('tools/t/a.html'));
+  const b = new Uint8Array([0xEF, 0xBB, 0xBF, 0x61]); const dd = decodeStrict(b);
+  t('BOM is detected and re-added', dd && dd.bom && sameBytes(encodeText(dd.text, dd.bom), b));
+  t('invalid UTF-8 is refused', decodeStrict(new Uint8Array([0xFF, 0xFE, 0x41])) === null);
+  t('crc32 of "123456789"', crc32(enc.encode('123456789')) === 'cbf43926');
+  for (const p of PRESETS) { let ok = true; try { parseSpec(JSON.stringify(p.spec)); } catch (e) { ok = false; } t('preset "' + p.key + '" compiles', ok); }
+  return T;
+}
+$('selftest').addEventListener('click', () => {
+  const T = selfTest(), bad = T.filter((x) => !x.ok);
+  setStatus($('status'), (bad.length ? 'SELF-TEST FAILED: ' + bad.map((x) => x.name).join('; ') : 'Self-test passed: ' + T.length + ' checks.') + '\n' + T.map((x) => (x.ok ? '✓ ' : '✗ ') + x.name).join('\n'), bad.length ? 'err' : 'ok');
+});
+</script>
+</body>
+</html>

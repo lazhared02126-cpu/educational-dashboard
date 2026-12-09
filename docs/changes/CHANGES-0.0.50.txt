@@ -1,0 +1,10 @@
+0.0.50 - tools/batch-edit.html (2026-12-07)
+
+  NEW tools/batch-edit.html   safe batch find / replace (see versions.log 0.0.50 and road-plan.txt section I).
+  shared/lesson-tools.js      FALLBACK_VERSION 0.0.50.
+  shared/debug.html           new test 'Batch-edit tool'.
+  versions.log, README.md, road-plan.txt, docs/TODO.md.
+  sw.js unchanged (v26): the tool is not part of the offline shell.
+
+BY HAND
+  Open tools/batch-edit.html once and press "Run self-test of the engine": all checks must be green.

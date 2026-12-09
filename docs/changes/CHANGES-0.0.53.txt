@@ -1,0 +1,8 @@
+0.0.53 - tools/api.html updated (2026-12-07)
+
+  tools/api.html          data patched (ui.js, store.js, auth.js items; removed account/i18n/data/avatar; added batch-edit.html); text fixes.
+  shared/lesson-tools.js  FALLBACK_VERSION 0.0.53.
+  versions.log, docs/TODO.md.
+
+BY HAND
+  Open tools/api.html, press 'Rescan folder...' and choose the project root once: this refreshes every count from your real files.

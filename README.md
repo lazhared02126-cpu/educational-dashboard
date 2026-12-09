@@ -19,14 +19,14 @@ The page:
 - creates `math/` (index, header/footer, manifest, `assets/css/styles.css` copied from the Arabic look with your
   colour, `assets/js/app.js`, empty `assets/icons/`, a `sample-module/`), all in the current conventions;
 - registers the app in `apps.json` (the only list of apps, including the launcher card text);
-- patches `shared/i18n.js` (`footer.math`), the "Visit also" link in every other app's footer and `sw.js` (shell files +
+- patches `shared/ui.js` (`footer.math`, in `SHARED_STRINGS`), the "Visit also" link in every other app's footer and `sw.js` (shell files +
   `VERSION`);
 - refuses an id or a folder that already exists, and shows what is left for you. Each edit is skipped when already done.
 
 Left for you: the 4 icons (96, 144, 192, 512 px PNG in `math/assets/icons/`), the card text and `footer.math` translations,
 the real home page, a `versions.log` entry. For an app with a curriculum add `"curriculum": true` to its entry in `apps.json`.
 Then commit and push; Netlify deploys by itself, and open `/shared/debug.html` -> "Run all".
-To undo: delete the `math` folder and restore `apps.json`, `shared/i18n.js`, `sw.js` and the footers from Git.
+To undo: delete the `math` folder and restore `apps.json`, `shared/ui.js`, `sw.js` and the footers from Git.
 Full detail: `road-plan.txt`, section C1.
 
 ## Deploy-time script: `tools/build.mjs`
@@ -100,10 +100,10 @@ Debug cross-app state: open `/shared/debug.html`.
     index.html            launcher (not installable); offline.html fallback
     register-sw.js        registration for every page
     sw.js                 single root-scoped service worker (SHELL list + VERSION)
-    shared/               cross-app modules: config, store (data layer + facade), auth (+ avatar helpers), account (sign-in dialog, sign-up, welcome bar), profile, i18n, include, ui,
+    shared/               cross-app modules: config, store (data layer + facade), auth (+ avatar helpers), ui (header + sign-in dialog, sign-up, welcome bar), profile, i18n, include,
                           pwa, dom, search, lesson-tools, debug.html
                           (install button code is in ui.js, card palettes are in config.js)
-    tools/                add-app.html, build.mjs, lesson-generator.html, templates/
+    tools/                add-app.html, batch-edit.html (safe batch find / replace), build.mjs, lesson-generator.html, templates/
     <app>/                per app: index, manifest, header/footer, assets, data_curriculum.js, modules
     <app>/<...>/<module>/ per module: module.css, module.js, lesson pages
 Current apps: `arabic`, `philo`. The tree below is the original v0.0.7 layout (kept for orientation).
@@ -126,7 +126,6 @@ repo/
 │   ├── store.js
 │   ├── auth.js
 │   ├── ui.js
-│   ├── i18n.js
 │   ├── include.js
 │   └── debug.html
 ├── arabic/

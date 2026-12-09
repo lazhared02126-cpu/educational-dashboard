@@ -1,0 +1,12 @@
+0.0.52 - step 3c: i18n.js removed (2026-12-07)
+
+  DELETE shared/i18n.js (DELETE-THESE-FILES.txt).
+  sw.js v28, shared/lesson-tools.js FALLBACK_VERSION 0.0.52, tools/add-app.html, shared/debug.html, README.md, road-plan.txt, docs/TODO.md, versions.log.
+
+BEFORE DEPLOYING
+  Run tools/batch-edit.html, preset 'Audit' (read only). It must list NO line in lessons or pages. Expected leftovers only in:
+  shared/i18n.js (the stub itself), shared/debug.html, sw.js. After this release they disappear too.
+  If the Audit lists any lesson or page: run preset 'Step 3' again first. Do not delete the file before.
+AFTER
+  Search the whole repo for 'i18n.js' (should find only versions.log, docs/changes and docs/TODO.md), then /shared/debug.html 'Latest changes'.
+  Open tools/api.html and press 'Rescan folder'.

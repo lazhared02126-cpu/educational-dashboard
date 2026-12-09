@@ -1,5 +1,5 @@
 // philo/assets/js/strings.js — shared I18N keys for every Philo page.
-// Loaded as a classic script BEFORE /shared/i18n.js. Pages add their own keys after it.
+// Loaded as a classic script BEFORE /shared/ui.js. Pages add their own keys after it.
 window.I18N = Object.assign(window.I18N || {}, {
   'app.title':    { en: 'Philo Edu',    fr: 'Philo Édu',            ar: 'تعليم الفلسفة' },
   'nav.signin':   { en: 'Sign in',      fr: 'Connexion',            ar: 'تسجيل الدخول' },

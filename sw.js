@@ -1,15 +1,14 @@
 /* Edu Dash — single service worker, scope "/". */
-const VERSION = 'v25';
+const VERSION = 'v29a';
 const CACHE   = `edu-dash-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;   // network-first: after this, answer from cache if there is a copy
 const MAX_ENTRIES = 400;           // cap for the cache; oldest non-shell entries are purged first
 const SHELL = [
   '/', '/index.html', '/offline.html', '/apps.json', '/register-sw.js', '/versions.log',
   '/shared/config.js', '/shared/dom.js', '/shared/search.js', '/shared/ui.css', '/shared/store.js', '/shared/auth.js',
-  '/shared/i18n.js', '/shared/include.js',
+  '/shared/include.js',
   '/shared/ui.js', '/shared/pwa.js', 
   '/shared/lesson-tools.js',
-  '/shared/account.js',
   '/profile.html', '/shared/profile.js',
   '/arabic/header.html', '/arabic/footer.html', '/arabic/data_curriculum.js',
   '/arabic/assets/css/styles.css', '/arabic/assets/js/app.js', '/arabic/assets/js/counters.js',
@@ -19,14 +18,18 @@ const SHELL = [
   '/philo/assets/css/reference.css', '/philo/assets/js/reference.js', '/philo/assets/js/counters.js', '/philo/assets/js/strings.js',
   '/philo/encyclopedia.html', '/philo/authors.html', '/philo/schools.html', '/philo/concepts.html', '/philo/library.html'
 ];
-const PROTECTED = new Set(SHELL);
+const REPORT = '/__edu-precache-failed';   // small JSON note in the cache: which shell files could not be stored (read by /shared/debug.html)
+const PROTECTED = new Set([...SHELL, REPORT]);
 // Never purged: shell files and app entry pages (paths ending in a slash).
 const isProtected = (pathname) => PROTECTED.has(pathname) || pathname.endsWith('/');
 
 // Fetch fresh copies (bypassing the HTTP cache) and store them.
 async function precache(fresh) {
   const cache = await caches.open(CACHE);
-  const put = (u) => (fresh ? fetch(u, { cache: 'no-cache' }).then((r) => r.ok && cache.put(u, r)) : cache.add(u)).catch(() => {});
+  const failed = [];
+  const put = (u) => (fresh
+    ? fetch(u, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return cache.put(u, r); })
+    : cache.add(u)).catch(() => { failed.push(u); });
   await Promise.all(SHELL.map(put));
   // Precache each app's entry page so freshly-installed apps work offline.
   try {
@@ -34,6 +37,13 @@ async function precache(fresh) {
     const { apps = [] } = await res.json();
     await Promise.all(apps.map((a) => put(a.path)));
   } catch { /* offline — fine */ }
+  // Do not fail silently: a missing shell file (e.g. offline.html) means offline mode is incomplete.
+  try {
+    if (failed.length) {
+      console.warn('[sw] precache: could not store', failed);
+      await cache.put(REPORT, new Response(JSON.stringify({ v: VERSION, t: Date.now(), failed }), { headers: { 'Content-Type': 'application/json' } }));
+    } else await cache.delete(REPORT);
+  } catch { /* ignore */ }
 }
 
 // Keep the cache under MAX_ENTRIES. cache.keys() lists entries oldest-first, and every

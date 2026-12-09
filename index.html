@@ -325,11 +325,10 @@
   <script type="module">
     import { initHeader }        from '/shared/ui.js';
     import { initInstallButton } from '/shared/ui.js';
-    import { applyI18n }         from '/shared/i18n.js';
+    import { applyI18n }         from '/shared/ui.js';
     import { prefs }             from '/shared/store.js';
     import { loadApps }          from '/shared/config.js';   // the app list: /apps.json
     import { html, mount }        from '/shared/dom.js';   // html`` escapes every ${value}
-    import '/shared/i18n.js';   // side-effect: applyI18n on DOMContentLoaded
     import { applyCardPalettes as applyPalettes } from '/shared/config.js';
 
     // ?goto=<appId> opens that app directly (e.g. /?goto=philo). Same-origin app links only.
