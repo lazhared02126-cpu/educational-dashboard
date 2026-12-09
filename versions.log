@@ -601,3 +601,8 @@
   - sw.js v29: files that could not be precached are listed with console.warn and kept in the cache as /__edu-precache-failed.
   - shared/debug.html: new test "Hardening 0.0.55 ..." (batch 5, in the Latest group). shared/lesson-tools.js: FALLBACK_VERSION 0.0.55.
   - Not changed on purpose: memoised load(), guest-to-account merge, CSP enforcement. Details: docs/changes/CHANGES-0.0.55.txt.
+
+0.0.56  Self-test fix: the "Back link" test looked for the wrong text  — 2026-12-09
+  - shared/debug.html: the check for the "← Back" text (back.prev) in ui.js had a doubled backslash in its pattern ('back\\.prev'), so it could never
+    match and reported "ui.js lacks back.prev" although ui.js has the key (lines 873 and 965). Pattern corrected. No site file changed.
+  - shared/lesson-tools.js: FALLBACK_VERSION 0.0.56. sw.js unchanged. Details: docs/changes/CHANGES-0.0.56.txt.

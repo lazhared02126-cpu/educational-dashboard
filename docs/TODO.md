@@ -1,11 +1,13 @@
 # Edu Dash — plan: done · to do · abandoned
 
-Last updated: 2026-12-09 (version 0.0.55). This is the ONE plan file. Update it at the end of every batch.
+Last updated: 2026-12-09 (version 0.0.56). This is the ONE plan file. Update it at the end of every batch.
 Version history lives in `versions.log`. How to add / change / delete things: `road-plan.txt`. Live site: https://educ-dash.netlify.app
 
 How to use it: a new idea goes under **To do**. When it is finished, move it to **Done** with its version number. If we decide not to do it, move it to **Abandoned / parked** with the reason, so nobody proposes it again by accident.
 
 ## 1. Done
+
+- Self-test fix (0.0.56): the debug.html "back.prev" check had a wrong pattern and always failed; corrected. Full "Latest" run after 0.0.55: 156 passed.
 
 - Hardening (0.0.55): `X-Frame-Options: DENY`; failed saves are reported (`saveFailed()`, error log, `edu:save-failed`); activity day uses the local date; second corrupt backup keeps the first; one storage listener for prefs; session write errors become `SAVE_FAILED`; `sw.js` v29 records precache failures; debug.html test added.
 

@@ -1,0 +1,8 @@
+0.0.56 - self-test fix (2026-12-09)
+
+  shared/debug.html       the "Back link" test pattern /'back\\.prev'/ (doubled backslash) is now /'back\.prev'/. ui.js was always correct.
+  shared/lesson-tools.js  FALLBACK_VERSION 0.0.56.
+  versions.log, docs/TODO.md
+
+BY HAND
+  Unzip over the project, deploy, run "Latest" in /shared/debug.html: expect 0 failed.

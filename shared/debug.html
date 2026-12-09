@@ -447,7 +447,7 @@ test(1, 'Curriculum links, quick sample', async () => {
 test(2, 'Back link (contact, legal, profile)', async () => {
   const ui = await getText('/shared/ui.js');
   check(/export function initBackLink/.test(ui) && /initBackLink\(\);/.test(ui), 'ui.js has initBackLink() and initHeader() calls it', 'ui.js lacks initBackLink()');
-  check(/'back\\.prev'/.test(await getText('/shared/ui.js')), 'ui.js has the "← Back" text (back.prev)', 'ui.js lacks back.prev');
+  check(/'back\.prev'/.test(await getText('/shared/ui.js')), 'ui.js has the "← Back" text (back.prev)', 'ui.js lacks back.prev');
   for (const p of ['/contact.html', '/privacyPolicy.html', '/termsOfUse.html', '/profile.html']) {
     const t = await getText(p);
     check(/<a [^>]*href="\/"[^>]*data-back|<a [^>]*data-back[^>]*href="\/"/.test(t), `${p}: back link is marked data-back`, `${p}: back link has no data-back (it always goes to the launcher)`);
