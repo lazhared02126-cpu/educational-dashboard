@@ -909,27 +909,37 @@ test(5, 'Philo print layout (CSS present)', async () => {
 
 test(5, 'Netlify headers (netlify.toml, 0.0.59)', async () => {
   // Reads the published /netlify.toml, checks its header rules, and (on the real Netlify site only) compares them with the headers really sent.
-  let toml;
-  try { toml = await getText('/netlify.toml'); } catch (e) { return warn('/netlify.toml cannot be read (' + (e.message || e) + '); it is published because netlify.toml sits in the publish folder'); }
-  toml = toml.replace(/\r/g, '');
-  const rules = [];
-  for (const m of toml.matchAll(/\[\[headers\]\][ \t]*\n[ \t]*for[ \t]*=[ \t]*"([^"]+)"[ \t]*\n[ \t]*\[headers\.values\]([\s\S]*?)(?=\n[ \t]*\[\[|\n[ \t]*#[ \t]*──|$)/g)) {
-    const vals = {};
-    for (const v of m[2].matchAll(/^[ \t]*([A-Za-z][A-Za-z-]*)[ \t]*=[ \t]*"(.*)"[ \t]*$/gm)) vals[v[1].toLowerCase()] = v[2];
-    rules.push({ path: m[1], vals });
-  }
-  const declared = (toml.match(/^\[\[headers\]\]/gm) || []).length;
-  check(rules.length > 0 && rules.length === declared, `netlify.toml: ${rules.length} header rules, all well formed`, `netlify.toml: ${declared} [[headers]] blocks but only ${rules.length} could be read (a block lacks "for" or [headers.values])`);
-  const iAll = rules.findIndex((r) => r.path === '/*'), iTools = rules.findIndex((r) => r.path === '/tools/*');
-  check(iAll >= 0 && /^deny$/i.test(rules[iAll].vals['x-frame-options'] || ''), 'the /* rule sends X-Frame-Options DENY', 'the /* rule has no X-Frame-Options DENY');
-  check(iTools >= 0 && /^sameorigin$/i.test(rules[iTools].vals['x-frame-options'] || ''), 'the /tools/* rule sends X-Frame-Options SAMEORIGIN (tools/index.html frames)', 'no /tools/* rule with X-Frame-Options SAMEORIGIN');
-  check(iTools > iAll && iAll >= 0, 'the /tools/* rule comes after the /* rule (the later, more specific rule should win)', 'the /tools/* rule must come after the /* rule in netlify.toml');
+  let toml = null;
+  try { toml = (await getText('/netlify.toml')).replace(/\r/g, ''); }
+  catch (e) { info('/netlify.toml is not published on this server (Netlify never serves it), so the test uses the built-in copy of the rules below. Keep BUILTIN_RULES in step with netlify.toml.'); }
+  // Built-in copy: the rules that matter for the live check (same order as netlify.toml; a later rule overrides an earlier one).
+  const BUILTIN_RULES = [
+    { path: '/sw.js', vals: { 'cache-control': 'no-cache' } },
+    { path: '/apps.json', vals: { 'cache-control': 'public, max-age=60' } },
+    { path: '/*', vals: { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin' } },
+    { path: '/tools/*', vals: { 'x-frame-options': 'SAMEORIGIN' } },
+    { path: '/docs/*', vals: { 'x-robots-tag': 'noindex, nofollow' } }
+  ];
+  let rules = [];
+  if (toml) {
+    for (const m of toml.matchAll(/\[\[headers\]\][ \t]*\n[ \t]*for[ \t]*=[ \t]*"([^"]+)"[ \t]*\n[ \t]*\[headers\.values\]([\s\S]*?)(?=\n[ \t]*\[\[|\n[ \t]*#[ \t]*──|$)/g)) {
+      const vals = {};
+      for (const v of m[2].matchAll(/^[ \t]*([A-Za-z][A-Za-z-]*)[ \t]*=[ \t]*"(.*)"[ \t]*$/gm)) vals[v[1].toLowerCase()] = v[2];
+      rules.push({ path: m[1], vals });
+    }
+    const declared = (toml.match(/^\[\[headers\]\]/gm) || []).length;
+    check(rules.length > 0 && rules.length === declared, `netlify.toml: ${rules.length} header rules, all well formed`, `netlify.toml: ${declared} [[headers]] blocks but only ${rules.length} could be read (a block lacks "for" or [headers.values])`);
+    const iAll = rules.findIndex((r) => r.path === '/*'), iTools = rules.findIndex((r) => r.path === '/tools/*');
+    check(iAll >= 0 && /^deny$/i.test(rules[iAll].vals['x-frame-options'] || ''), 'the /* rule sends X-Frame-Options DENY', 'the /* rule has no X-Frame-Options DENY');
+    check(iTools >= 0 && /^sameorigin$/i.test(rules[iTools].vals['x-frame-options'] || ''), 'the /tools/* rule sends X-Frame-Options SAMEORIGIN (tools/index.html frames)', 'no /tools/* rule with X-Frame-Options SAMEORIGIN');
+    check(iTools > iAll && iAll >= 0, 'the /tools/* rule comes after the /* rule (the later, more specific rule should win)', 'the /tools/* rule must come after the /* rule in netlify.toml');
+  } else rules = BUILTIN_RULES;
   // expected headers for a path = every matching rule in file order, a later rule overrides an earlier one for the same header
   const rx = (g) => new RegExp('^' + g.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
   const expected = (p) => { const o = {}; rules.forEach((r) => { if (rx(r.path).test(p)) Object.assign(o, r.vals); }); return o; };
   const host = location.hostname;
   if (/^(localhost|127\.|\[::1\]|.*\.(test|local|localhost)$)/.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    return info(`${host} is a local server: it ignores netlify.toml, so only the rules above were checked. Open this page on your Netlify address (or a deploy preview) and run it again: it then also compares the real headers.`);
+    return info(`${host} is a local server: it ignores netlify.toml, so only the file itself was checked. Open this page on your Netlify address (or a deploy preview) and run it again: it then also compares the real headers.`);
   }
   for (const p of ['/', '/tools/add-app.html', '/sw.js', '/apps.json', '/arabic/header.html', '/arabic/manifest.webmanifest', '/docs/TODO.md']) {
     let r;

@@ -7,6 +7,8 @@ How to use it: a new idea goes under **To do**. When it is finished, move it to 
 
 ## 1. Done
 
+- Netlify headers test fix (0.0.59a): netlify.toml is not served by Netlify, so debug.html uses a built-in copy of the rules there. First live run: 163 passed, 0 failed.
+
 - netlify.toml self-test (0.0.59): debug.html "Netlify headers" checks the published file and, on Netlify, the real headers. Laragon run of 0.0.58: 162 passed, 0 failed (the X-Frame-Options warning is expected locally).
 
 - Admin tools frame fix + no innerHTML (0.0.58): `/tools/*` sends `X-Frame-Options: SAMEORIGIN` (tools/index.html uses iframes); `shared/include.js` uses DOMParser, so no `.innerHTML =` is left in page code. Numbering fixed: 0.0.55 = tools/index.html, 0.0.55a = hardening.

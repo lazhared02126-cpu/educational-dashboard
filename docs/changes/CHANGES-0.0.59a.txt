@@ -1,0 +1,11 @@
+0.0.59a - Netlify headers test fix (2026-12-11)
+
+  shared/debug.html   "Netlify headers (netlify.toml, 0.0.59)": /netlify.toml is not served by Netlify (404), so without the file the test uses BUILTIN_RULES
+                      (copy of the sw.js, apps.json, /*, /tools/*, /docs/* rules) and compares them with the real headers of 7 sample pages.
+                      With the file (Laragon) it still validates the file itself.
+  versions.log, docs/TODO.md
+
+BY HAND
+  1. Unzip over the project and deploy. sw.js not in this zip.
+  2. Open /shared/debug.html on Netlify, run "Latest": the test must list x-frame-options = SAMEORIGIN for /tools/add-app.html (a "DENY, SAMEORIGIN" failure means the rules merged).
+  3. If you change a header rule in netlify.toml, change BUILTIN_RULES in debug.html too.
