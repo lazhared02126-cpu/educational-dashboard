@@ -1,0 +1,17 @@
+0.0.58 - tools can be framed; no innerHTML; numbering fixed (2026-12-10)
+
+  netlify.toml           + [[headers]] for "/tools/*": X-Frame-Options = SAMEORIGIN (tools/index.html uses iframes; the global DENY blanks them).
+  shared/include.js      partials parsed with DOMParser (no template.innerHTML). Same behaviour: nested includes still work; scripts in partials never ran.
+  shared/dom.js          comment only: no innerHTML exception any more.
+  shared/debug.html      Batch 4 "No direct innerHTML": include.js is now a real check instead of an info line.
+  shared/lesson-tools.js FALLBACK_VERSION 0.0.58.
+  README.md              site address educ-dash.netlify.app; tools/index.html mentioned.  road-plan.txt: tools/index.html in the file list.
+  versions.log, docs/TODO.md   0.0.55 (tools/index) and 0.0.55a (hardening) entries; 0.0.58 entry; CSP flag; rules.
+  docs/changes/CHANGES-0.0.55.txt  now describes tools/index.html; the hardening text moved to CHANGES-0.0.55a.txt.
+
+BY HAND
+  1. Unzip over the project. Delete TRACKING-0.0.55.txt (obsolete). sw.js is not in this zip (stays v29b).
+  2. Deploy, then:  curl -sI https://educ-dash.netlify.app/tools/add-app.html | grep -i x-frame-options
+     Expect ONE line: SAMEORIGIN. If you see "DENY, SAMEORIGIN" (both rules merged), remove X-Frame-Options from the /* block and repeat it per folder.
+  3. Open /tools/index.html: all four tabs must show their tool. Run "Latest" in /shared/debug.html.
+  4. Not changed on purpose: CSP stays report-only (inline scripts, see docs/TODO.md); the PDF gate stays client-side (needs Supabase).

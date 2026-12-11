@@ -106,9 +106,9 @@ function logSaveFailure() {
   } catch { /* storage is full or blocked: nothing more we can do */ }
 }
 export function save(d) {
-  try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); lastSaveFailed = false; return true; }
+  try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); lastSaveFailed = false; window.__eduSaveFailed = false; return true; }
   catch {
-    if (!lastSaveFailed) { lastSaveFailed = true; logSaveFailure(); try { window.dispatchEvent(new CustomEvent('edu:save-failed')); } catch { /* ignore */ } }
+    if (!lastSaveFailed) { lastSaveFailed = true; window.__eduSaveFailed = true; logSaveFailure(); try { window.dispatchEvent(new CustomEvent('edu:save-failed')); } catch { /* ignore */ } }
     return false;
   }
 }

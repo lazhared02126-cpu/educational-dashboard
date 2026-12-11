@@ -22,9 +22,10 @@ async function processNode(node) {
   if (!url) return;
   try {
     const html = await fetchPartial(url);
-    const tpl = document.createElement('template');
-    tpl.innerHTML = html.trim();
-    const fragment = tpl.content;
+    // DOMParser builds an inert document (scripts never run while parsing); same method as mount() in dom.js. No innerHTML.
+    const doc = new DOMParser().parseFromString('<!doctype html><body>' + html.trim(), 'text/html');
+    const fragment = document.createDocumentFragment();
+    fragment.append(...doc.body.childNodes);
     const nested = [...fragment.querySelectorAll('[data-include]')];
     node.replaceWith(fragment);
     await Promise.all(nested.map(processNode));

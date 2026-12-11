@@ -203,7 +203,7 @@ const DEEP = new Set(['Curriculum links (every app, every level)']);
 const LATEST = new Set(['Deployment fingerprint (are the Batch 1 files live?)', 'Version (footer, log, fallbacks)', 'Service worker and caches',
   'Registry (apps.json is the only list of apps)', 'Manifests (start_url, icons, shortcuts)', 'Curriculum links, quick sample',
   'add-app tool and registry', 'Shared stylesheets (ui.css, pages.css) and old-name stubs', 'Back link (contact, legal, profile)', 'Browser state and errors',
-  'Merged files: install.js into ui.js, palette.js into config.js', 'Merged files: data.js into store.js, avatar.js into auth.js', 'Merged files: account.js into ui.js', 'Batch-edit tool (tools/batch-edit.html)', 'Merged files: i18n.js into ui.js', 'Hardening 0.0.55 (frame header, save failure, local day, precache report)']);
+  'Merged files: install.js into ui.js, palette.js into config.js', 'Merged files: data.js into store.js, avatar.js into auth.js', 'Merged files: account.js into ui.js', 'Batch-edit tool (tools/batch-edit.html)', 'Merged files: i18n.js into ui.js', 'Hardening 0.0.55 (frame header, save failure, local day, precache report)', 'Save-failure notice (0.0.57)', 'Netlify headers (netlify.toml, 0.0.59)']);
 function test(batch, name, fn) { TESTS.push({ batch, name, fn, deep: DEEP.has(name), latest: LATEST.has(name) }); }
 
 /* ── Batch 1 ── */
@@ -819,7 +819,7 @@ test(4, 'No direct innerHTML in page code', async () => {
     check(!hits.length, `${f}: no direct innerHTML/outerHTML/insertAdjacentHTML`, `${f}: line ${hits.map((h) => h[0]).join(', ')} still writes HTML directly (old copy?)`);
   }
   const inc = await getText('/shared/include.js');
-  info(`/shared/include.js still parses our own partial files with a template (allowed exception): ${/tpl\.innerHTML/.test(inc) ? 'yes' : 'no'}`);
+  check(!/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML/.test(inc.replace(/\/\/.*$/gm, '')), '/shared/include.js: no direct innerHTML (DOMParser since 0.0.58)', '/shared/include.js still writes HTML directly (old copy?)');
   const home = await getText('/index.html');
   check(!/\sonerror\s*=|\sonclick\s*=|\sonload\s*=/.test(home), '/index.html: no inline event-handler attributes', '/index.html still has an inline onerror/onclick/onload attribute');
   const reg = await getText('/register-sw.js');
@@ -907,6 +907,47 @@ test(5, 'Philo print layout (CSS present)', async () => {
   info('Manual check: open a Philo lesson, sign in with an official_registered user, click “Download PDF” (or Ctrl+P) and look at the preview.');
 });
 
+test(5, 'Netlify headers (netlify.toml, 0.0.59)', async () => {
+  // Reads the published /netlify.toml, checks its header rules, and (on the real Netlify site only) compares them with the headers really sent.
+  let toml;
+  try { toml = await getText('/netlify.toml'); } catch (e) { return warn('/netlify.toml cannot be read (' + (e.message || e) + '); it is published because netlify.toml sits in the publish folder'); }
+  toml = toml.replace(/\r/g, '');
+  const rules = [];
+  for (const m of toml.matchAll(/\[\[headers\]\][ \t]*\n[ \t]*for[ \t]*=[ \t]*"([^"]+)"[ \t]*\n[ \t]*\[headers\.values\]([\s\S]*?)(?=\n[ \t]*\[\[|\n[ \t]*#[ \t]*──|$)/g)) {
+    const vals = {};
+    for (const v of m[2].matchAll(/^[ \t]*([A-Za-z][A-Za-z-]*)[ \t]*=[ \t]*"(.*)"[ \t]*$/gm)) vals[v[1].toLowerCase()] = v[2];
+    rules.push({ path: m[1], vals });
+  }
+  const declared = (toml.match(/^\[\[headers\]\]/gm) || []).length;
+  check(rules.length > 0 && rules.length === declared, `netlify.toml: ${rules.length} header rules, all well formed`, `netlify.toml: ${declared} [[headers]] blocks but only ${rules.length} could be read (a block lacks "for" or [headers.values])`);
+  const iAll = rules.findIndex((r) => r.path === '/*'), iTools = rules.findIndex((r) => r.path === '/tools/*');
+  check(iAll >= 0 && /^deny$/i.test(rules[iAll].vals['x-frame-options'] || ''), 'the /* rule sends X-Frame-Options DENY', 'the /* rule has no X-Frame-Options DENY');
+  check(iTools >= 0 && /^sameorigin$/i.test(rules[iTools].vals['x-frame-options'] || ''), 'the /tools/* rule sends X-Frame-Options SAMEORIGIN (tools/index.html frames)', 'no /tools/* rule with X-Frame-Options SAMEORIGIN');
+  check(iTools > iAll && iAll >= 0, 'the /tools/* rule comes after the /* rule (the later, more specific rule should win)', 'the /tools/* rule must come after the /* rule in netlify.toml');
+  // expected headers for a path = every matching rule in file order, a later rule overrides an earlier one for the same header
+  const rx = (g) => new RegExp('^' + g.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+  const expected = (p) => { const o = {}; rules.forEach((r) => { if (rx(r.path).test(p)) Object.assign(o, r.vals); }); return o; };
+  const host = location.hostname;
+  if (/^(localhost|127\.|\[::1\]|.*\.(test|local|localhost)$)/.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    return info(`${host} is a local server: it ignores netlify.toml, so only the rules above were checked. Open this page on your Netlify address (or a deploy preview) and run it again: it then also compares the real headers.`);
+  }
+  for (const p of ['/', '/tools/add-app.html', '/sw.js', '/apps.json', '/arabic/header.html', '/arabic/manifest.webmanifest', '/docs/TODO.md']) {
+    let r;
+    try { r = await fetch(p, { cache: 'no-store' }); } catch (e) { warn(`${p}: request failed (${e.message || e})`); continue; }
+    if (!r.ok) { info(`${p}: HTTP ${r.status} (file not on the site, skipped)`); continue; }
+    const exp = expected(p);
+    for (const h of ['x-frame-options', 'x-content-type-options', 'referrer-policy', 'cache-control', 'content-security-policy-report-only', 'x-robots-tag']) {
+      if (!(h in exp)) continue;
+      const got = (r.headers.get(h) || '').trim();
+      const same = got.toLowerCase().replace(/\s+/g, ' ') === exp[h].toLowerCase().replace(/\s+/g, ' ');
+      const merged = h === 'x-frame-options' && /,/.test(got);
+      check(same, `${p}: ${h} = ${got.slice(0, 60)}`,
+        merged ? `${p}: x-frame-options arrived as "${got}" (two rules were merged: remove it from the /* block and repeat it per folder)` : `${p}: ${h} is "${got.slice(0, 80)}", netlify.toml says "${exp[h].slice(0, 80)}"`,
+        h === 'x-frame-options' || h === 'x-content-type-options' ? undefined : 'warn');
+    }
+  }
+});
+
 test(5, 'Hardening 0.0.55 (frame header, save failure, local day, precache report)', async () => {
   // 1. clickjacking header (only meaningful on the deployed site; a local server does not send netlify.toml headers)
   try {
@@ -942,6 +983,24 @@ test(5, 'Hardening 0.0.55 (frame header, save failure, local day, precache repor
     if (found) warn(`the service worker could not store ${found.failed.length} shell file(s) (${found.v}): ${found.failed.slice(0, 8).join(', ')}. Offline mode is incomplete until they exist on the server.`);
     else pass('no precache failures recorded');
   } catch (e) { info('cache report not readable: ' + (e.message || e)); }
+});
+
+test(5, 'Save-failure notice (0.0.57)', async () => {
+  const pw = await getText('/shared/pwa.js');
+  check(/edu:save-failed/.test(pw) && /__eduSaveFailed/.test(pw) && /pwa-savefail/.test(pw), 'pwa.js shows a notice on edu:save-failed (and if the failure came first)', 'pwa.js has no save-failure notice (old copy?)');
+  check(/saveFail:\s*\{\s*en:[^}]*fr:/.test(pw), 'the notice has English and French text', 'pwa.js lacks the saveFail texts');
+  const hasAr = /saveFail:\s*\{[^}]*ar:/.test(pw);
+  if (hasAr) pass('the notice has Arabic text'); else info('the notice has no Arabic text yet: Arabic pages show the English text until an ar: line is added to saveFail in pwa.js');
+  const st = await getText('/shared/store.js');
+  check(/__eduSaveFailed = true/.test(st) && /__eduSaveFailed = false/.test(st), 'store.js sets and clears the flag pwa.js reads', 'store.js does not set window.__eduSaveFailed');
+  if (!('__eduVersion' in window)) return info('pwa.js is not running on this page: the live banner was not tested (open any app page and run again, or test by hand)');
+  window.dispatchEvent(new CustomEvent('edu:save-failed'));
+  await new Promise((r) => setTimeout(r, 60));
+  const b = document.getElementById('pwa-savefail');
+  check(!!b && b.getAttribute('role') === 'alert' && (b.textContent || '').length > 40, 'the banner appears with role="alert" and a message', 'no banner after edu:save-failed');
+  const btn = b && b.querySelector('button');
+  if (btn) { btn.click(); check(!document.getElementById('pwa-savefail'), 'the button closes the banner', 'the banner did not close'); }
+  window.__eduSaveFailed = false;
 });
 
 function wanted(t, batch) {

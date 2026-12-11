@@ -6,8 +6,8 @@
 //   mount(el, content)        replaces el's children. content = html`` / raw() result, or a plain string (shown as TEXT).
 //   clear(el)                  removes all children.
 //
-// Rule for the rest of the code: no `.innerHTML =` outside this file (shared/include.js reads our own
-// partial files and is the only exception). The Batch 4 self-test checks this.
+// Rule for the whole code base: no `.innerHTML =` anywhere. Since 0.0.58 shared/include.js also parses its partials
+// with DOMParser (it was the only exception). The Batch 4 self-test checks this.
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);

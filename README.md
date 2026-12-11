@@ -1,5 +1,5 @@
 # Edu Dash — many installable PWAs on one Netlify site
-Single origin (`edu-dash.netlify.app` or your custom domain). Each app under
+Single origin (`educ-dash.netlify.app` or your custom domain). Each app under
 `/<appId>/` has its own manifest (`id`, `start_url`, `scope`) → each installs
 to the home screen separately.
 ## Deploy (GitHub → Netlify)
@@ -8,7 +8,7 @@ to the home screen separately.
 3. Build command and publish directory (`.`) are already set in `netlify.toml` (build command: `node tools/build.mjs --warn-only`).
 4. Deploy.
 ## Add an app (no Node.js or terminal needed)
-Open `tools/add-app.html` by double-click (it works offline, nothing is uploaded; admin use only).
+Open `tools/add-app.html` by double-click (it works offline, nothing is uploaded; admin use only). `tools/index.html` shows all admin tools on one page (tabs: add an app, lesson generator, folder tree, file admin).
 1. "Choose project folder" and pick the folder that contains `apps.json`.
 2. Fill in id (lowercase letters, digits, hyphens), name, language, direction and colour.
 3. "Preview" lists the new and modified files (click one to read it) and the "Still to do" list.

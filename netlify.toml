@@ -53,6 +53,14 @@
     # Report-Only: nothing is blocked yet. Violations are logged in the browser (see /shared/debug.html).
     Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
+# ── Admin tools page: tools/index.html shows each tool in a same-origin <iframe>, so /tools/* may be framed by this site only
+# (the global DENY above would blank the tabs). Check after deploy:  curl -sI https://educ-dash.netlify.app/tools/add-app.html | grep -i x-frame
+# It must show ONE value (SAMEORIGIN). If it shows "DENY, SAMEORIGIN", delete the X-Frame-Options line from the /* block and repeat it per folder.
+[[headers]]
+  for = "/tools/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+
 # ── Project notes (docs/TODO.md): keep out of search engines ──
 [[headers]]
   for = "/docs/*"

@@ -345,6 +345,7 @@ H. FILE MAP (quick reference)
   arabic/header.html, footer.html ............ shared by all Arabic pages
   arabic/assets/css/styles.css ............... Arabic look
   tools/lesson-generator.html ................ makes lesson pages
+  tools/index.html ........................... all admin tools on one page (tabs; each tool loaded in a frame)
   tools/add-app.html ......................... creates + registers a new app (offline page, see C1)
   tools/batch-edit.html ...................... safe batch find / replace over many files (scan, pilot, ZIP + UNDO ZIP; offline page, see I)
   tools/build.mjs ............................ deploy checks + preview images (reads apps.json)

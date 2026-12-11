@@ -1,0 +1,15 @@
+0.0.57 - visible notice when saving fails (2026-12-09)
+
+  shared/pwa.js           new banner "#pwa-savefail" (role=alert) on edu:save-failed, or at start if window.__eduSaveFailed is already true.
+                          Texts saveFail / saveOk in the T table: en, fr, ar (Arabic copied unchanged from the owner).
+  shared/store.js         window.__eduSaveFailed = true on the first failed write, false after a good write.
+  shared/debug.html       new test "Save-failure notice (0.0.57)" (batch 5, Latest group).
+  shared/lesson-tools.js  FALLBACK_VERSION 0.0.57.
+  versions.log, docs/TODO.md
+
+BY HAND
+  1. Unzip over the project and deploy. sw.js is NOT in this zip (your deployed sw.js is v29b and I do not have that copy). The files are
+     network-first, so they arrive on the next visit; optionally raise the VERSION line of sw.js by one (e.g. v29b -> v30) and note it in versions.log.
+  2. Run "Latest" in /shared/debug.html. Open it from an app page first if you want the live banner tested (pwa.js must be running).
+     The earlier "Hardening" test also fires the event once, so you may see the banner flash on that page; that is expected.
+  3. If you already pasted the Arabic keys into your own shared/pwa.js, this zip's pwa.js contains the same text: nothing is lost.

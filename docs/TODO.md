@@ -1,15 +1,23 @@
 # Edu Dash — plan: done · to do · abandoned
 
-Last updated: 2026-12-09 (version 0.0.56). This is the ONE plan file. Update it at the end of every batch.
+Last updated: 2026-12-10 (version 0.0.59). This is the ONE plan file. Update it at the end of every batch.
 Version history lives in `versions.log`. How to add / change / delete things: `road-plan.txt`. Live site: https://educ-dash.netlify.app
 
 How to use it: a new idea goes under **To do**. When it is finished, move it to **Done** with its version number. If we decide not to do it, move it to **Abandoned / parked** with the reason, so nobody proposes it again by accident.
 
 ## 1. Done
 
+- netlify.toml self-test (0.0.59): debug.html "Netlify headers" checks the published file and, on Netlify, the real headers. Laragon run of 0.0.58: 162 passed, 0 failed (the X-Frame-Options warning is expected locally).
+
+- Admin tools frame fix + no innerHTML (0.0.58): `/tools/*` sends `X-Frame-Options: SAMEORIGIN` (tools/index.html uses iframes); `shared/include.js` uses DOMParser, so no `.innerHTML =` is left in page code. Numbering fixed: 0.0.55 = tools/index.html, 0.0.55a = hardening.
+
+- `tools/index.html` (0.0.55): the four admin tools on one page (tabs).
+
+- Save-failure notice (0.0.57): banner in `pwa.js` when a save fails (EN, FR, AR; Arabic wording by the owner).
+
 - Self-test fix (0.0.56): the debug.html "back.prev" check had a wrong pattern and always failed; corrected. Full "Latest" run after 0.0.55: 156 passed.
 
-- Hardening (0.0.55): `X-Frame-Options: DENY`; failed saves are reported (`saveFailed()`, error log, `edu:save-failed`); activity day uses the local date; second corrupt backup keeps the first; one storage listener for prefs; session write errors become `SAVE_FAILED`; `sw.js` v29 records precache failures; debug.html test added.
+- Hardening (0.0.55a): `X-Frame-Options: DENY`; failed saves are reported (`saveFailed()`, error log, `edu:save-failed`); activity day uses the local date; second corrupt backup keeps the first; one storage listener for prefs; session write errors become `SAVE_FAILED`; `sw.js` v29 records precache failures; debug.html test added.
 
 - `tools/api.html` (0.0.54): rescans skip `_dev`, `dev`, `.git`, `node_modules`; built-in data is the real rescan of 2026-12-08.
 
@@ -74,7 +82,9 @@ Target after step 3: `include.js`, `config.js`, `dom.js`, `store.js`, `auth.js`,
 Before every deploy of a step: search the whole real repo (not only the uploaded part) for the old file names, for example `/shared/data.js`, and run debug.html "Latest changes".
 
 **Next, small batches**
-0. **Assessment follow-ups** (from the 0.0.54 review): (a) memoised `load()` in `store.js`, with a test first; (b) merge guest progress into a new account on sign-up; (c) a visible, translated notice when `edu:save-failed` fires (needs the wording from you); (d) Supabase stub `getUser()` must not throw; (e) replace `alert`/`prompt` in `ui.js` and `lesson-tools.js` with in-page notices; (f) a "who does what" map in `README.md`.
+-1. **Shared folder picker for the admin tools** (was planned as 0.0.56): one "choose project folder" step for all tools in `tools/index.html`.
+-2. **CSP flag (not fixed on purpose):** every page has about 3 inline `<script>` blocks (pre-paint theme, `window.I18N`, module loader) and `debug.html` has inline `onclick`. With `script-src 'self'` enforced they would all be blocked. Needs hashes/nonces or external files first (see item 2 and Later).
+0. **Assessment follow-ups** (from the 0.0.54 review): (a) memoised `load()` in `store.js`, with a test first; (b) merge guest progress into a new account on sign-up; (c) done in 0.0.57; (d) Supabase stub `getUser()` must not throw; (e) replace `alert`/`prompt` in `ui.js` and `lesson-tools.js` with in-page notices; (f) a "who does what" map in `README.md`.
 1. **Philo: the four section programmes** (Economy, Maths, Sciences, Letters) for Years 3 and 4: real module/lesson structure instead of the shared one.
 2. **Lesson template from your sample pages**: one final look for Arabic and Philo lessons; the generator then writes it. After that, the Content-Security-Policy can be enforced (scripts in external files).
 3. **Philo print layout, round 2**: adjust after you try printing real lessons (send a screenshot of the preview).
@@ -105,7 +115,9 @@ Before every deploy of a step: search the whole real repo (not only the uploaded
 - Placeholder lessons stay (they keep the curriculum complete).
 - The `official_registered` gate for printing is client-side only (hides the feature; real protection comes with Supabase).
 - Counters are per device.
-- `sw.js` VERSION is bumped by hand at each delivery.
+- `sw.js` VERSION is bumped by hand at each delivery. A letter suffix (v29b) marks a tiny change or an empty deploy used to test updates; v29 and v29b are the same code.
+- Version numbers: `versions.log` entries are `0.0.N`; a letter (0.0.55a) is a second batch under the same number and is skipped by the tools that read the latest version.
+- Keep out of the deployed site (owner is removing them from the repo): `docs/`, `tools/`, `shared/debug.html`, `TRACKING-*.txt`.
 
 ## 4. Open items for you
 

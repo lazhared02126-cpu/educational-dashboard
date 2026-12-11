@@ -70,7 +70,12 @@ const T = {
   online:  { en: 'Back online.', fr: 'De nouveau en ligne.', ar: 'عدت إلى الاتصال.' },
   update:  { en: 'A new version is available.', fr: 'Une nouvelle version est disponible.', ar: 'يتوفر إصدار جديد.' },
   reload:  { en: 'Reload', fr: 'Actualiser', ar: 'إعادة التحميل' },
-  later:   { en: 'Later', fr: 'Plus tard', ar: 'لاحقًا' }
+  later:   { en: 'Later', fr: 'Plus tard', ar: 'لاحقًا' },
+  // Save-failure notice (0.0.57)
+  saveFail: { en: 'Your progress could not be saved on this device. Storage may be full or blocked (private browsing). Free some space or leave private mode, then try again.',
+              fr: "Votre progression n'a pas pu être enregistrée sur cet appareil. Le stockage est peut-être plein ou bloqué (navigation privée). Libérez de l'espace ou quittez la navigation privée, puis réessayez.",
+              ar: 'تعذّر حفظ تقدّمك على هذا الجهاز. قد تكون مساحة التخزين ممتلئة أو محظورة (التصفح الخاص). حرّر بعض المساحة أو اخرج من الوضع الخاص، ثم حاول مرة أخرى.' },
+  saveOk:   { en: 'Got it', fr: 'Compris', ar: 'فهمت' }
 };
 let lang = (document.documentElement.lang || 'en').slice(0, 2);
 const tr = (k) => (T[k] && (T[k][lang] || T[k].en)) || k;
@@ -133,8 +138,21 @@ function showUpdate() {
   upEl.append(p, go, no);
 }
 
+// ── Save failed (store.js could not write to localStorage) ──
+let sfEl = null;
+function showSaveFail() {
+  if (!sfEl) { sfEl = mk('pwa-savefail'); sfEl.setAttribute('role', 'alert'); }
+  sfEl.replaceChildren();
+  const p = document.createElement('p'); p.className = 'pwa-banner__msg'; p.textContent = tr('saveFail');
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'pwa-banner__go'; no.textContent = tr('saveOk');
+  no.addEventListener('click', () => { sfEl.remove(); sfEl = null; });
+  sfEl.append(p, no);
+}
+
 function init() {
   if (!navigator.onLine) showOffline();
+  addEventListener('edu:save-failed', showSaveFail);
+  if (window.__eduSaveFailed) showSaveFail();        // failure happened before this module loaded
   addEventListener('offline', showOffline);
   addEventListener('online', showOnline);
   addEventListener('edu:sw-updated', showUpdate);
@@ -143,6 +161,7 @@ function init() {
     lang = ((e.detail && e.detail.lang) || document.documentElement.lang || 'en').slice(0, 2);
     if (offEl) (navigator.onLine ? showOnline : showOffline)();
     if (upEl) showUpdate();
+    if (sfEl) showSaveFail();
   });
 }
 if (document.body) init(); else addEventListener('DOMContentLoaded', init);

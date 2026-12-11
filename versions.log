@@ -592,7 +592,12 @@
     'used in' lists now cover the whole project. Replaces the patch of 0.0.53.
   - FALLBACK_VERSION 0.0.54. sw.js unchanged (v28). Details: docs/changes/CHANGES-0.0.54.txt.
 
-0.0.55  Hardening batch: frame header, visible storage failures, local day, session errors, precache report  — 2026-12-09
+0.0.55  NEW tools/index.html: the four admin tools on one page  — 2026-12-08
+  - Tab bar: Add an app, Lesson generator, Folder tree, File admin; each tool stays its own file and is loaded in a frame the first time its tab
+    opens (address /tools/index.html#add-app, #lessons, #tree, #admin). Links to Batch edit and API reference.
+  - Details: docs/changes/CHANGES-0.0.55.txt. (0.0.55a, the hardening batch, follows: numbering fixed in 0.0.58.)
+
+0.0.55a Hardening batch: frame header, visible storage failures, local day, session errors, precache report  — 2026-12-09
   - netlify.toml: X-Frame-Options: DENY (the sign-in dialog could be framed by another site; frame-ancestors lived only in the report-only CSP).
   - shared/store.js: save() failures are no longer silent (saveFailed(), one line in the local error log, event "edu:save-failed"); the activity
     day uses the LOCAL date (was UTC); a second corrupt edu:data keeps the first backup (new copy goes to edu:data:corrupt:2); onPrefsChanged
@@ -600,9 +605,30 @@
   - shared/auth.js: writing/removing the session reports SAVE_FAILED (translated by the dialogs) instead of a raw storage error.
   - sw.js v29: files that could not be precached are listed with console.warn and kept in the cache as /__edu-precache-failed.
   - shared/debug.html: new test "Hardening 0.0.55 ..." (batch 5, in the Latest group). shared/lesson-tools.js: FALLBACK_VERSION 0.0.55.
-  - Not changed on purpose: memoised load(), guest-to-account merge, CSP enforcement. Details: docs/changes/CHANGES-0.0.55.txt.
+  - Not changed on purpose: memoised load(), guest-to-account merge, CSP enforcement. Details: docs/changes/CHANGES-0.0.55a.txt.
 
 0.0.56  Self-test fix: the "Back link" test looked for the wrong text  — 2026-12-09
   - shared/debug.html: the check for the "← Back" text (back.prev) in ui.js had a doubled backslash in its pattern ('back\\.prev'), so it could never
     match and reported "ui.js lacks back.prev" although ui.js has the key (lines 873 and 965). Pattern corrected. No site file changed.
   - shared/lesson-tools.js: FALLBACK_VERSION 0.0.56. sw.js unchanged. Details: docs/changes/CHANGES-0.0.56.txt.
+
+0.0.57  Visible notice when saving fails (English, French, Arabic)  — 2026-12-09
+  - shared/pwa.js: new banner (role="alert", same look as the offline/update banners) shown when store.js reports a failed save: "Your progress could
+    not be saved on this device ..." with a "Got it" button. Texts: key saveFail / saveOk in the T table; English, French and Arabic (the Arabic wording was
+    written by the owner and is copied unchanged).
+  - shared/store.js: sets window.__eduSaveFailed with the failure (and clears it after a good write) so a failure before pwa.js loaded is still shown.
+  - shared/debug.html: new test "Save-failure notice (0.0.57)" (batch 5, Latest group). shared/lesson-tools.js: FALLBACK_VERSION 0.0.57.
+  - sw.js not changed in this zip (see docs/changes/CHANGES-0.0.57.txt). Details there.
+
+0.0.58  Admin tools can be framed; include.js without innerHTML; 0.0.55 / 0.0.55a numbering fixed  — 2026-12-10
+  - netlify.toml: /tools/* sends X-Frame-Options SAMEORIGIN (the global DENY would blank the tabs of tools/index.html, which uses iframes).
+  - shared/include.js: partials are parsed with DOMParser instead of template.innerHTML; shared/dom.js comment updated; debug.html Batch 4 test now fails if
+    include.js writes innerHTML. No innerHTML assignment is left in page code.
+  - Numbering: the tools/index.html batch is 0.0.55 and the hardening batch is 0.0.55a (both had been called 0.0.55). TRACKING-0.0.55.txt is obsolete (delete it).
+    The tools read only entries of the form 0.0.N, so 0.0.55a is skipped when they look for the latest version: correct (0.0.57 was already later).
+  - sw.js not changed (v29b: a letter marks a tiny or empty deploy). shared/lesson-tools.js: FALLBACK_VERSION 0.0.58. Details: docs/changes/CHANGES-0.0.58.txt.
+
+0.0.59  Self-test for netlify.toml (no terminal needed)  — 2026-12-10
+  - shared/debug.html: new test "Netlify headers (netlify.toml, 0.0.59)" (Latest group). It reads the published /netlify.toml, checks the header rules (/* DENY, /tools/* SAMEORIGIN after it)
+    and, on the real Netlify site only, fetches sample pages and compares the headers really sent with the file (reports "DENY, SAMEORIGIN" merges). On Laragon only the file is checked.
+  - shared/lesson-tools.js: FALLBACK_VERSION 0.0.59. sw.js unchanged. Details: docs/changes/CHANGES-0.0.59.txt.

@@ -1,0 +1,13 @@
+0.0.59 - netlify.toml self-test (2026-12-10)
+
+  shared/debug.html       new test "Netlify headers (netlify.toml, 0.0.59)", Latest group. Reads /netlify.toml (it is published), checks every [[headers]] block is
+                          well formed, /* sends DENY, /tools/* sends SAMEORIGIN and comes after /*. On Netlify (not on Laragon) it also requests /, /tools/add-app.html,
+                          /sw.js, /apps.json, /arabic/header.html, the manifest and /docs/TODO.md and compares the real headers with the file.
+  shared/lesson-tools.js  FALLBACK_VERSION 0.0.59.
+  versions.log, docs/TODO.md
+
+BY HAND
+  1. Unzip over the project. sw.js stays v29b.
+  2. Laragon: run "Latest": the new test passes the file checks and says the server is local (the old Hardening test still warns about X-Frame-Options: expected).
+  3. Push, wait for the Netlify deploy, open https://educ-dash.netlify.app/shared/debug.html and run "Latest": the new test lists the real headers.
+     Keep shared/debug.html and tools/ on the site until this test is green; remove them afterwards.
