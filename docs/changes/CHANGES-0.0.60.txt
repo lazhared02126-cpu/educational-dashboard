@@ -1,0 +1,10 @@
+0.0.60 - headers test: spaces after commas (2026-12-12)
+
+  shared/debug.html       header comparison ignores spaces around commas (Netlify returns "public,max-age=60"); removes the false warning on /apps.json.
+  shared/lesson-tools.js  FALLBACK_VERSION 0.0.60.
+  versions.log, docs/TODO.md
+
+Live result before this change (Netlify, sw v29d): 186 passed, 0 failed, 1 warning (the false one above). /tools/add-app.html = SAMEORIGIN, other pages = DENY.
+
+BY HAND
+  Unzip over the project and deploy. sw.js is not in this zip.

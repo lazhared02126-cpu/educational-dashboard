@@ -1,11 +1,13 @@
 # Edu Dash — plan: done · to do · abandoned
 
-Last updated: 2026-12-10 (version 0.0.59). This is the ONE plan file. Update it at the end of every batch.
+Last updated: 2026-12-10 (version 0.0.60). This is the ONE plan file. Update it at the end of every batch.
 Version history lives in `versions.log`. How to add / change / delete things: `road-plan.txt`. Live site: https://educ-dash.netlify.app
 
 How to use it: a new idea goes under **To do**. When it is finished, move it to **Done** with its version number. If we decide not to do it, move it to **Abandoned / parked** with the reason, so nobody proposes it again by accident.
 
 ## 1. Done
+
+- Headers test (0.0.60): ignores spaces after commas. Live run: /tools/* = SAMEORIGIN, all other pages = DENY (frame fix confirmed); 186 passed, 0 failed.
 
 - Netlify headers test fix (0.0.59a): netlify.toml is not served by Netlify, so debug.html uses a built-in copy of the rules there. First live run: 163 passed, 0 failed.
 

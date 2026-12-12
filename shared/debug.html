@@ -949,7 +949,8 @@ test(5, 'Netlify headers (netlify.toml, 0.0.59)', async () => {
     for (const h of ['x-frame-options', 'x-content-type-options', 'referrer-policy', 'cache-control', 'content-security-policy-report-only', 'x-robots-tag']) {
       if (!(h in exp)) continue;
       const got = (r.headers.get(h) || '').trim();
-      const same = got.toLowerCase().replace(/\s+/g, ' ') === exp[h].toLowerCase().replace(/\s+/g, ' ');
+      const norm = (s) => s.toLowerCase().replace(/\s*,\s*/g, ',').replace(/\s+/g, ' ').trim();   // Netlify rewrites "public, max-age=60" as "public,max-age=60"
+      const same = norm(got) === norm(exp[h]);
       const merged = h === 'x-frame-options' && /,/.test(got);
       check(same, `${p}: ${h} = ${got.slice(0, 60)}`,
         merged ? `${p}: x-frame-options arrived as "${got}" (two rules were merged: remove it from the /* block and repeat it per folder)` : `${p}: ${h} is "${got.slice(0, 80)}", netlify.toml says "${exp[h].slice(0, 80)}"`,

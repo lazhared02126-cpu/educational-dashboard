@@ -636,3 +636,8 @@
 0.0.59a Netlify headers test works on Netlify  — 2026-12-11
   - shared/debug.html: Netlify does not publish netlify.toml (HTTP 404 on the live site), so the "Netlify headers" test now falls back to a built-in copy of the key rules (BUILTIN_RULES) and still compares them with the real headers. Reading the file stays for local servers.
     Result of the first live run (0.0.59): X-Frame-Options DENY on / confirmed; sw.js v29c; 163 passed, 0 failed. sw.js unchanged. Details: docs/changes/CHANGES-0.0.59a.txt.
+
+0.0.60  Headers test ignores spaces after commas  — 2026-12-12
+  - shared/debug.html: Netlify sends "public,max-age=60" for apps.json; the test now ignores spaces around commas (it was a false warning). First live result of the headers test:
+    /tools/add-app.html sends one X-Frame-Options value, SAMEORIGIN, and every other page sends DENY: the 0.0.58 frame fix works. 186 passed, 0 failed. sw.js v29d unchanged.
+  - shared/lesson-tools.js: FALLBACK_VERSION 0.0.60. Details: docs/changes/CHANGES-0.0.60.txt.
